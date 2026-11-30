@@ -724,12 +724,13 @@
     .analytics-stat-card {
       background: var(--bg-subtle);
       border-radius: 12px;
-      padding: 12px 8px;
+      padding: 12px 6px;
       border: 1px solid var(--border-subtle);
       text-align: center;
       display: flex;
       flex-direction: column;
       gap: 4px;
+      min-width: 0;
     }
 
     .analytics-stat-label {
@@ -739,9 +740,82 @@
     }
 
     .analytics-stat-val {
-      font-size: 14px;
+      font-size: clamp(12px, 3.2vw, 14px);
       font-weight: 800;
       letter-spacing: -0.3px;
+      line-height: 1.35;
+    }
+
+    .analytics-stat-val.nowrap-stat {
+      white-space: nowrap;
+      font-size: clamp(11px, 3.05vw, 14px);
+      letter-spacing: -0.4px;
+    }
+
+    /* 统计周期步进器与月份/年份居中胶囊对齐 */
+    .analytics-step-btn {
+      width: 32px;
+      height: 32px;
+      padding: 0 !important;
+      justify-content: center;
+      border-radius: 8px;
+      flex-shrink: 0;
+    }
+
+    .analytics-period-pill {
+      height: 32px;
+      min-height: 32px;
+      padding: 0 12px;
+      border-radius: 8px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+      box-sizing: border-box;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .analytics-month-picker-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .analytics-month-picker-wrap:focus-within .analytics-period-pill,
+    .analytics-month-picker-wrap:hover .analytics-period-pill {
+      border-color: var(--primary);
+    }
+
+    .analytics-month-native-overlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+      border: 0;
+      margin: 0;
+      padding: 0;
+      z-index: 2;
+    }
+
+    .analytics-month-native-overlay::-webkit-calendar-picker-indicator {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      cursor: pointer;
+      opacity: 0;
     }
 
     .analytics-cat-item {
@@ -773,7 +847,7 @@
     .pie-chart-wrapper {
       display: block;
       width: 100%;
-      padding: 8px 4px;
+      padding: 10px 4px;
       background: var(--bg-subtle);
       border: 1px solid var(--border-subtle);
       border-radius: 16px;
@@ -785,7 +859,7 @@
     .pie-svg-canvas {
       width: 100%;
       height: auto;
-      max-height: 220px;
+      max-height: 244px;
       display: block;
       margin: 0 auto;
       overflow: visible;
@@ -4328,25 +4402,29 @@
                 <button class="pill" :class="{ active: analyticsTimeMode === 'year' }" @click="analyticsTimeMode = 'year'">按年</button>
               </div>
 
-              <!-- 原生月份选择器 -->
-              <div v-if="analyticsTimeMode === 'month'" style="display: flex; align-items: center; gap: 4px;">
-                <button class="btn-sm" @click="changeAnalyticsMonth(-1)" title="上个月" style="padding: 4px 8px;">◀</button>
-                <input
-                  type="month"
-                  v-model="selectedAnalyticsMonth"
-                  class="form-input"
-                  style="width: auto; padding: 4px 8px; font-size: 13px; font-weight: 700; cursor: pointer;"
-                />
-                <button class="btn-sm" @click="changeAnalyticsMonth(1)" title="下个月" style="padding: 4px 8px;">▶</button>
+              <!-- 原生月份选择器 (胶囊视觉居中 + 原生月历选择器浮层) -->
+              <div v-if="analyticsTimeMode === 'month'" style="display: flex; align-items: center; gap: 6px;">
+                <button class="btn-sm analytics-step-btn" @click="changeAnalyticsMonth(-1)" title="上个月">◀</button>
+                <label class="analytics-month-picker-wrap" title="选择统计月份">
+                  <span class="analytics-period-pill">{{ formattedAnalyticsMonth }}</span>
+                  <input
+                    type="month"
+                    v-model="selectedAnalyticsMonth"
+                    class="analytics-month-native-overlay"
+                    aria-label="选择统计月份"
+                    @click="openAnalyticsMonthPicker"
+                  />
+                </label>
+                <button class="btn-sm analytics-step-btn" @click="changeAnalyticsMonth(1)" title="下个月">▶</button>
               </div>
 
               <!-- 年度快速步进选择器 -->
-              <div v-else style="display: flex; align-items: center; gap: 4px;">
-                <button class="btn-sm" @click="changeAnalyticsYear(-1)" title="上一年" style="padding: 4px 8px;">◀</button>
-                <span style="font-size: 13px; font-weight: 800; padding: 4px 10px; background: var(--bg-subtle); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-main);">
+              <div v-else style="display: flex; align-items: center; gap: 6px;">
+                <button class="btn-sm analytics-step-btn" @click="changeAnalyticsYear(-1)" title="上一年">◀</button>
+                <span class="analytics-period-pill">
                   {{ selectedAnalyticsYear }} 年
                 </span>
-                <button class="btn-sm" @click="changeAnalyticsYear(1)" title="下一年" style="padding: 4px 8px;">▶</button>
+                <button class="btn-sm analytics-step-btn" @click="changeAnalyticsYear(1)" title="下一年">▶</button>
               </div>
             </div>
           </div>
@@ -4402,7 +4480,7 @@
           <div v-else style="display: flex; flex-direction: column; gap: 12px;">
             <!-- SVG 扇区外部引导线直标纯文字（分类名称 + 百分比，颜色与扇区一一对应）环形饼图 -->
             <div class="pie-chart-wrapper">
-              <svg viewBox="0 0 360 220" class="pie-svg-canvas">
+              <svg viewBox="0 0 390 240" class="pie-svg-canvas">
                 <template v-for="(seg, idx) in expensePieData.slices" :key="seg.category + '-' + idx">
                   <circle
                     v-if="seg.isFull"
@@ -4417,26 +4495,27 @@
                     v-else
                     :d="seg.path"
                     :fill="seg.color"
-                    stroke="var(--bg-card)"
-                    stroke-width="1.5"
+                    stroke="var(--bg-subtle)"
+                    stroke-width="1.2"
                   />
                 </template>
                 <!-- 中心圆孔背景 -->
-                <circle :cx="expensePieData.cx" :cy="expensePieData.cy" :r="expensePieData.r - 1" fill="var(--bg-card)" stroke="var(--border-subtle)" stroke-width="1" />
-                <text :x="expensePieData.cx" :y="expensePieData.cy - 5" text-anchor="middle" font-size="9.5" font-weight="600" fill="var(--text-muted)">
+                <circle :cx="expensePieData.cx" :cy="expensePieData.cy" :r="expensePieData.r - 1.5" fill="var(--bg-card)" stroke="var(--border-subtle)" stroke-width="1" />
+                <text :x="expensePieData.cx" :y="expensePieData.cy - 7" text-anchor="middle" font-size="10" font-weight="600" fill="var(--text-muted)">
                   {{ analyticsTimeMode === 'year' ? '全年支出' : '月支出' }}
                 </text>
-                <text :x="expensePieData.cx" :y="expensePieData.cy + 10" text-anchor="middle" font-size="10.5" font-weight="800" fill="var(--text-main)">
+                <text :x="expensePieData.cx" :y="expensePieData.cy + 11" text-anchor="middle" font-size="11.5" font-weight="800" fill="var(--text-main)">
                   ¥{{ hideAmount ? '•••' : formatNumber(monthlyAnalytics.totalExpense) }}
                 </text>
-                <!-- 扇区外圆周外侧引导线与同色纯文字标签 -->
+                <!-- 扇区外圆周平滑引导线与对齐列标签 -->
                 <g v-for="(lbl, lIdx) in expensePieData.labels" :key="'exp-lbl-' + lIdx">
-                  <polyline :points="lbl.points" fill="none" :stroke="lbl.color" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" />
+                  <circle :cx="lbl.dotX" :cy="lbl.dotY" r="2.2" :fill="lbl.color" />
+                  <path :d="lbl.path" fill="none" :stroke="lbl.color" stroke-width="1.3" stroke-linecap="round" stroke-opacity="0.88" />
                   <text
                     :x="lbl.textX"
-                    :y="lbl.textY + 3.8"
+                    :y="lbl.textY + 3.6"
                     :text-anchor="lbl.anchor"
-                    font-size="11"
+                    font-size="10.5"
                     font-weight="700"
                     :fill="lbl.color"
                   >{{ lbl.label }}</text>
@@ -4497,7 +4576,7 @@
           <div v-else style="display: flex; flex-direction: column; gap: 12px;">
             <!-- SVG 收入扇区外部引导线直标环形饼图 (严格居中 + 文字与扇区同色) -->
             <div class="pie-chart-wrapper">
-              <svg viewBox="0 0 360 220" class="pie-svg-canvas">
+              <svg viewBox="0 0 390 240" class="pie-svg-canvas">
                 <template v-for="(seg, idx) in incomePieData.slices" :key="seg.category + '-' + idx">
                   <circle
                     v-if="seg.isFull"
@@ -4512,24 +4591,25 @@
                     v-else
                     :d="seg.path"
                     :fill="seg.color"
-                    stroke="var(--bg-card)"
-                    stroke-width="1.5"
+                    stroke="var(--bg-subtle)"
+                    stroke-width="1.2"
                   />
                 </template>
-                <circle :cx="incomePieData.cx" :cy="incomePieData.cy" :r="incomePieData.r - 1" fill="var(--bg-card)" stroke="var(--border-subtle)" stroke-width="1" />
-                <text :x="incomePieData.cx" :y="incomePieData.cy - 5" text-anchor="middle" font-size="9.5" font-weight="600" fill="var(--text-muted)">
+                <circle :cx="incomePieData.cx" :cy="incomePieData.cy" :r="incomePieData.r - 1.5" fill="var(--bg-card)" stroke="var(--border-subtle)" stroke-width="1" />
+                <text :x="incomePieData.cx" :y="incomePieData.cy - 7" text-anchor="middle" font-size="10" font-weight="600" fill="var(--text-muted)">
                   {{ analyticsTimeMode === 'year' ? '全年收入' : '月收入' }}
                 </text>
-                <text :x="incomePieData.cx" :y="incomePieData.cy + 10" text-anchor="middle" font-size="10.5" font-weight="800" fill="#10b981">
+                <text :x="incomePieData.cx" :y="incomePieData.cy + 11" text-anchor="middle" font-size="11.5" font-weight="800" fill="#10b981">
                   ¥{{ hideAmount ? '•••' : formatNumber(monthlyAnalytics.totalIncome) }}
                 </text>
                 <g v-for="(lbl, lIdx) in incomePieData.labels" :key="'inc-lbl-' + lIdx">
-                  <polyline :points="lbl.points" fill="none" :stroke="lbl.color" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" />
+                  <circle :cx="lbl.dotX" :cy="lbl.dotY" r="2.2" :fill="lbl.color" />
+                  <path :d="lbl.path" fill="none" :stroke="lbl.color" stroke-width="1.3" stroke-linecap="round" stroke-opacity="0.88" />
                   <text
                     :x="lbl.textX"
-                    :y="lbl.textY + 3.8"
+                    :y="lbl.textY + 3.6"
                     :text-anchor="lbl.anchor"
-                    font-size="11"
+                    font-size="10.5"
                     font-weight="700"
                     :fill="lbl.color"
                   >{{ lbl.label }}</text>
@@ -4604,7 +4684,7 @@
               </div>
               <div class="analytics-stat-card">
                 <span class="analytics-stat-label">记账天数</span>
-                <span class="analytics-stat-val" style="color: var(--primary);">
+                <span class="analytics-stat-val nowrap-stat" style="color: var(--primary);">
                   {{ calendarMonthSummary.activeDays }} 天 / {{ calendarMonthSummary.txCount }} 笔
                 </span>
               </div>
@@ -6737,8 +6817,18 @@
             }
           }
         });
-        const currentVersion = ref('v5.4.1');
+        const currentVersion = ref('v5.4.2');
         const versionHistoryList = [
+          {
+            version: 'v5.4.2',
+            date: '2026-11-30',
+            title: '📊 统计图表视觉升级、按月选择器居中对齐与日历账单单行优化',
+            features: [
+              '日历账单「记账天数」防换行优化：为统计概览卡片补充 min-width: 0 与响应式 nowrap-stat 样式，确保窄屏三栏布局下「X 天 / Y 笔」稳定单行展示；',
+              '月度流水「按月」选择器居中协调：移除原生月历框继承的 42px 表单高度，改为 32px 等高胶囊文字居中展示并叠加透明原生月历浮层，与「按月/按年」及左右步进按钮严丝合缝对齐；',
+              '收支分类环形饼图美化升级：将 SVG 画布与圆环比例放大至 viewBox="0 0 390 240"（R=68 / r=41），超过 7 项时自动收口 <1% 极微扇区为「其余N项」，并以极坐标单调排序 + 平滑三次贝塞尔引导线与对齐标签列消除折线缠绕交叉，缓存升级至 personal-asset-pwa-v63。'
+            ]
+          },
           {
             version: 'v5.4.1',
             date: '2026-11-27',
@@ -8419,6 +8509,23 @@
         const selectedAnalyticsMonth = ref(AssetDB.formatDate().slice(0, 7)); // 'YYYY-MM'
         const selectedAnalyticsYear = ref(AssetDB.formatDate().slice(0, 4)); // 'YYYY'
 
+        const formattedAnalyticsMonth = computed(() => {
+          const val = selectedAnalyticsMonth.value || '';
+          const parts = val.split('-');
+          if (parts.length === 2 && parts[0] && parts[1]) {
+            return `${parts[0]}年${parts[1]}月`;
+          }
+          return val || '选择月份';
+        });
+
+        function openAnalyticsMonthPicker(e) {
+          try {
+            if (e && e.target && typeof e.target.showPicker === 'function') {
+              e.target.showPicker();
+            }
+          } catch (_) {}
+        }
+
         function changeAnalyticsMonth(delta) {
           const parts = selectedAnalyticsMonth.value.split('-');
           let y = parseInt(parts[0], 10);
@@ -8524,18 +8631,40 @@
 
         // SVG 扇区外部引导线直标环形饼图生成器（viewBox 360x220 严格居中 + R=54/r=33 + 全外部引导线绝不穿孔）
         function buildAnnotatedPieData(list, total) {
-          const W = 360;
-          const H = 220;
-          const cx = 180;
-          const cy = 110;
-          const R = 54;
-          const r = 33;
+          const W = 390;
+          const H = 240;
+          const cx = 195;
+          const cy = 120;
+          const R = 68;
+          const r = 41;
           if (!list || list.length === 0 || total <= 0) {
-            return { cx, cy, height: H, R, r, slices: [], labels: [] };
+            return { width: W, height: H, cx, cy, R, r, slices: [], labels: [] };
+          }
+
+          // 分类较多且存在多项 <1% 极微扇区时，在环形图展示层收口为「其余N项」，防止顶角引导线拥挤；下方完整列表仍全部保留
+          let chartList = list;
+          if (list.length > 7) {
+            const keep = [];
+            const tail = [];
+            list.forEach((item, idx) => {
+              if (idx < 6 || item.percent >= 1.0) keep.push(item);
+              else tail.push(item);
+            });
+            if (tail.length >= 2) {
+              const tailAmt = tail.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+              const tailPct = total > 0 ? +((tailAmt / total) * 100).toFixed(1) : 0;
+              keep.push({
+                category: `其余${tail.length}项`,
+                amount: tailAmt,
+                percent: tailPct,
+                color: '#94a3b8'
+              });
+              chartList = keep;
+            }
           }
 
           let curAngle = -Math.PI / 2;
-          const rawSlices = list.map((item) => {
+          const rawSlices = chartList.map((item) => {
             const frac = item.amount / total;
             const sweep = frac * Math.PI * 2;
             const startAngle = curAngle;
@@ -8547,7 +8676,7 @@
 
           const slices = rawSlices.map((s) => {
             const { item, startAngle, endAngle } = s;
-            if (list.length === 1 || (endAngle - startAngle) >= Math.PI * 1.999) {
+            if (chartList.length === 1 || (endAngle - startAngle) >= Math.PI * 1.999) {
               return { category: item.category, color: item.color, isFull: true, path: '' };
             }
             const largeArc = (endAngle - startAngle) > Math.PI ? 1 : 0;
@@ -8574,21 +8703,22 @@
           const singleSliceAngle = (-25 * Math.PI) / 180; // 单分类 100% 固定右上角 -25°
 
           for (const s of rawSlices) {
-            const isSingle = list.length === 1 || (s.endAngle - s.startAngle) >= Math.PI * 1.999;
+            const isSingle = chartList.length === 1 || (s.endAngle - s.startAngle) >= Math.PI * 1.999;
             const angle = isSingle ? singleSliceAngle : s.midAngle;
             const isRight = isSingle ? true : Math.cos(angle) >= 0;
-            // 起点严格落在外圆周外侧 3px (R + 3 = 57)
-            const x1 = cx + (R + 3) * Math.cos(angle);
-            const y1 = cy + (R + 3) * Math.sin(angle);
-            // 拐点参考纵坐标 (R + 16 = 70)
-            const rawX2 = cx + (R + 16) * Math.cos(angle);
-            const ny = cy + (R + 16) * Math.sin(angle);
+            // 圆点起点落在外圆周外侧 2px，短射线伸至 R + 10
+            const x1 = cx + (R + 2) * Math.cos(angle);
+            const y1 = cy + (R + 2) * Math.sin(angle);
+            const rx = cx + (R + 10) * Math.cos(angle);
+            const ry = cy + (R + 10) * Math.sin(angle);
+            const ny = cy + (R + 18) * Math.sin(angle);
             const entry = {
               item: s.item,
               angle,
               x1,
               y1,
-              rawX2,
+              rx,
+              ry,
               ny,
               isRight
             };
@@ -8598,22 +8728,24 @@
 
           function layoutSide(sideList, isRight) {
             if (sideList.length === 0) return [];
-            sideList.sort((a, b) => a.ny - b.ny);
+            // 按 sin(angle) 单调排序，保证极坐标上下顺序与圆周一致，杜绝交叉
+            sideList.sort((a, b) => Math.sin(a.angle) - Math.sin(b.angle));
             const topBound = 18;
-            const bottomBound = 202;
-            const minGap = sideList.length > 1
-              ? Math.min(16, (bottomBound - topBound) / (sideList.length - 1))
-              : 16;
+            const bottomBound = H - 18;
+            const n = sideList.length;
+            const minGap = n > 1
+              ? Math.min(24, (bottomBound - topBound) / (n - 1))
+              : 24;
 
-            for (let i = 0; i < sideList.length; i++) {
+            for (let i = 0; i < n; i++) {
               let y = Math.max(topBound, Math.min(bottomBound, sideList[i].ny));
               if (i > 0) {
                 y = Math.max(y, sideList[i - 1].textY + minGap);
               }
               sideList[i].textY = y;
             }
-            for (let i = sideList.length - 1; i >= 0; i--) {
-              if (i === sideList.length - 1) {
+            for (let i = n - 1; i >= 0; i--) {
+              if (i === n - 1) {
                 sideList[i].textY = Math.min(bottomBound, sideList[i].textY);
               } else {
                 sideList[i].textY = Math.min(sideList[i].textY, sideList[i + 1].textY - minGap);
@@ -8621,26 +8753,49 @@
               sideList[i].textY = Math.max(topBound, sideList[i].textY);
             }
 
-            const safeR = R + 12; // 确保拐点永不进入圆环及中心孔
-            return sideList.map((entry) => {
-              const dir = isRight ? 1 : -1;
+            const dir = isRight ? 1 : -1;
+            const x3 = cx + dir * (R + 30); // 左右标签统一竖直对齐列
+            const textX = x3 + dir * 4;
+            const safeR = R + 12;
+
+            return sideList.map((entry, idx) => {
               const y2 = entry.textY;
-              let x2 = entry.rawX2;
               const dy = y2 - cy;
+              let minOuter = cx + dir * (R + 13);
               if (Math.abs(dy) < safeR) {
                 const minDx = Math.sqrt(safeR * safeR - dy * dy);
-                x2 = isRight ? Math.max(x2, cx + minDx) : Math.min(x2, cx - minDx);
+                minOuter = isRight ? Math.max(minOuter, cx + minDx + 2) : Math.min(minOuter, cx - minDx - 2);
               }
-              const x3 = x2 + dir * 14;
-              const textX = x3 + dir * 2;
-              const label = `${entry.item.category} ${entry.item.percent}%`;
+
+              let turnX = isRight
+                ? Math.max(entry.rx + 6, Math.min(x3 - 8, minOuter))
+                : Math.min(entry.rx - 6, Math.max(x3 + 8, minOuter));
+
+              const isUpperCluster = entry.ry < cy && y2 > entry.ry + 4;
+              const isLowerCluster = entry.ry > cy && y2 < entry.ry - 4;
+              if (isUpperCluster) {
+                turnX = isRight
+                  ? Math.min(x3 - 6, turnX + (n - 1 - idx) * 2.5)
+                  : Math.max(x3 + 6, turnX - (n - 1 - idx) * 2.5);
+              } else if (isLowerCluster) {
+                turnX = isRight
+                  ? Math.min(x3 - 6, turnX + idx * 2.5)
+                  : Math.max(x3 + 6, turnX - idx * 2.5);
+              }
+
+              const cx2 = (turnX + x3) / 2;
+              const d = `M ${entry.x1.toFixed(1)} ${entry.y1.toFixed(1)} L ${entry.rx.toFixed(1)} ${entry.ry.toFixed(1)} C ${turnX.toFixed(1)} ${entry.ry.toFixed(1)}, ${cx2.toFixed(1)} ${y2.toFixed(1)}, ${x3.toFixed(1)} ${y2.toFixed(1)}`;
+              const rawCat = String(entry.item.category || '');
+              const cat = rawCat.length > 6 ? `${rawCat.slice(0, 5)}…` : rawCat;
               return {
+                dotX: +entry.x1.toFixed(1),
+                dotY: +entry.y1.toFixed(1),
+                path: d,
                 textX: +textX.toFixed(1),
                 textY: +y2.toFixed(1),
                 anchor: isRight ? 'start' : 'end',
                 color: entry.item.color,
-                label,
-                points: `${entry.x1.toFixed(1)},${entry.y1.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)} ${x3.toFixed(1)},${y2.toFixed(1)}`
+                label: `${cat} ${entry.item.percent}%`
               };
             });
           }
@@ -8649,7 +8804,7 @@
             ...layoutSide(rightItems, true),
             ...layoutSide(leftItems, false)
           ];
-          return { cx, cy, height: H, R, r, slices, labels };
+          return { width: W, height: H, cx, cy, R, r, slices, labels };
         }
 
         const expensePieData = computed(() =>
@@ -12185,6 +12340,8 @@
           forceReloadApp,
           analyticsTimeMode,
           selectedAnalyticsMonth,
+          formattedAnalyticsMonth,
+          openAnalyticsMonthPicker,
           selectedAnalyticsYear,
           changeAnalyticsMonth,
           changeAnalyticsYear,
