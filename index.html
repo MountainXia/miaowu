@@ -951,6 +951,32 @@
       border-radius: 7px !important;
     }
 
+    .overview-accounting-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 11px;
+      border-radius: 9999px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: border-color 0.15s ease;
+    }
+
+    .overview-accounting-pill:hover,
+    .overview-accounting-pill:active {
+      border-color: var(--primary);
+    }
+
+    .overview-accounting-pill strong {
+      color: var(--text-main);
+      font-weight: 800;
+    }
+
     /* ================================================= */
     /* 资产趋势组合图模块 (折线 + 正负盈余柱状图)          */
     /* ================================================= */
@@ -3616,8 +3642,17 @@
       <!-- 顺序：1.总净资产卡片 2.环形图 3.近期流水 4.增长趋势 -->
       <!-- ============================================== -->
       <div v-if="currentTab === 'overview'" style="display: flex; flex-direction: column; gap: 18px;">
-        <!-- 总览模块排序控制栏 -->
-        <div style="display: flex; justify-content: flex-end; align-items: center; margin-bottom: -10px; order: -1;">
+        <!-- 总览模块排序与累计记账统计栏 -->
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: -10px; order: -1;">
+          <button
+            type="button"
+            class="overview-accounting-pill"
+            @click="goToCalendarFromOverview"
+            title="点击查看日历账单"
+          >
+            <span>🐾</span>
+            <span>记账 <strong>{{ totalAccountingStats.days }}</strong> 天 · <strong>{{ totalAccountingStats.txCount }}</strong> 笔</span>
+          </button>
           <button
             type="button"
             class="btn-sm"
@@ -7132,8 +7167,17 @@
             }
           }
         });
-        const currentVersion = ref('v5.5.0');
+        const currentVersion = ref('v5.5.1');
         const versionHistoryList = [
+          {
+            version: 'v5.5.1',
+            date: '2026-12-01',
+            title: '🐾 总览新增累计记账天数与笔数胶囊，支持一键跳转日历账单',
+            features: [
+              '总览顶栏左侧新增极简累计记账胶囊：利用「↕️ 模块排序」同一行左侧空间展示「🐾 记账 X 天 · Y 笔」，零新增页面高度，保持净资产主卡简洁；',
+              '精准去重与一键联动：按流水表中不同自然日去重统计累计记账天数与总流水笔数，点击胶囊可直接跳转至「统计 ➔ 日历账单」，缓存升级至 personal-asset-pwa-v66。'
+            ]
+          },
           {
             version: 'v5.5.0',
             date: '2026-12-01',
@@ -7996,6 +8040,23 @@
 
           addMarketSymbol(code);
           customSymbolInput.value = '';
+        }
+
+        const totalAccountingStats = computed(() => {
+          const txs = transactions.value || [];
+          const dateSet = new Set();
+          for (const t of txs) {
+            if (t && t.date) dateSet.add(t.date);
+          }
+          return {
+            days: dateSet.size,
+            txCount: txs.length
+          };
+        });
+
+        function goToCalendarFromOverview() {
+          analyticsSubView.value = 'calendar';
+          switchTab('analytics');
         }
 
         // ==========================================
@@ -12863,6 +12924,8 @@
           getAccountIconImg,
           getCategoryColor,
           todayDateStr,
+          totalAccountingStats,
+          goToCalendarFromOverview,
           physicalAssets,
           thingsCategoryFilter,
           thingsSortBy,
