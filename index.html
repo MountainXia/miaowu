@@ -24,7 +24,7 @@
   </script>
 
   <!-- IndexedDB 原生 Promise 封装层 -->
-  <script src="./db.js"></script>
+  <script src="./db.js?v=2"></script>
   <script src="./icloudSync.js"></script>
   <script src="./biometricLock.js"></script>
   <script src="./components/CatButler.js?v=5.3.2"></script>
@@ -816,6 +816,78 @@
       padding: 0;
       cursor: pointer;
       opacity: 0;
+    }
+
+    /* 物记（实体资产每日费用）样式 */
+    .things-hero-val {
+      margin: 4px 0 12px;
+      font-size: 28px;
+      font-weight: 900;
+      color: var(--primary);
+      letter-spacing: -0.6px;
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .things-asset-card {
+      background: var(--bg-card);
+      border-radius: 16px;
+      padding: 13px 14px;
+      border: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-card);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+
+    .things-asset-card:active {
+      transform: scale(0.988);
+    }
+
+    .things-asset-card.retired {
+      background: var(--bg-subtle);
+      opacity: 0.85;
+      box-shadow: none;
+    }
+
+    .things-retired-toggle {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px dashed var(--border-subtle);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+    }
+
+    .things-retire-panel {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .things-preview-box {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(249, 115, 22, 0.08);
+      border: 1px solid rgba(249, 115, 22, 0.22);
+      font-size: 12px;
+      color: var(--text-secondary);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
     }
 
     .analytics-cat-item {
@@ -4367,10 +4439,10 @@
       <div v-if="currentTab === 'analytics'" style="display: flex; flex-direction: column; gap: 14px;">
 
         <!-- 子页面切换: 图表分析 / 日历账单 -->
-        <div class="filter-pills" style="margin-bottom: 2px; display: flex; width: 100%;">
+        <div class="filter-pills" style="margin-bottom: 2px; display: flex; width: 100%; gap: 6px;">
           <button
             class="pill"
-            style="flex: 1; text-align: center; font-weight: 700;"
+            style="flex: 1; min-width: 0; padding: 0 8px; font-size: 12.5px; text-align: center; font-weight: 700;"
             :class="{ active: analyticsSubView === 'chart' }"
             @click="analyticsSubView = 'chart'"
           >
@@ -4378,11 +4450,19 @@
           </button>
           <button
             class="pill"
-            style="flex: 1; text-align: center; font-weight: 700;"
+            style="flex: 1; min-width: 0; padding: 0 8px; font-size: 12.5px; text-align: center; font-weight: 700;"
             :class="{ active: analyticsSubView === 'calendar' }"
             @click="analyticsSubView = 'calendar'"
           >
             📅 日历账单
+          </button>
+          <button
+            class="pill"
+            style="flex: 1; min-width: 0; padding: 0 8px; font-size: 12.5px; text-align: center; font-weight: 700;"
+            :class="{ active: analyticsSubView === 'things' }"
+            @click="analyticsSubView = 'things'"
+          >
+            🧱 物记
           </button>
         </div>
 
@@ -4799,6 +4879,157 @@
                   >
                     删除
                   </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 物记（实体资产每日费用）子视图 -->
+        <div v-if="analyticsSubView === 'things'" style="display: flex; flex-direction: column; gap: 12px;">
+          <!-- 汇总卡（仅统计服役中） -->
+          <div class="card">
+            <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;">
+              <div>
+                <div style="font-size: 12px; color: var(--text-muted); font-weight: 600;">
+                  服役中物品每日总支出 · {{ todayDateStr }}
+                </div>
+                <div class="things-hero-val">
+                  <span>¥{{ hideAmount ? '•••' : formatNumber(thingsSummary.totalDaily) }}</span>
+                  <span style="font-size: 13px; font-weight: 700; color: var(--text-secondary);">/ 天</span>
+                </div>
+              </div>
+              <button class="btn-primary" style="height: 32px; padding: 0 12px; border-radius: 9999px; font-size: 12.5px;" @click="openPhysicalAssetModal(null)">
+                ＋ 新增
+              </button>
+            </div>
+
+            <div class="analytics-summary-grid" style="margin-top: 0;">
+              <div class="analytics-stat-card">
+                <span class="analytics-stat-label">在用总投入</span>
+                <span class="analytics-stat-val">¥{{ hideAmount ? '•••' : formatNumber(thingsSummary.totalPrice) }}</span>
+              </div>
+              <div class="analytics-stat-card">
+                <span class="analytics-stat-label">服役件数</span>
+                <span class="analytics-stat-val nowrap-stat" style="color: var(--primary);">{{ thingsSummary.activeCount }} 件</span>
+              </div>
+              <div class="analytics-stat-card">
+                <span class="analytics-stat-label">平均已用</span>
+                <span class="analytics-stat-val nowrap-stat">{{ thingsSummary.avgDays }} 天</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 分类筛选与排序 -->
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <div class="filter-pills" style="margin: 0;">
+              <button
+                v-for="cat in ['全部', ...physicalAssetCategories.map(c => c.name)]"
+                :key="'things-cat-' + cat"
+                class="pill"
+                style="height: 30px; font-size: 12px; padding: 0 12px;"
+                :class="{ active: thingsCategoryFilter === cat }"
+                @click="thingsCategoryFilter = cat"
+              >
+                {{ cat }}
+              </button>
+            </div>
+
+            <div style="display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--text-muted); padding: 0 2px;">
+              <span>
+                {{ thingsCategoryFilter === '全部'
+                  ? `共 ${filteredActivePhysicalAssets.length} 件服役中`
+                  : `${thingsCategoryFilter} ${filteredActivePhysicalAssets.length} 件 · 小计 ¥${hideAmount ? '•••' : formatNumber(thingsSummary.filteredDaily)}/天` }}
+              </span>
+              <select
+                v-model="thingsSortBy"
+                class="form-select"
+                style="width: auto; height: 30px; min-height: 30px; max-height: 30px; font-size: 12px; font-weight: 700; padding: 0 28px 0 10px; border-radius: 8px; background-position: right 8px center;"
+              >
+                <option value="dailyDesc">按日均支出：高 → 低</option>
+                <option value="dailyAsc">按日均支出：低 → 高</option>
+                <option value="priceDesc">按购入价格：高 → 低</option>
+                <option value="daysDesc">按使用天数：久 → 新</option>
+                <option value="dateDesc">按购买日期：新 → 旧</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- 服役中列表 -->
+          <div v-if="filteredActivePhysicalAssets.length === 0" class="card empty-state" style="padding: 36px 20px;">
+            <div class="empty-icon">🧱</div>
+            <div>当前暂无服役中物品记录，点击右上角「＋ 新增」记录你的第一件实体资产吧</div>
+          </div>
+
+          <div v-else style="display: flex; flex-direction: column; gap: 10px;">
+            <div
+              v-for="item in filteredActivePhysicalAssets"
+              :key="item.id"
+              class="things-asset-card"
+              @click="openPhysicalAssetModal(item)"
+            >
+              <div class="tx-icon-badge" :style="{ background: getPhysicalAssetMeta(item.category).color + '1c', color: getPhysicalAssetMeta(item.category).color, width: '42px', height: '42px' }">
+                <img v-if="getPhysicalAssetIconImg(item.category)" :src="getPhysicalAssetIconImg(item.category)" class="w-10 h-10 object-contain" :alt="item.category" />
+                <span v-else>{{ getPhysicalAssetMeta(item.category).emoji }}</span>
+              </div>
+              <div style="flex: 1; min-width: 0;">
+                <div style="display: flex; align-items: center; gap: 6px;">
+                  <span style="font-size: 14.5px; font-weight: 800; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ item.name }}</span>
+                  <span style="font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 6px; background: var(--bg-subtle); color: var(--text-secondary); flex-shrink: 0;">{{ item.category }}</span>
+                </div>
+                <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 4px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                  <span>购入 ¥{{ hideAmount ? '•••' : formatNumber(item.price) }}</span>
+                  <span>· {{ item.purchaseDate }}</span>
+                  <span v-if="item.note">· {{ item.note }}</span>
+                </div>
+              </div>
+              <div style="text-align: right; flex-shrink: 0;">
+                <div style="font-size: 15.5px; font-weight: 900; color: var(--primary); letter-spacing: -0.3px;">
+                  ¥{{ hideAmount ? '•••' : formatNumber(item.dailyCost) }}<span style="font-size: 10.5px; font-weight: 600; color: var(--text-muted);"> /天</span>
+                </div>
+                <span style="display: inline-block; margin-top: 4px; padding: 2px 7px; border-radius: 9999px; background: rgba(16, 185, 129, 0.12); color: #059669; font-size: 11px; font-weight: 700;">
+                  已用 {{ item.usedDays }} 天
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 历史已退役折叠区 -->
+          <div v-if="retiredPhysicalAssets.length > 0" style="margin-top: 4px;">
+            <button type="button" class="things-retired-toggle" @click="thingsRetiredExpanded = !thingsRetiredExpanded">
+              <span>📦 历史已退役物品 ({{ retiredPhysicalAssets.length }} 件 · 不计入当前每日支出)</span>
+              <span>{{ thingsRetiredExpanded ? '收起 ▴' : '展开 ▾' }}</span>
+            </button>
+            <div v-if="thingsRetiredExpanded" style="display: flex; flex-direction: column; gap: 10px; margin-top: 10px;">
+              <div
+                v-for="item in retiredPhysicalAssets"
+                :key="item.id"
+                class="things-asset-card retired"
+                @click="openPhysicalAssetModal(item)"
+              >
+                <div class="tx-icon-badge" :style="{ background: getPhysicalAssetMeta(item.category).color + '18', color: getPhysicalAssetMeta(item.category).color, width: '42px', height: '42px' }">
+                  <img v-if="getPhysicalAssetIconImg(item.category)" :src="getPhysicalAssetIconImg(item.category)" class="w-10 h-10 object-contain" :alt="item.category" />
+                  <span v-else>{{ getPhysicalAssetMeta(item.category).emoji }}</span>
+                </div>
+                <div style="flex: 1; min-width: 0;">
+                  <div style="display: flex; align-items: center; gap: 6px;">
+                    <span style="font-size: 14.5px; font-weight: 800; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ item.name }}</span>
+                    <span style="font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 6px; background: rgba(107, 114, 128, 0.14); color: #6b7280; flex-shrink: 0;">已退役</span>
+                    <span style="font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 6px; background: var(--bg-subtle); color: var(--text-secondary); flex-shrink: 0;">{{ item.category }}</span>
+                  </div>
+                  <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 4px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                    <span>购入 ¥{{ hideAmount ? '•••' : formatNumber(item.price) }}</span>
+                    <span v-if="item.resalePrice > 0">· 回血 ¥{{ hideAmount ? '•••' : formatNumber(item.resalePrice) }}</span>
+                    <span>· {{ item.purchaseDate }}</span>
+                  </div>
+                </div>
+                <div style="text-align: right; flex-shrink: 0;">
+                  <div style="font-size: 15.5px; font-weight: 900; color: var(--text-secondary); letter-spacing: -0.3px;">
+                    ¥{{ hideAmount ? '•••' : formatNumber(item.dailyCost) }}<span style="font-size: 10.5px; font-weight: 600; color: var(--text-muted);"> /天</span>
+                  </div>
+                  <span style="display: inline-block; margin-top: 4px; padding: 2px 7px; border-radius: 9999px; background: rgba(107, 114, 128, 0.14); color: #6b7280; font-size: 11px; font-weight: 700;">
+                    持有 {{ item.usedDays }} 天
+                  </span>
                 </div>
               </div>
             </div>
@@ -6759,6 +6990,90 @@
       </div>
     </div>
 
+    <!-- 新增 / 编辑物记（实体资产）弹窗 -->
+    <div v-if="showPhysicalAssetModal" class="modal-backdrop" @click.self="closePhysicalAssetModal">
+      <div class="modal-box" style="max-width: 440px;">
+        <div class="modal-header">
+          <div class="modal-title">{{ editingPhysicalAssetId ? '✏️ 编辑物记' : '🧱 新增物记' }}</div>
+          <button class="modal-close" @click="closePhysicalAssetModal">✕</button>
+        </div>
+        <form @submit.prevent="submitPhysicalAssetForm">
+          <div class="form-group">
+            <label class="form-label">物品名称</label>
+            <input v-model="physicalAssetForm.name" type="text" class="form-input" placeholder="如：iPhone 15、笔记本电脑、自行车" required maxlength="30" />
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <div class="form-group">
+              <label class="form-label">所属分类</label>
+              <select v-model="physicalAssetForm.category" class="form-select">
+                <option v-for="c in physicalAssetCategories" :key="c.name" :value="c.name">{{ c.name }}</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">购入总价 (元)</label>
+              <input v-model="physicalAssetForm.price" type="number" step="0.01" min="0.01" class="form-input" placeholder="1000" required />
+            </div>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label">购买日期</label>
+              <input v-model="physicalAssetForm.purchaseDate" type="date" :max="todayDateStr" class="form-input" required />
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label">备注 (选填)</label>
+              <input v-model="physicalAssetForm.note" type="text" class="form-input" placeholder="如：官网/线下店" maxlength="40" />
+            </div>
+          </div>
+
+          <!-- 仅编辑已有物记时露出轻量退役开关 -->
+          <div v-if="editingPhysicalAssetId" class="things-retire-panel">
+            <label style="display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer;">
+              <div>
+                <div style="font-size: 12.5px; font-weight: 700; color: var(--text-main);">标记为已退役 / 已售出</div>
+                <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">开启后停止累计天数，且不计入当前每日总支出</div>
+              </div>
+              <input v-model="physicalAssetForm.isRetired" type="checkbox" style="width: 18px; height: 18px; accent-color: var(--primary); cursor: pointer;" />
+            </label>
+            <div v-if="physicalAssetForm.isRetired" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border-subtle);">
+              <div>
+                <label class="form-label">停用/售出日期</label>
+                <input v-model="physicalAssetForm.retiredDate" type="date" :max="todayDateStr" class="form-input" />
+              </div>
+              <div>
+                <label class="form-label">二手回血 (选填)</label>
+                <input v-model="physicalAssetForm.resalePrice" type="number" step="0.01" min="0" class="form-input" placeholder="0.00" />
+              </div>
+            </div>
+          </div>
+
+          <div class="things-preview-box">
+            <span>{{ physicalAssetFormPreview.daysLabel }}</span>
+            <strong style="font-size: 15px; font-weight: 900; color: var(--primary); white-space: nowrap;">
+              {{ physicalAssetFormPreview.dailyLabel }}
+            </strong>
+          </div>
+
+          <div style="display: flex; gap: 10px; margin-top: 14px;">
+            <button
+              v-if="editingPhysicalAssetId"
+              type="button"
+              class="btn-sm danger"
+              style="height: 42px; padding: 0 14px; border-radius: 12px; font-size: 13.5px; font-weight: 700;"
+              @click="deletePhysicalAsset"
+            >
+              删除
+            </button>
+            <button type="button" class="btn-secondary" style="flex: 1; height: 42px; justify-content: center; border-radius: 12px;" @click="closePhysicalAssetModal">
+              取消
+            </button>
+            <button type="submit" class="btn-primary" style="flex: 1.3; height: 42px; justify-content: center; border-radius: 12px;">
+              保存
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
     <!-- 浮动 Toast 消息 -->
     <div v-if="toastMessage" class="toast-box" :class="{ 'is-fading': toastFading }">
       <span>✨</span>
@@ -6817,8 +7132,18 @@
             }
           }
         });
-        const currentVersion = ref('v5.4.3');
+        const currentVersion = ref('v5.5.0');
         const versionHistoryList = [
+          {
+            version: 'v5.5.0',
+            date: '2026-12-01',
+            title: '🧱 新增「物记」实体资产每日费用模块（与图表分析/日历账单同行）',
+            features: [
+              '统计页新增「🧱 物记」子视图：在统计页顶部与「📊 图表分析 / 📅 日历账单」同行并排切换，独立统计所有实物资产的购入成本、已用天数（购买当天算第 1 天）及单件/全部每日摊销费用；',
+              '支持轻量退役归档与独立备份：新增物记极简录入并实时预览日均成本；编辑已有物品时可标记「已退役/已售出」并选填停用日期与二手回血金额，退役物品自动折叠归档且不计入当前每日总支出；',
+              '数据层与离线缓存升级：db.js 升级至 DB_VERSION = 2 新增 physicalAssets 存储表（兼容全量导入导出与重置，不重复计入总览净资产），缓存升级至 personal-asset-pwa-v65。'
+            ]
+          },
           {
             version: 'v5.4.3',
             date: '2026-12-01',
@@ -7671,6 +7996,192 @@
 
           addMarketSymbol(code);
           customSymbolInput.value = '';
+        }
+
+        // ==========================================
+        // 1.5 物记（实体资产每日费用）状态与逻辑
+        // ==========================================
+        const todayDateStr = AssetDB.formatDate();
+        const physicalAssets = ref([]);
+        const thingsCategoryFilter = ref('全部');
+        const thingsSortBy = ref('dailyDesc');
+        const thingsRetiredExpanded = ref(false);
+        const showPhysicalAssetModal = ref(false);
+        const editingPhysicalAssetId = ref(null);
+        const physicalAssetForm = reactive({
+          name: '',
+          category: '电子设备',
+          price: '',
+          purchaseDate: AssetDB.formatDate(),
+          note: '',
+          isRetired: false,
+          retiredDate: AssetDB.formatDate(),
+          resalePrice: ''
+        });
+
+        const physicalAssetCategories = [
+          { name: '电子设备', iconName: '电子设备', emoji: '💻', color: '#3b82f6' },
+          { name: '服装服饰', iconName: '服装服饰', emoji: '👗', color: '#f97316' },
+          { name: '珠宝首饰', iconName: '珠宝首饰', emoji: '💎', color: '#a855f7' },
+          { name: '车辆座驾', iconName: '车辆座驾', emoji: '🚗', color: '#0284c7' },
+          { name: '家居电器', iconName: '住房物业', emoji: '🏠', color: '#14b8a6' },
+          { name: '休闲娱乐', iconName: '休闲娱乐', emoji: '🎮', color: '#8b5cf6' },
+          { name: '其他',     iconName: '其他支出', emoji: '📦', color: '#64748b' }
+        ];
+
+        function getPhysicalAssetMeta(cat) {
+          return physicalAssetCategories.find(c => c.name === cat) || physicalAssetCategories[physicalAssetCategories.length - 1];
+        }
+
+        function getPhysicalAssetIconImg(cat) {
+          const meta = getPhysicalAssetMeta(cat);
+          return getCategoryImg(meta.iconName) || getCategoryImg(cat) || '';
+        }
+
+        const enrichedPhysicalAssets = computed(() => {
+          return (physicalAssets.value || []).map((item) => {
+            const price = Math.max(0, Number(item.price) || 0);
+            const isRetired = Boolean(item.isRetired);
+            const resalePrice = isRetired ? Math.max(0, Number(item.resalePrice) || 0) : 0;
+            const netCost = Math.max(0, price - resalePrice);
+            const usedDays = AssetDB.calcPhysicalAssetDays(
+              item.purchaseDate,
+              isRetired ? (item.retiredDate || AssetDB.formatDate()) : null
+            );
+            const dailyCost = netCost / usedDays;
+            return { ...item, price, isRetired, resalePrice, netCost, usedDays, dailyCost };
+          });
+        });
+
+        const activePhysicalAssets = computed(() =>
+          enrichedPhysicalAssets.value.filter(x => !x.isRetired)
+        );
+
+        const retiredPhysicalAssets = computed(() =>
+          enrichedPhysicalAssets.value
+            .filter(x => x.isRetired)
+            .sort((a, b) => (b.retiredDate || '').localeCompare(a.retiredDate || ''))
+        );
+
+        const filteredActivePhysicalAssets = computed(() => {
+          const list = thingsCategoryFilter.value === '全部'
+            ? [...activePhysicalAssets.value]
+            : activePhysicalAssets.value.filter(x => x.category === thingsCategoryFilter.value);
+          list.sort((a, b) => {
+            if (thingsSortBy.value === 'dailyDesc') return b.dailyCost - a.dailyCost;
+            if (thingsSortBy.value === 'dailyAsc') return a.dailyCost - b.dailyCost;
+            if (thingsSortBy.value === 'priceDesc') return b.price - a.price;
+            if (thingsSortBy.value === 'daysDesc') return b.usedDays - a.usedDays;
+            if (thingsSortBy.value === 'dateDesc') return (b.purchaseDate || '').localeCompare(a.purchaseDate || '');
+            return 0;
+          });
+          return list;
+        });
+
+        const thingsSummary = computed(() => {
+          const active = activePhysicalAssets.value;
+          const totalDaily = active.reduce((s, x) => s + x.dailyCost, 0);
+          const totalPrice = active.reduce((s, x) => s + x.price, 0);
+          const avgDays = active.length
+            ? Math.round(active.reduce((s, x) => s + x.usedDays, 0) / active.length)
+            : 0;
+          const filteredDaily = filteredActivePhysicalAssets.value.reduce((s, x) => s + x.dailyCost, 0);
+          return {
+            activeCount: active.length,
+            totalDaily,
+            totalPrice,
+            avgDays,
+            filteredDaily
+          };
+        });
+
+        const physicalAssetFormPreview = computed(() => {
+          const price = parseFloat(physicalAssetForm.price);
+          const purchaseDate = physicalAssetForm.purchaseDate;
+          const isRetired = Boolean(editingPhysicalAssetId.value && physicalAssetForm.isRetired);
+          const endDate = isRetired ? (physicalAssetForm.retiredDate || AssetDB.formatDate()) : null;
+          const resale = isRetired ? Math.max(0, parseFloat(physicalAssetForm.resalePrice) || 0) : 0;
+          if (!purchaseDate) {
+            return { daysLabel: '购买当天算第 1 天', dailyLabel: '¥-- / 天' };
+          }
+          const days = AssetDB.calcPhysicalAssetDays(purchaseDate, endDate);
+          const daysLabel = isRetired
+            ? `已退役 · 共持有 ${days} 天`
+            : `购买当天算第 1 天 · 已用 ${days} 天`;
+          if (!isNaN(price) && price > 0) {
+            const net = Math.max(0, price - resale);
+            return { daysLabel, dailyLabel: `¥${formatNumber(net / days)} / 天` };
+          }
+          return { daysLabel, dailyLabel: '¥-- / 天' };
+        });
+
+        function openPhysicalAssetModal(item) {
+          editingPhysicalAssetId.value = item ? item.id : null;
+          physicalAssetForm.name = item ? item.name : '';
+          physicalAssetForm.category = item ? item.category : '电子设备';
+          physicalAssetForm.price = item ? String(item.price) : '';
+          physicalAssetForm.purchaseDate = item ? item.purchaseDate : AssetDB.formatDate();
+          physicalAssetForm.note = item ? (item.note || '') : '';
+          physicalAssetForm.isRetired = item ? Boolean(item.isRetired) : false;
+          physicalAssetForm.retiredDate = item && item.retiredDate ? item.retiredDate : AssetDB.formatDate();
+          physicalAssetForm.resalePrice = item && item.resalePrice ? String(item.resalePrice) : '';
+          showPhysicalAssetModal.value = true;
+        }
+
+        function closePhysicalAssetModal() {
+          showPhysicalAssetModal.value = false;
+          editingPhysicalAssetId.value = null;
+        }
+
+        async function submitPhysicalAssetForm() {
+          const name = (physicalAssetForm.name || '').trim();
+          const price = parseFloat(physicalAssetForm.price);
+          const purchaseDate = physicalAssetForm.purchaseDate || AssetDB.formatDate();
+          if (!name || isNaN(price) || price <= 0) {
+            showToast('请填写物品名称和有效金额');
+            return;
+          }
+          try {
+            if (editingPhysicalAssetId.value) {
+              const isRetired = Boolean(physicalAssetForm.isRetired);
+              await AssetDB.updatePhysicalAsset(editingPhysicalAssetId.value, {
+                name,
+                category: physicalAssetForm.category,
+                price,
+                purchaseDate,
+                note: (physicalAssetForm.note || '').trim(),
+                isRetired,
+                retiredDate: isRetired ? (physicalAssetForm.retiredDate || AssetDB.formatDate()) : '',
+                resalePrice: isRetired ? Math.max(0, parseFloat(physicalAssetForm.resalePrice) || 0) : 0
+              });
+              showToast('物记已更新');
+            } else {
+              await AssetDB.addPhysicalAsset({
+                name,
+                category: physicalAssetForm.category,
+                price,
+                purchaseDate,
+                note: (physicalAssetForm.note || '').trim()
+              });
+              showToast('已记录到物记');
+            }
+            closePhysicalAssetModal();
+            physicalAssets.value = await AssetDB.getAllPhysicalAssets();
+          } catch (e) {
+            showToast('保存失败：' + (e.message || '未知错误'));
+          }
+        }
+
+        async function deletePhysicalAsset() {
+          if (!editingPhysicalAssetId.value) return;
+          try {
+            await AssetDB.deletePhysicalAsset(editingPhysicalAssetId.value);
+            closePhysicalAssetModal();
+            physicalAssets.value = await AssetDB.getAllPhysicalAssets();
+            showToast('已删除物记');
+          } catch (e) {
+            showToast('删除失败：' + (e.message || '未知错误'));
+          }
         }
 
         // ==========================================
@@ -9456,16 +9967,18 @@
           try {
             // 先完成账户状态机自愈，再并发拉取流水、概览净值与趋势快照，防止母账户残余与总览竞态不一致
             const accs = await AssetDB.getAllAccounts();
-            const [txs, stats, trends] = await Promise.all([
+            const [txs, stats, trends, pAssets] = await Promise.all([
               AssetDB.getAllTransactions(),
               AssetDB.getOverviewStats(),
-              AssetDB.getTrendSnapshots()
+              AssetDB.getTrendSnapshots(),
+              typeof AssetDB.getAllPhysicalAssets === 'function' ? AssetDB.getAllPhysicalAssets() : Promise.resolve([])
             ]);
 
             accounts.value = sortAccountsByCustomOrder(accs);
             transactions.value = txs;
             Object.assign(overview, stats);
             trendSnapshots.value = trends;
+            physicalAssets.value = pAssets;
 
             const comboItems = assetComboChart.value.items;
             if (comboItems.length > 0) {
@@ -12349,6 +12862,26 @@
           getCategoryImg,
           getAccountIconImg,
           getCategoryColor,
+          todayDateStr,
+          physicalAssets,
+          thingsCategoryFilter,
+          thingsSortBy,
+          thingsRetiredExpanded,
+          showPhysicalAssetModal,
+          editingPhysicalAssetId,
+          physicalAssetForm,
+          physicalAssetCategories,
+          getPhysicalAssetMeta,
+          getPhysicalAssetIconImg,
+          activePhysicalAssets,
+          retiredPhysicalAssets,
+          filteredActivePhysicalAssets,
+          thingsSummary,
+          physicalAssetFormPreview,
+          openPhysicalAssetModal,
+          closePhysicalAssetModal,
+          submitPhysicalAssetForm,
+          deletePhysicalAsset,
           refreshAllData,
           openNewTxModal,
           handleFabClick,

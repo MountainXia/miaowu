@@ -19,7 +19,7 @@
   'use strict';
 
   const DB_NAME = 'PersonalAssetDB';
-  const DB_VERSION = 1;
+  const DB_VERSION = 2;
 
   let dbPromise = null;
 
@@ -60,6 +60,13 @@
         if (!db.objectStoreNames.contains('snapshots')) {
           const snapshotStore = db.createObjectStore('snapshots', { keyPath: 'date' });
           snapshotStore.createIndex('by_timestamp', 'timestamp', { unique: false });
+        }
+
+        // 4. physicalAssets 实体资产（物记）表
+        if (!db.objectStoreNames.contains('physicalAssets')) {
+          const physicalStore = db.createObjectStore('physicalAssets', { keyPath: 'id' });
+          physicalStore.createIndex('by_purchaseDate', 'purchaseDate', { unique: false });
+          physicalStore.createIndex('by_updatedAt', 'updatedAt', { unique: false });
         }
       };
 
@@ -1390,16 +1397,121 @@
     return true;
   }
 
+  // ==========================================
+  // Physical Assets (实体资产 / 物记操作)
+  // ==========================================
+
+  function calcPhysicalAssetDays(purchaseDateStr, endDateStr) {
+    if (!purchaseDateStr) return 1;
+    const parts = String(purchaseDateStr).split('-').map(Number);
+    if (parts.length !== 3 || !parts[0] || !parts[1] || !parts[2]) return 1;
+    const start = new Date(parts[0], parts[1] - 1, parts[2]);
+    let end;
+    if (endDateStr) {
+      const endParts = String(endDateStr).split('-').map(Number);
+      end = (endParts.length === 3 && endParts[0] && endParts[1] && endParts[2])
+        ? new Date(endParts[0], endParts[1] - 1, endParts[2])
+        : new Date();
+    } else {
+      const now = new Date();
+      end = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    }
+    const diffDays = Math.floor((end.getTime() - start.getTime()) / 86400000);
+    return Math.max(1, diffDays + 1);
+  }
+
+  async function getAllPhysicalAssets() {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction('physicalAssets', 'readonly');
+      const store = tx.objectStore('physicalAssets');
+      const request = store.getAll();
+      request.onsuccess = () => {
+        const list = request.result || [];
+        list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        resolve(list);
+      };
+      request.onerror = () => reject(request.error);
+    });
+  }
+
+  async function addPhysicalAsset(payload) {
+    const db = await openDB();
+    const now = Date.now();
+    const record = {
+      id: generateId('pa'),
+      name: String((payload && payload.name) || '').trim(),
+      category: String((payload && payload.category) || '电子设备'),
+      price: Math.max(0, Number(payload && payload.price) || 0),
+      purchaseDate: (payload && payload.purchaseDate) || formatDate(),
+      note: String((payload && payload.note) || '').trim(),
+      isRetired: Boolean(payload && payload.isRetired),
+      retiredDate: (payload && payload.isRetired) ? (payload.retiredDate || formatDate()) : '',
+      resalePrice: (payload && payload.isRetired) ? Math.max(0, Number(payload.resalePrice) || 0) : 0,
+      createdAt: now,
+      updatedAt: now
+    };
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction('physicalAssets', 'readwrite');
+      const store = tx.objectStore('physicalAssets');
+      const req = store.add(record);
+      req.onsuccess = () => resolve(record);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function updatePhysicalAsset(id, updates) {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction('physicalAssets', 'readwrite');
+      const store = tx.objectStore('physicalAssets');
+      const getReq = store.get(id);
+      getReq.onsuccess = () => {
+        const existing = getReq.result;
+        if (!existing) return reject(new Error('未找到对应的物记记录'));
+        const isRetired = updates.isRetired !== undefined ? Boolean(updates.isRetired) : Boolean(existing.isRetired);
+        const updated = {
+          ...existing,
+          name: updates.name !== undefined ? String(updates.name).trim() : existing.name,
+          category: updates.category !== undefined ? String(updates.category) : existing.category,
+          price: updates.price !== undefined ? Math.max(0, Number(updates.price) || 0) : existing.price,
+          purchaseDate: updates.purchaseDate !== undefined ? updates.purchaseDate : existing.purchaseDate,
+          note: updates.note !== undefined ? String(updates.note).trim() : (existing.note || ''),
+          isRetired,
+          retiredDate: isRetired ? (updates.retiredDate || existing.retiredDate || formatDate()) : '',
+          resalePrice: isRetired ? Math.max(0, Number(updates.resalePrice !== undefined ? updates.resalePrice : existing.resalePrice) || 0) : 0,
+          updatedAt: Date.now()
+        };
+        const putReq = store.put(updated);
+        putReq.onsuccess = () => resolve(updated);
+        putReq.onerror = () => reject(putReq.error);
+      };
+      getReq.onerror = () => reject(getReq.error);
+    });
+  }
+
+  async function deletePhysicalAsset(id) {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction('physicalAssets', 'readwrite');
+      const store = tx.objectStore('physicalAssets');
+      const req = store.delete(id);
+      req.onsuccess = () => resolve(true);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
   /**
    * 清空所有数据 (重置为空白粮仓)
    */
   async function clearAllData() {
     const db = await openDB();
     await new Promise((resolve, reject) => {
-      const tx = db.transaction(['accounts', 'transactions', 'snapshots'], 'readwrite');
+      const tx = db.transaction(['accounts', 'transactions', 'snapshots', 'physicalAssets'], 'readwrite');
       tx.objectStore('accounts').clear();
       tx.objectStore('transactions').clear();
       tx.objectStore('snapshots').clear();
+      tx.objectStore('physicalAssets').clear();
       tx.oncomplete = () => resolve(true);
       tx.onerror = () => reject(tx.error);
     });
@@ -1431,10 +1543,11 @@
    */
   async function exportAllData() {
     await updateTodaySnapshot();
-    const [accounts, transactions, trendSnapshots] = await Promise.all([
+    const [accounts, transactions, trendSnapshots, physicalAssets] = await Promise.all([
       getAllAccounts(),
       getAllTransactions(),
-      getAllSnapshots()
+      getAllSnapshots(),
+      getAllPhysicalAssets()
     ]);
     trendSnapshots.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
 
@@ -1454,6 +1567,7 @@
       transactions,
       trendSnapshots,
       snapshots: trendSnapshots,
+      physicalAssets,
       marketSymbols: safeParseJSON(lsDump.cat_market_symbols, []),
       showMarketBoard: lsDump.cat_show_market ? lsDump.cat_show_market === 'true' : undefined,
       catButlerFavAccounts: safeParseJSON(lsDump.cat_butler_fav_accounts, null),
@@ -1476,6 +1590,7 @@
     const snapshots = Array.isArray(data.trendSnapshots)
       ? data.trendSnapshots
       : (Array.isArray(data.snapshots) ? data.snapshots : []);
+    const physicalAssets = Array.isArray(data.physicalAssets) ? data.physicalAssets : [];
 
     if (!accounts || !transactions) {
       throw new Error('备份文件缺少 accounts 或 transactions 核心字段');
@@ -1483,14 +1598,16 @@
 
     const db = await openDB();
     await new Promise((resolve, reject) => {
-      const tx = db.transaction(['accounts', 'transactions', 'snapshots'], 'readwrite');
+      const tx = db.transaction(['accounts', 'transactions', 'snapshots', 'physicalAssets'], 'readwrite');
       const accStore = tx.objectStore('accounts');
       const txStore = tx.objectStore('transactions');
       const snapStore = tx.objectStore('snapshots');
+      const paStore = tx.objectStore('physicalAssets');
 
       accStore.clear();
       txStore.clear();
       snapStore.clear();
+      paStore.clear();
 
       for (const acc of accounts) {
         if (acc && acc.id) accStore.put(acc);
@@ -1500,6 +1617,9 @@
       }
       for (const snap of snapshots) {
         if (snap && snap.date) snapStore.put(snap);
+      }
+      for (const pa of physicalAssets) {
+        if (pa && pa.id) paStore.put(pa);
       }
 
       tx.oncomplete = () => resolve(true);
@@ -1537,7 +1657,8 @@
     return {
       accountsCount: accounts.length,
       transactionsCount: transactions.length,
-      snapshotsCount: snapshots.length
+      snapshotsCount: snapshots.length,
+      physicalAssetsCount: physicalAssets.length
     };
   }
 
@@ -1573,6 +1694,12 @@
     getAllSnapshots,
     getTrendSnapshots,
     getOverviewStats,
+    // Physical Assets (物记)
+    calcPhysicalAssetDays,
+    getAllPhysicalAssets,
+    addPhysicalAsset,
+    updatePhysicalAsset,
+    deletePhysicalAsset,
     // Seed, Clear & Full Backup
     seedInitialDataIfEmpty,
     clearAllData,

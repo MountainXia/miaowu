@@ -106,7 +106,8 @@ async function runAllTests() {
     const mockStorage = {
       accounts: new Map(),
       transactions: new Map(),
-      snapshots: new Map()
+      snapshots: new Map(),
+      physicalAssets: new Map()
     };
 
     class MockRequest {
@@ -614,8 +615,8 @@ async function runAllTests() {
     assert.ok(html.includes('version-date'), '应包含迭代日期');
     assert.ok(html.includes('version-features-list'), '应包含功能列表');
 
-    // 5. 检查版本历程数据完整性 (从 v1.0 到 v5.4.3)
-    const expectedVersions = ['v5.4.3', 'v5.4.2', 'v5.4.1', 'v5.4.0', 'v5.3.0', 'v5.2.0', 'v5.1.0', 'v5.0.9', 'v5.0.8', 'v5.0.7', 'v5.0.6', 'v5.0.5', 'v5.0.4', 'v5.0.3', 'v5.0.2', 'v5.0.1', 'v5.0.0', 'v4.8.6', 'v4.8.5', 'v4.8.4', 'v4.8.3', 'v4.8.2', 'v4.8.1', 'v4.8.0', 'v4.7.2', 'v4.7.1', 'v4.7', 'v4.6', 'v4.5', 'v4.4', 'v4.3', 'v4.2', 'v4.1', 'v4.0', 'v3.9', 'v3.8', 'v3.7', 'v3.2', 'v3.1', 'v3.0', 'v2.9', 'v2.6', 'v2.5', 'v2.3', 'v2.0', 'v1.0'];
+    // 5. 检查版本历程数据完整性 (从 v1.0 到 v5.5.0)
+    const expectedVersions = ['v5.5.0', 'v5.4.3', 'v5.4.2', 'v5.4.1', 'v5.4.0', 'v5.3.0', 'v5.2.0', 'v5.1.0', 'v5.0.9', 'v5.0.8', 'v5.0.7', 'v5.0.6', 'v5.0.5', 'v5.0.4', 'v5.0.3', 'v5.0.2', 'v5.0.1', 'v5.0.0', 'v4.8.6', 'v4.8.5', 'v4.8.4', 'v4.8.3', 'v4.8.2', 'v4.8.1', 'v4.8.0', 'v4.7.2', 'v4.7.1', 'v4.7', 'v4.6', 'v4.5', 'v4.4', 'v4.3', 'v4.2', 'v4.1', 'v4.0', 'v3.9', 'v3.8', 'v3.7', 'v3.2', 'v3.1', 'v3.0', 'v2.9', 'v2.6', 'v2.5', 'v2.3', 'v2.0', 'v1.0'];
     for (const ver of expectedVersions) {
       assert.ok(html.includes(`version: '${ver}'`), `版本历史列表中应包含 ${ver}`);
     }
@@ -624,7 +625,7 @@ async function runAllTests() {
     assert.ok(html.includes('settingsTab'), 'Vue 状态中应包含 settingsTab');
     assert.ok(html.includes('openSettingsModal'), 'Vue 状态中应包含 openSettingsModal');
     assert.ok(html.includes('currentVersion'), 'Vue 状态中应包含 currentVersion');
-    assert.ok(html.includes("currentVersion = ref('v5.4.3')"), '当前运行版本应为 v5.4.3');
+    assert.ok(html.includes("currentVersion = ref('v5.5.0')"), '当前运行版本应为 v5.5.0');
     assert.ok(html.includes('versionHistoryList'), 'Vue 状态中应包含 versionHistoryList');
     assert.ok(html.includes('creditLimit'), 'index.html 应包含 creditLimit 信用额度支持');
     assert.ok(html.includes('getCreditCardRemainingLimit'), 'index.html 应包含信用卡额度剩余计算');
@@ -648,7 +649,8 @@ async function runAllTests() {
     assert.ok(html.includes('compressReceiptImage'), '应包含凭据 Canvas 强力压缩算法');
     assert.ok(html.includes('showReceiptLightbox'), '应包含凭据全屏预览 Lightbox');
     assert.ok(html.includes('showTxDetailModal'), '应包含单笔流水详情弹窗');
-    assert.ok(html.includes('analyticsSubView'), '应包含统计分析双子视图切换');
+    assert.ok(html.includes('analyticsSubView'), '应包含统计分析多子视图切换');
+    assert.ok(html.includes("analyticsSubView === 'things'"), '应包含物记（实体资产每日费用）子视图');
     assert.ok(html.includes('calendarDays'), '应包含日历日账单 7 列月度网格算法');
 
     // 8. 检查内部转账提示与 SW 缓存版本升级与样式底色保护
