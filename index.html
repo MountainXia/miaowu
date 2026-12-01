@@ -6817,8 +6817,17 @@
             }
           }
         });
-        const currentVersion = ref('v5.4.2');
+        const currentVersion = ref('v5.4.3');
         const versionHistoryList = [
+          {
+            version: 'v5.4.3',
+            date: '2026-12-01',
+            title: '🏷️ 新增四大支出分类（保险保障/生活缴费/珠宝首饰/服装服饰）与智能词库拆分',
+            features: [
+              '新增 4 个常用支出分类与专属图标配色：新增「保险保障」「生活缴费」「珠宝首饰」「服装服饰」支出分类及统计图表配色，并同步留存 7 个备用分类图标至 icons/category/reserve/；',
+              '喵管家与 OCR 词库精细拆分与充实：从「购物消费」剥离服饰鞋帽与珠宝腕表、从「住房物业」剥离水电煤暖话费宽带（保留物业费）、从理财/医疗/出行剥离商业险与社保（保留车险在车辆座驾），同步更新单字兜底映射与票据 OCR 正则，缓存升级至 personal-asset-pwa-v64。'
+            ]
+          },
           {
             version: 'v5.4.2',
             date: '2026-11-30',
@@ -8096,6 +8105,10 @@
           { name: '数字资产', emoji: '🪙' },
           { name: '礼金人情', emoji: '🧧' },
           { name: '旅游探索', emoji: '✈️' },
+          { name: '保险保障', emoji: '🛡️' },
+          { name: '生活缴费', emoji: '💡' },
+          { name: '珠宝首饰', emoji: '💎' },
+          { name: '服装服饰', emoji: '👗' },
           { name: '其他支出', emoji: '📦' }
         ];
 
@@ -9310,7 +9323,11 @@
           '小鱼干储蓄': 'icons/category/小鱼干储蓄.png',
           '现钞现金': 'icons/category/现钞现金.png',
           '珠宝贵重': 'icons/category/珠宝贵重.png',
+          '珠宝首饰': 'icons/category/珠宝贵重.png',
           '保险养老': 'icons/category/保险养老.png',
+          '保险保障': 'icons/category/保险养老.png',
+          '生活缴费': 'icons/category/生活缴费.png',
+          '服装服饰': 'icons/category/服装服饰.png',
           '其他资产': 'icons/category/wallet.png',
           '投资理财': 'icons/category/股票基金.png',
           '营业盈余': 'icons/category/营业盈余.png',
@@ -9344,6 +9361,9 @@
           '💵': 'icons/category/现钞现金.png',
           '💎': 'icons/category/珠宝贵重.png',
           '🔒': 'icons/category/保险养老.png',
+          '🛡️': 'icons/category/保险养老.png',
+          '💡': 'icons/category/生活缴费.png',
+          '👗': 'icons/category/服装服饰.png',
           '💻': 'icons/category/数字资产.png',
           '🎓': 'icons/category/教育基金.png',
           '✈️': 'icons/category/旅行心愿.png',
@@ -9422,6 +9442,10 @@
             '数字资产': '#f59e0b',
             '礼金人情': '#e11d48',
             '旅游探索': '#06b6d4',
+            '保险保障': '#0f766e',
+            '生活缴费': '#ca8a04',
+            '珠宝首饰': '#a855f7',
+            '服装服饰': '#f97316',
             '其他支出': '#64748b'
           };
           return colorMap[cat] || '#f43f5e';
@@ -10182,7 +10206,10 @@
         function guessCategoryFromNote(note = '', categoryHint = '') {
           const combined = (note + ' ' + categoryHint).toLowerCase();
           if (/奶粉|尿布|母婴|童装|早教|幼儿园|儿童|婴儿|疫苗|玩具|育儿|宝宝/.test(combined)) return '家庭育儿';
-          if (/汽车|洗车|保养|车险|修车|违章|罚款|停车|加油|充电桩|特斯拉|比亚迪|车贷|座驾/.test(combined)) return '车辆座驾';
+          if (/汽车|洗车|保养|车险|交强险|修车|违章|罚款|停车|加油|充电桩|特斯拉|比亚迪|车贷|座驾/.test(combined)) return '车辆座驾';
+          if (/买保险|交保费|保费|重疾险|意外险|百万医疗险|医疗险|寿险|年金险|惠民保|学平险|居民医保|新农合|社保|蚂蚁保|微保|众安保险|平安保险|中国人寿|太平洋保险/.test(combined)) return '保险保障';
+          if (/生活缴费|水电费|交水费|交电费|水费|电费|燃气费|煤气费|天然气|暖气费|供暖费|国家电网|网上国网|南方电网|话费|手机充值|中国移动|中国联通|中国电信|宽带费|网费/.test(combined)) return '生活缴费';
+          if (/周大福|老凤祥|周生生|六福|潮宏基|老铺黄金|卡地亚|潘多拉|施华洛世奇|首饰|珠宝|项链|手镯|手链|戒指|钻戒|耳环|耳钉|吊坠|翡翠|玉镯|腕表|机械表/.test(combined)) return '珠宝首饰';
           if (/手机|电脑|平板|ipad|iphone|mac|笔记本|显卡|相机|耳机|显示器|数码|充电器/.test(combined)) return '电子设备';
           if (/数字资产|比特币|以太坊|btc|eth|usdt|加密货币|web3|数字货币|nft|代币|虚拟币/.test(combined)) return '数字资产';
           if (/定投|信托|资管|入金|建仓|证券|投资理财/.test(combined)) return '投资理财';
@@ -10198,7 +10225,7 @@
           if (/电影|影院|ktv|游戏|网易|腾讯|剧场|游乐|娱乐|网吧|电竞/.test(combined)) return '休闲娱乐';
           if (/理财|余额宝|收益|利息|分红|基金|股票|投资/.test(combined)) return '营业盈余';
           if (/转账|转入|零钱通|还款/.test(combined)) return '其他收入';
-          if (/短袜|衣服|裤|鞋|裙|服饰|装扮|内衣|袜子/.test(combined)) return '购物消费';
+          if (/短袜|衣服|裤|鞋|裙|服饰|装扮|内衣|袜子|外套|羽绒服|t恤|卫衣|衬衫|帽子|优衣库|zara/.test(combined)) return '服装服饰';
           if (/猫|狗|宠物|兽医|罐头|猫砂|粮|绝育|妙鲜包|宠/.test(combined)) return '其他支出';
           return '餐饮美食';
         }
@@ -10241,7 +10268,10 @@
           function getCategory(note = '', categoryHint = '') {
             const combined = (note + ' ' + categoryHint).toLowerCase();
             if (/奶粉|尿布|母婴|童装|早教|幼儿园|儿童|婴儿|疫苗|玩具|育儿|宝宝/.test(combined)) return '家庭育儿';
-            if (/汽车|洗车|保养|车险|修车|违章|罚款|停车|加油|充电桩|特斯拉|比亚迪|车贷|座驾/.test(combined)) return '车辆座驾';
+            if (/汽车|洗车|保养|车险|交强险|修车|违章|罚款|停车|加油|充电桩|特斯拉|比亚迪|车贷|座驾/.test(combined)) return '车辆座驾';
+            if (/买保险|交保费|保费|重疾险|意外险|百万医疗险|医疗险|寿险|年金险|惠民保|学平险|居民医保|新农合|社保|蚂蚁保|微保|众安保险|平安保险|中国人寿|太平洋保险/.test(combined)) return '保险保障';
+            if (/生活缴费|水电费|交水费|交电费|水费|电费|燃气费|煤气费|天然气|暖气费|供暖费|国家电网|网上国网|南方电网|话费|手机充值|中国移动|中国联通|中国电信|宽带费|网费/.test(combined)) return '生活缴费';
+            if (/周大福|老凤祥|周生生|六福|潮宏基|老铺黄金|卡地亚|潘多拉|施华洛世奇|首饰|珠宝|项链|手镯|手链|戒指|钻戒|耳环|耳钉|吊坠|翡翠|玉镯|腕表|机械表/.test(combined)) return '珠宝首饰';
             if (/手机|电脑|平板|ipad|iphone|mac|笔记本|显卡|相机|耳机|显示器|数码|充电器/.test(combined)) return '电子设备';
             if (/数字资产|比特币|以太坊|btc|eth|usdt|加密货币|web3|数字货币|nft|代币|虚拟币/.test(combined)) return '数字资产';
             if (/定投|信托|资管|入金|建仓|证券|投资理财/.test(combined)) return '投资理财';
@@ -10257,7 +10287,7 @@
             if (/电影|影院|ktv|游戏|网易|腾讯|剧场|游乐|娱乐|网吧|电竞/.test(combined)) return '休闲娱乐';
             if (/理财|余额宝|收益|利息|分红|基金|股票|投资/.test(combined)) return '营业盈余';
             if (/转账|转入|零钱通|还款/.test(combined)) return '其他收入';
-            if (/短袜|衣服|裤|鞋|裙|服饰|装扮|内衣|袜子/.test(combined)) return '购物消费';
+            if (/短袜|衣服|裤|鞋|裙|服饰|装扮|内衣|袜子|外套|羽绒服|t恤|卫衣|衬衫|帽子|优衣库|zara/.test(combined)) return '服装服饰';
             if (/猫|狗|宠物|兽医|罐头|猫砂|粮|绝育|妙鲜包|宠/.test(combined)) return '其他支出';
             return '餐饮美食';
           }
