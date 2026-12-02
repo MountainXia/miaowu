@@ -803,6 +803,30 @@
     return t;
   }
 
+  function extractReimbursementInfo(text) {
+    const s = toHalf(text || '');
+    // 若明确表示“收到报销/报销到账/已回款”，属于收入而非待报销支出
+    if (/(收到报销|报销到账|报销入账|已报销|报销回款|核销回款)/.test(s)) {
+      return { isReimbursement: false, target: '', cleaned: text };
+    }
+    const pendingRe = /(待报销|要报销|可报销|申请报销|走报销|记报销|报销款|帮人?代垫|替人?代垫|帮人?垫付|替人?垫付|代垫|垫付)/;
+    if (!pendingRe.test(s)) {
+      return { isReimbursement: false, target: '', cleaned: text };
+    }
+    let target = '';
+    const targetMatch = s.match(/(?:帮|替|给)([^\s,，。；;、\d]{1,8}?)(?:代垫|垫付|报销)/);
+    if (targetMatch && targetMatch[1] && !/^(人|别人)$/.test(targetMatch[1])) {
+      target = targetMatch[1];
+    } else if (/公司|差旅|出差/.test(s)) {
+      target = '公司';
+    }
+    const cleaned = s
+      .replace(/(待报销|要报销|可报销|申请报销|走报销|记报销|报销款|代垫|垫付)/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    return { isReimbursement: true, target, cleaned: cleaned || text };
+  }
+
   /**
    * 智能多笔解析
    * @param {string} rawText 原始输入
@@ -847,8 +871,15 @@
         const amt = extractAmount(sub);
         if (!amt || !(amt.amount > 0)) continue;
         const plain = toHalf(sub);
+        const reimbInfo = extractReimbursementInfo(plain);
         const rawNotes = buildNotes(sub, amt);
-        const { type, category } = matchCategoryAndType(plain, stripAccountWords(rawNotes, accounts));
+        const catSource = reimbInfo.isReimbursement ? reimbInfo.cleaned : plain;
+        const catNotes = reimbInfo.isReimbursement ? extractReimbursementInfo(rawNotes).cleaned : rawNotes;
+        let { type, category } = matchCategoryAndType(catSource, stripAccountWords(catNotes, accounts));
+        if (reimbInfo.isReimbursement) {
+          type = 'expense';
+          if (category === '退款返还') category = '其他支出';
+        }
         const notes = rawNotes || category;
         const subMatch = matchAccountWithMeta(plain, accounts, preferredIds);
         const chosen = subMatch || pieceMatch;
@@ -857,7 +888,9 @@
         const routedFromParent = chosen ? (chosen.routedFromParent || '') : '';
         bills.push({
           uid: Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
-          type, category, amount: amt.amount, accountId, routedFromParent, date: pieceDate, notes
+          type, category, amount: amt.amount, accountId, routedFromParent, date: pieceDate, notes,
+          isReimbursement: reimbInfo.isReimbursement,
+          reimbursementTarget: reimbInfo.target
         });
       }
     }
@@ -1779,6 +1812,7 @@
       accounts: { type: Array, default: () => [] },
       transactions: { type: Array, default: () => [] },
       survivalRunway: { type: Object, default: () => ({}) },
+      hourlyWage: { type: Number, default: 0 },
       accountIconList: { type: Array, default: () => [] },
       getCategoryImg: { type: Function, default: null },
       getCategoryEmoji: { type: Function, default: null },
@@ -2809,6 +2843,7 @@
         let saved = 0;
         try {
           for (const b of msg.draftBills) {
+            const isReimb = b.type === 'expense' && !!b.isReimbursement;
             const payload = {
               type: b.type,
               amount: Math.round(Number(b.amount) * 100) / 100,
@@ -2816,7 +2851,9 @@
               toAccountId: null,
               category: b.category,
               date: b.date,
-              notes: b.notes ? `[喵咪管家] ${b.notes}` : '[喵咪管家] 对话记账'
+              notes: b.notes ? `[喵咪管家] ${b.notes}` : '[喵咪管家] 对话记账',
+              reimbursementStatus: isReimb ? 'pending' : '',
+              reimbursementTarget: isReimb ? (b.reimbursementTarget || '').trim() : ''
             };
             if (global.assetDB && typeof global.assetDB.recordTransaction === 'function') await global.assetDB.recordTransaction(payload);
             else await DB.addTransaction(payload);
@@ -3069,6 +3106,21 @@
         } catch (_) {}
       });
 
+      function workHoursHint(amount) {
+        const wage = Number(props.hourlyWage);
+        const amt = Number(amount);
+        if (!wage || wage <= 0 || !amt || amt <= 0) return '';
+        const totalMinutes = (amt / wage) * 60;
+        if (totalMinutes < 60) {
+          return Math.max(1, Math.round(totalMinutes)) + ' 分钟工资';
+        }
+        const hours = amt / wage;
+        if (hours < 8) {
+          return hours.toFixed(1) + ' 小时工资';
+        }
+        return (hours / 8).toFixed(1) + ' 天工资';
+      }
+
       return {
         AVATAR, EXP, INC, ACCOUNT_TYPE_OPTIONS,
         open, input, listEl, fabEl, inputEl, showPicker, isDragging, isListening, fabStyle, messages,
@@ -3080,7 +3132,7 @@
         selectDraftAccountType, selectDraftAccountIcon, confirmAccountCard, cancelAccountCard,
         resolveDuplicateMerge, resolveA1CreateSubAccount, resolveA1MergeExistingChild, resolveA2ConvertToSubAccount,
         dismissDuplicateModalForRename, resolveMigrationConfirm, dismissMigrationModal,
-        accountHierarchyName, accountName, accIcon, catImg, catEmoji, fmtMoney,
+        accountHierarchyName, accountName, accIcon, catImg, catEmoji, fmtMoney, workHoursHint,
         send, onKeydown, toggleVoice, normalizeVoiceText, toggleEdit, setType, removeBill, cancelCard, confirmCard,
         openSheet, closeSheet, onFabDirectClick
       };
@@ -3357,9 +3409,11 @@
                     <div class="cb-bill-l1">
                       <span class="cb-tag" :class="bill.type === 'income' ? 'cb-inc' : 'cb-exp'">{{ bill.type === 'income' ? '收入' : '支出' }}</span>
                       <span>{{ bill.category }}</span>
+                      <span v-if="bill.type === 'expense' && bill.isReimbursement" class="cb-tag" style="background:rgba(245,158,11,.16);color:#b45309">🔖 待报销</span>
                       <span v-if="msg.status === 'pending' && bill.routedFromParent" style="font-size:10px;font-weight:700;padding:1px 6px;border-radius:6px;background:rgba(59,130,246,.12);color:var(--primary,#3b82f6)">已自动落至子账户 · 点击切换</span>
                     </div>
                     <div class="cb-bill-l2">{{ accountName(bill.accountId) }} · {{ bill.date }}<template v-if="bill.notes"> · {{ bill.notes }}</template></div>
+                    <div v-if="bill.type === 'expense' && workHoursHint(bill.amount)" style="font-size:10.5px;color:#b45309;margin-top:2px;font-weight:600">💼 这笔支出 ≈ {{ workHoursHint(bill.amount) }}</div>
                   </div>
                   <div class="cb-amt" :class="bill.type === 'income' ? 'cb-inc' : 'cb-exp'">{{ bill.type === 'income' ? '+' : '-' }}¥{{ fmtMoney(bill.amount) }}</div>
                   <button v-if="msg.status === 'pending'" class="cb-del" title="删除" @click.stop="removeBill(msg, bi)">×</button>
@@ -3389,6 +3443,13 @@
                   <label>金额 (¥)<input type="number" step="0.01" min="0" inputmode="decimal" v-model.number="bill.amount"></label>
                   <label>日期<input type="date" v-model="bill.date"></label>
                   <label class="cb-full">备注<input type="text" v-model="bill.notes" placeholder="备注（可选）"></label>
+                  <div v-if="bill.type === 'expense'" class="cb-full" style="display:flex;flex-direction:column;gap:6px;padding:7px 9px;border-radius:8px;background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.24);">
+                    <label style="display:flex;flex-direction:row;align-items:center;gap:6px;margin:0;cursor:pointer;font-size:11.5px;font-weight:700;color:#b45309;">
+                      <input type="checkbox" v-model="bill.isReimbursement" style="width:14px;height:14px;accent-color:#d97706;margin:0;">
+                      <span>🔖 标记为待报销 / 代垫（不计入消费统计）</span>
+                    </label>
+                    <input v-if="bill.isReimbursement" type="text" v-model="bill.reimbursementTarget" placeholder="报销对象 / 垫付方（如：公司、朋友，可选）" style="font-size:11.5px;">
+                  </div>
                 </div>
               </div>
 

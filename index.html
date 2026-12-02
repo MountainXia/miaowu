@@ -24,10 +24,10 @@
   </script>
 
   <!-- IndexedDB 原生 Promise 封装层 -->
-  <script src="./db.js?v=2"></script>
+  <script src="./db.js?v=3"></script>
   <script src="./icloudSync.js"></script>
   <script src="./biometricLock.js"></script>
-  <script src="./components/CatButler.js?v=5.6.0"></script>
+  <script src="./components/CatButler.js?v=5.7.0"></script>
 
   <style>
     /* ================================================= */
@@ -446,8 +446,8 @@
 
     .hero-grid {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
       padding-top: 14px;
       border-top: 1px solid var(--border-subtle);
     }
@@ -455,21 +455,25 @@
     .hero-sub-item {
       display: flex;
       flex-direction: column;
+      min-width: 0;
     }
 
     .hero-sub-label {
       font-size: 11px;
       color: var(--text-muted);
       margin-bottom: 3px;
+      white-space: nowrap;
     }
 
     .hero-sub-val {
-      font-size: 16px;
+      font-size: clamp(12.5px, 3.4vw, 15.5px);
       font-weight: 700;
       color: var(--text-main);
+      white-space: nowrap;
     }
 
     .val-asset { color: #2563eb; }
+    .val-reimburse { color: #d97706; }
     .val-liability { color: #e11d48; }
 
     /* 环形图模块 */
@@ -3714,7 +3718,7 @@
         <section class="card hero-card" :style="{ order: getOverviewModuleOrder('netWorth') }">
           <div class="hero-top">
             <div class="hero-label">
-              <span>🐟 粮仓总净资产 (Net Worth)</span>
+              <span>🐟 粮仓总净资产</span>
             </div>
             <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
               <span v-if="!isEditingOverviewOrder" style="font-size: 11px; color: var(--text-muted);">实时汇总</span>
@@ -3756,12 +3760,20 @@
           <!-- 分项指标 -->
           <div class="hero-grid">
             <div class="hero-sub-item">
-              <span class="hero-sub-label">储备总资产 (Assets)</span>
+              <span class="hero-sub-label">储备总资产</span>
               <span class="hero-sub-val val-asset">{{ hideAmount ? '••••' : '¥ ' + formatNumber(overview.totalAsset) }}</span>
             </div>
             <div class="hero-sub-item">
-              <span class="hero-sub-label">待还总负债 (Liabilities)</span>
+              <span class="hero-sub-label">待还总负债</span>
               <span class="hero-sub-val val-liability">{{ hideAmount ? '••••' : '¥ ' + formatNumber(overview.totalLiability) }}</span>
+            </div>
+            <div class="hero-sub-item" @click="openReimbursementModal" style="cursor: pointer;" title="点击查看待报销明细与核销回款">
+              <span class="hero-sub-label" style="display: inline-flex; align-items: center; gap: 3px;">
+                <span>待报销</span>
+                <span v-if="pendingReimbursementCount > 0" style="font-size: 10px; font-weight: 700; color: #d97706;">({{ pendingReimbursementCount }}笔›)</span>
+                <span v-else style="font-size: 10px; opacity: 0.7;">›</span>
+              </span>
+              <span class="hero-sub-val val-reimburse">{{ hideAmount ? '••••' : '¥ ' + formatNumber(pendingReimbursementTotal) }}</span>
             </div>
           </div>
         </section>
@@ -4032,11 +4044,15 @@
                     {{ item.category }}
                     <span v-if="item.receiptImage" class="badge-receipt" @click.stop="previewReceipt(item.receiptImage)" title="点击查看凭证图片">🧾 凭证</span>
                     <span v-if="item.isAdjustment" class="tx-tag">校准</span>
+                    <span v-if="item.reimbursementStatus === 'pending'" class="tx-tag" style="background: rgba(245, 158, 11, 0.16); color: #b45309;">🔖 待报销</span>
+                    <span v-else-if="item.reimbursementStatus === 'settled'" class="tx-tag" style="background: rgba(16, 185, 129, 0.14); color: #059669;">✅ 已报销</span>
+                    <span v-else-if="item.isReimbursementSettlement" class="tx-tag" style="background: rgba(16, 185, 129, 0.14); color: #059669;">💰 报销回款</span>
                     <span v-if="!item.accountId" class="badge-pure-tx">纯流水</span>
                   </div>
                   <div class="tx-meta">
                     {{ item.date }} · {{ item.accountId ? getAccountName(item.accountId) : '纯流水 (不计入资产)' }}
                     <span v-if="item.toAccountId"> → {{ getAccountName(item.toAccountId) }}</span>
+                    <span v-if="item.reimbursementTarget"> · 报销方: {{ item.reimbursementTarget }}</span>
                     <span v-if="item.notes"> ({{ item.notes }})</span>
                   </div>
                 </div>
@@ -4046,6 +4062,9 @@
                 <div class="tx-amount" :class="'amt-' + item.type">
                   {{ item.type === 'income' ? '+' : (item.type === 'expense' ? '-' : '⇄') }}
                   ¥ {{ hideAmount ? '•••' : formatNumber(item.amount) }}
+                </div>
+                <div v-if="!hideAmount && item.type === 'expense' && formatWorkHours(item.amount)" style="font-size: 10.5px; color: var(--text-muted); margin-top: 2px;">
+                  💼 抵 {{ formatWorkHours(item.amount) }}
                 </div>
               </div>
             </div>
@@ -4544,11 +4563,15 @@
                   {{ item.category }}
                   <span v-if="item.receiptImage" class="badge-receipt" @click.stop="previewReceipt(item.receiptImage)" title="点击查看凭证图片">🧾 凭证</span>
                   <span v-if="item.isAdjustment" class="tx-tag">校准</span>
+                  <span v-if="item.reimbursementStatus === 'pending'" class="tx-tag" style="background: rgba(245, 158, 11, 0.16); color: #b45309;">🔖 待报销</span>
+                  <span v-else-if="item.reimbursementStatus === 'settled'" class="tx-tag" style="background: rgba(16, 185, 129, 0.14); color: #059669;">✅ 已报销</span>
+                  <span v-else-if="item.isReimbursementSettlement" class="tx-tag" style="background: rgba(16, 185, 129, 0.14); color: #059669;">💰 报销回款</span>
                   <span v-if="!item.accountId" class="badge-pure-tx">纯流水</span>
                 </div>
                 <div class="tx-meta">
                   {{ item.date }} · {{ item.accountId ? getAccountName(item.accountId) : '纯流水 (不计入资产)' }}
                   <span v-if="item.toAccountId"> → {{ getAccountName(item.toAccountId) }}</span>
+                  <span v-if="item.reimbursementTarget"> · 报销方: {{ item.reimbursementTarget }}</span>
                   <span v-if="item.notes"> ({{ item.notes }})</span>
                 </div>
               </div>
@@ -4558,6 +4581,9 @@
               <div class="tx-amount" :class="'amt-' + item.type">
                 {{ item.type === 'income' ? '+' : (item.type === 'expense' ? '-' : '⇄') }}
                 ¥ {{ hideAmount ? '•••' : formatNumber(item.amount) }}
+              </div>
+              <div v-if="!hideAmount && item.type === 'expense' && formatWorkHours(item.amount)" style="font-size: 10.5px; color: var(--text-muted); margin-top: 2px;">
+                💼 抵 {{ formatWorkHours(item.amount) }}
               </div>
               <button
                 class="btn-sm danger"
@@ -4997,10 +5023,14 @@
                       {{ item.category }}
                       <span v-if="item.receiptImage" class="badge-receipt" @click.stop="previewReceipt(item.receiptImage)">🧾 凭证</span>
                       <span v-if="item.isAdjustment" class="tx-tag">校准</span>
+                      <span v-if="item.reimbursementStatus === 'pending'" class="tx-tag" style="background: rgba(245, 158, 11, 0.16); color: #b45309;">🔖 待报销</span>
+                      <span v-else-if="item.reimbursementStatus === 'settled'" class="tx-tag" style="background: rgba(16, 185, 129, 0.14); color: #059669;">✅ 已报销</span>
+                      <span v-else-if="item.isReimbursementSettlement" class="tx-tag" style="background: rgba(16, 185, 129, 0.14); color: #059669;">💰 报销回款</span>
                     </div>
                     <div class="tx-meta">
                       {{ item.accountId ? getAccountName(item.accountId) : '纯流水' }}
                       <span v-if="item.toAccountId"> → {{ getAccountName(item.toAccountId) }}</span>
+                      <span v-if="item.reimbursementTarget"> · 报销方: {{ item.reimbursementTarget }}</span>
                       <span v-if="item.notes"> ({{ item.notes }})</span>
                     </div>
                   </div>
@@ -5010,6 +5040,9 @@
                   <div class="tx-amount" :class="'amt-' + item.type">
                     {{ item.type === 'income' ? '+' : (item.type === 'expense' ? '-' : '⇄') }}
                     ¥ {{ hideAmount ? '•••' : formatNumber(item.amount) }}
+                  </div>
+                  <div v-if="!hideAmount && item.type === 'expense' && formatWorkHours(item.amount)" style="font-size: 10.5px; color: var(--text-muted); margin-top: 2px;">
+                    💼 抵 {{ formatWorkHours(item.amount) }}
                   </div>
                   <button
                     class="btn-sm danger"
@@ -5129,6 +5162,9 @@
                 <span style="display: inline-block; margin-top: 4px; padding: 2px 7px; border-radius: 9999px; background: rgba(16, 185, 129, 0.12); color: #059669; font-size: 11px; font-weight: 700;">
                   已用 {{ item.usedDays }} 天
                 </span>
+                <div v-if="!hideAmount && formatWorkHours(item.price)" style="font-size: 10.5px; color: var(--text-muted); margin-top: 3px;">
+                  💼 购入抵 {{ formatWorkHours(item.price) }}
+                </div>
               </div>
             </div>
           </div>
@@ -5225,6 +5261,7 @@
       :accounts="accounts"
       :transactions="transactions"
       :survival-runway="survivalRunway"
+      :hourly-wage="hourlyWage"
       :account-icon-list="accountIconList"
       :get-category-img="getCategoryImg"
       :get-category-emoji="getCategoryEmoji"
@@ -5617,7 +5654,7 @@
           </div>
 
           <!-- 开关 2：自选行情看板 -->
-          <div class="settings-card-box" style="margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center;">
+          <div class="settings-card-box" style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
             <div>
               <div style="font-weight: 700; font-size: 14px; color: var(--text-main);">开启自选行情看板</div>
               <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">开启后将在首页总资产下方展示实时行情卡片，并可配置自选代码</div>
@@ -5626,6 +5663,37 @@
               <input type="checkbox" v-model="showMarketBoard" @change="saveMarketBoardSetting" />
               <span class="slider round"></span>
             </label>
+          </div>
+
+          <!-- 开关 3：生命工时折算 -->
+          <div class="settings-card-box" style="margin-bottom: 14px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <div>
+                <div style="font-weight: 700; font-size: 14px; color: var(--text-main);">💼 开启「生命工时」视角</div>
+                <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">将每笔花销与「物记」日均成本折算成打工时长</div>
+              </div>
+              <label class="switch-toggle">
+                <input type="checkbox" v-model="showWorkHours" @change="saveWorkHoursSettings" />
+                <span class="slider round"></span>
+              </label>
+            </div>
+            <div v-if="showWorkHours" style="margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border-subtle);">
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <div>
+                  <label style="display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px;">月到手收入 (元)</label>
+                  <input type="number" step="100" min="0" v-model.number="workMonthlyIncome" @input="saveWorkHoursSettings" class="form-input" placeholder="如 10000" style="height: 36px; font-size: 13px;" />
+                </div>
+                <div>
+                  <label style="display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px;">每月工作时长 (小时)</label>
+                  <input type="number" step="1" min="1" v-model.number="workMonthlyHours" @input="saveWorkHoursSettings" class="form-input" placeholder="默认 174" style="height: 36px; font-size: 13px;" />
+                </div>
+              </div>
+              <div style="margin-top: 8px; font-size: 11.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px;">
+                <span v-if="hourlyWage > 0">当前时薪：<b style="color: var(--primary);">¥{{ hourlyWage.toFixed(2) }} / 小时</b></span>
+                <span v-else>填写月到手收入后自动计算时薪（默认按 21.75 天 × 8 小时 = 174h）</span>
+                <span v-if="hourlyWage > 0">买杯 ¥28 奶茶 ≈ <b style="color: var(--text-main);">{{ formatWorkHours(28) }}</b></span>
+              </div>
+            </div>
           </div>
 
           <!-- 自选代码管理区（仅当勾选开启行情看板时展示） -->
@@ -5769,6 +5837,9 @@
                 autofocus
               />
             </div>
+            <div v-if="txForm.type === 'expense' && Number(txForm.amount) > 0 && formatWorkHours(txForm.amount)" style="margin-top: 6px; font-size: 12px; font-weight: 600; color: #b45309; background: rgba(245, 158, 11, 0.12); padding: 4px 10px; border-radius: 8px; display: inline-flex; align-items: center; gap: 4px;">
+              💼 这笔支出 ≈ {{ formatWorkHours(txForm.amount) }}
+            </div>
           </div>
 
           <!-- 支出与收入模式：结算账户 与 记账日期 左右对称并排 (minmax(0,1fr))，严格对齐左右边界 -->
@@ -5888,6 +5959,32 @@
           <div class="form-group" style="margin-bottom: 6px;">
             <label class="form-label">备注 (可选)</label>
             <input type="text" v-model="txForm.notes" class="form-input" placeholder="添加补充说明..." />
+          </div>
+
+          <!-- 🔖 待报销 / 代垫标记 -->
+          <div v-if="txForm.type === 'expense'" style="margin: 8px 0; padding: 9px 11px; border-radius: 10px; background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.28);">
+            <label style="display: flex; align-items: flex-start; gap: 8px; cursor: pointer; margin: 0;">
+              <input
+                type="checkbox"
+                v-model="txForm.isReimbursement"
+                style="margin-top: 2px; accent-color: #d97706; width: 15px; height: 15px; flex-shrink: 0;"
+              />
+              <span style="font-size: 12px; color: var(--text-main); line-height: 1.45;">
+                <b style="color: #b45309;">🔖 标记为待报销 / 帮人代垫</b>
+                <span style="display: block; font-size: 11px; color: var(--text-muted); margin-top: 2px;">
+                  账户会真实扣款，但不计入本月消费饼图与日均花销；到账后可在首页「待报销」一键核销回款。
+                </span>
+              </span>
+            </label>
+            <div v-if="txForm.isReimbursement" style="margin-top: 8px;">
+              <input
+                type="text"
+                v-model="txForm.reimbursementTarget"
+                class="form-input"
+                placeholder="报销对象 / 垫付方（如：公司差旅、朋友小王）"
+                style="height: 34px; font-size: 12.5px;"
+              />
+            </div>
           </div>
 
           <!-- 余额联动控制：允许在已校对账户真实余额时“仅补记/仅改流水，不改动余额” -->
@@ -7237,6 +7334,105 @@
       </div>
     </div>
 
+    <!-- 待报销 / 代垫应收款闭环弹窗 -->
+    <div v-if="showReimbursementModal" class="modal-backdrop" @click.self="showReimbursementModal = false">
+      <div class="modal-box" style="max-width: 480px; max-height: 86vh; display: flex; flex-direction: column;">
+        <div class="modal-header" style="margin-bottom: 10px;">
+          <div class="modal-title" style="display: flex; align-items: center; gap: 6px;">
+            <span>🔖</span>
+            <span>待报销 / 代垫小账本</span>
+          </div>
+          <button class="btn-close" @click="showReimbursementModal = false">✕</button>
+        </div>
+
+        <div style="padding: 12px 14px; border-radius: 12px; background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.25); display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+          <div>
+            <div style="font-size: 11.5px; color: var(--text-muted); font-weight: 600;">当前待回款总额 ({{ pendingReimbursementCount }} 笔)</div>
+            <div style="font-size: 22px; font-weight: 900; color: #d97706; margin-top: 2px;">
+              {{ hideAmount ? '••••' : '¥ ' + formatNumber(pendingReimbursementTotal) }}
+            </div>
+          </div>
+          <div style="font-size: 11px; color: var(--text-muted); text-align: right; line-height: 1.45; max-width: 185px;">
+            已自动剔除出月度消费统计，核销后自动恢复账户余额
+          </div>
+        </div>
+
+        <div style="flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 2px;">
+          <div v-if="pendingReimbursementList.length === 0" class="empty-state" style="padding: 28px 16px;">
+            <div class="empty-icon">🎉</div>
+            <div>当前没有待报销/代垫款项</div>
+            <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 4px;">记账支出时勾选「🔖 标记为待报销 / 帮人代垫」即可进入此处管理</div>
+          </div>
+
+          <div
+            v-for="item in pendingReimbursementList"
+            :key="item.id"
+            style="padding: 11px 12px; border-radius: 12px; background: var(--bg-subtle); border: 1px solid var(--border-subtle);"
+          >
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
+              <div style="min-width: 0;">
+                <div style="font-size: 13.5px; font-weight: 700; color: var(--text-main); display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                  <span>{{ item.category }}</span>
+                  <span v-if="item.reimbursementTarget" style="font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 9999px; background: rgba(245, 158, 11, 0.16); color: #b45309;">
+                    {{ item.reimbursementTarget }}
+                  </span>
+                </div>
+                <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 3px;">
+                  {{ item.date }} · {{ item.accountId ? getAccountName(item.accountId) : '纯流水' }}
+                  <span v-if="item.notes"> · {{ item.notes }}</span>
+                </div>
+              </div>
+              <div style="font-size: 15px; font-weight: 800; color: #d97706; white-space: nowrap;">
+                ¥{{ hideAmount ? '•••' : formatNumber(item.amount) }}
+              </div>
+            </div>
+
+            <div style="display: flex; align-items: center; gap: 8px; margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--border-subtle);">
+              <select
+                v-model="reimburseTargetAccountMap[item.id]"
+                class="form-select"
+                style="flex: 1; height: 32px; min-height: 32px; font-size: 12px; padding: 0 26px 0 8px;"
+              >
+                <option value="">纯核销（不入账余额）</option>
+                <template v-for="sec in groupedTxAccountSections" :key="sec.key">
+                  <optgroup v-if="sec.isGroup" :label="sec.label">
+                    <option v-for="acc in sec.items" :key="acc.id" :value="acc.id">退回至：{{ acc.label }}</option>
+                  </optgroup>
+                  <option v-else :value="sec.items[0].id">退回至：{{ sec.items[0].label }}</option>
+                </template>
+              </select>
+              <button
+                type="button"
+                class="btn-primary"
+                style="height: 32px; padding: 0 12px; font-size: 12px; border-radius: 8px; white-space: nowrap;"
+                @click="settleReimbursementItem(item)"
+              >
+                ✅ 核销回款
+              </button>
+            </div>
+          </div>
+
+          <div v-if="settledReimbursementList.length > 0" style="margin-top: 6px;">
+            <div style="font-size: 11.5px; font-weight: 700; color: var(--text-muted); margin-bottom: 6px;">近期已核销记录 ({{ settledReimbursementList.length }})</div>
+            <div
+              v-for="item in settledReimbursementList"
+              :key="item.id"
+              style="padding: 8px 10px; border-radius: 10px; background: var(--bg-card); border: 1px solid var(--border-subtle); display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; opacity: 0.85;"
+            >
+              <div style="font-size: 12px; color: var(--text-secondary);">
+                <span style="font-weight: 700; color: var(--text-main);">{{ item.category }}</span>
+                <span v-if="item.reimbursementTarget"> · {{ item.reimbursementTarget }}</span>
+                <span style="display: block; font-size: 10.5px; color: var(--text-muted);">{{ item.date }}垫付 · {{ item.reimbursedAt || '已核销' }}回款</span>
+              </div>
+              <div style="font-size: 13px; font-weight: 700; color: #059669;">
+                ✅ ¥{{ hideAmount ? '•••' : formatNumber(item.amount) }}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- 新手图文轮播使用指南弹窗 -->
     <div v-if="showGuideModal" class="modal-backdrop" @click.self="closeGuideModal">
       <div
@@ -7372,8 +7568,19 @@
             }
           }
         });
-        const currentVersion = ref('v5.6.0');
+        const currentVersion = ref('v5.7.0');
         const versionHistoryList = [
+          {
+            version: 'v5.7.0',
+            date: '2026-12-02',
+            title: '💼 生命工时折算、🔖 待报销/代垫闭环与 8 页新手图文指南',
+            features: [
+              '总览卡片优化与「待报销」直达入口：移除粮仓总净资产/储备总资产/待还总负债英文后缀，并将「待报销」与储备总资产、待还总负债并排展示，点击直达待报销小账本；',
+              '待报销 / 代垫应收款闭环：记一笔、编辑流水及喵管家均支持识别与标记「🔖 待报销 / 代垫」（如对喵管家说「吃饭500待报销」「帮小王垫付打车38」），账户真实扣款但不计入月度消费饼图与日均花销，回款时一键核销恢复账户余额；',
+              '生命工时折算：在「设置 ➔ 总览设置」开启并填入月到手收入与月工作时长后，记一笔、概览/流水/日历支出、喵管家确认卡片及「物记」购入总价均自动折算为分钟/小时/天工资；',
+              '新手指南扩充至 8 页：新增「待报销/代垫闭环」与「生命工时折算」实景图文指南并支持一键跳转对应模块，数据层与缓存升级至 db.js?v=3、CatButler.js?v=5.7.0 与 personal-asset-pwa-v78。'
+            ]
+          },
           {
             version: 'v5.6.0',
             date: '2026-12-02',
@@ -8039,7 +8246,11 @@
           date: '',
           notes: '',
           receiptImage: '',
-          syncAccountBalance: true
+          syncAccountBalance: true,
+          isReimbursement: false,
+          reimbursementTarget: '',
+          reimbursementStatus: '',
+          reimbursedAt: null
         });
         const txDeleteModal = reactive({
           visible: false,
@@ -8047,11 +8258,98 @@
         });
 
         // ==========================================
-        // 1. 自选行情看板 (股票/黄金) JSONP 引擎
+        // 1. 自选行情看板 (股票/黄金) JSONP 引擎 & 生命工时 & 待报销
         // ==========================================
         const showMarketBoard = ref(localStorage.getItem('cat_show_market') !== 'false');
         const showRunwayBoard = ref(localStorage.getItem('cat_show_runway') !== 'false');
         const showLiquidFundsTip = ref(false);
+        const showWorkHours = ref(localStorage.getItem('cat_show_work_hours') === 'true');
+        const workMonthlyIncome = ref(localStorage.getItem('cat_work_monthly_income') ? Number(localStorage.getItem('cat_work_monthly_income')) : '');
+        const workMonthlyHours = ref(localStorage.getItem('cat_work_monthly_hours') ? Number(localStorage.getItem('cat_work_monthly_hours')) : 174);
+
+        const hourlyWage = computed(() => {
+          if (!showWorkHours.value) return 0;
+          const inc = Number(workMonthlyIncome.value);
+          const hrs = Number(workMonthlyHours.value);
+          if (!inc || inc <= 0 || !hrs || hrs <= 0) return 0;
+          return inc / hrs;
+        });
+
+        function formatWorkHours(amount) {
+          const wage = hourlyWage.value;
+          const amt = Number(amount);
+          if (!wage || wage <= 0 || !amt || amt <= 0) return '';
+          const totalMinutes = (amt / wage) * 60;
+          if (totalMinutes < 60) {
+            return `${Math.max(1, Math.round(totalMinutes))} 分钟工资`;
+          }
+          const hours = amt / wage;
+          if (hours < 8) {
+            return `${hours.toFixed(1)} 小时工资`;
+          }
+          return `${(hours / 8).toFixed(1)} 天工资`;
+        }
+
+        function saveWorkHoursSettings() {
+          localStorage.setItem('cat_show_work_hours', showWorkHours.value ? 'true' : 'false');
+          if (workMonthlyIncome.value !== '' && Number(workMonthlyIncome.value) > 0) {
+            localStorage.setItem('cat_work_monthly_income', String(workMonthlyIncome.value));
+          } else {
+            localStorage.removeItem('cat_work_monthly_income');
+          }
+          const hrs = Number(workMonthlyHours.value);
+          localStorage.setItem('cat_work_monthly_hours', String(hrs > 0 ? hrs : 174));
+        }
+
+        const showReimbursementModal = ref(false);
+        const reimburseTargetAccountMap = reactive({});
+
+        const pendingReimbursementList = computed(() => {
+          return (transactions.value || [])
+            .filter(t => t && t.type === 'expense' && t.reimbursementStatus === 'pending')
+            .slice()
+            .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+        });
+
+        const settledReimbursementList = computed(() => {
+          return (transactions.value || [])
+            .filter(t => t && t.type === 'expense' && t.reimbursementStatus === 'settled')
+            .slice()
+            .sort((a, b) => (b.reimbursedAt || b.date || '').localeCompare(a.reimbursedAt || a.date || ''))
+            .slice(0, 10);
+        });
+
+        const pendingReimbursementTotal = computed(() => {
+          return +pendingReimbursementList.value.reduce((sum, t) => sum + (Number(t.amount) || 0), 0).toFixed(2);
+        });
+
+        const pendingReimbursementCount = computed(() => pendingReimbursementList.value.length);
+
+        function openReimbursementModal() {
+          const selectable = groupedTxAccountSections.value.flatMap(sec => sec.items);
+          const fallbackId = selectable.length > 0 ? selectable[0].id : '';
+          for (const item of pendingReimbursementList.value) {
+            if (!(item.id in reimburseTargetAccountMap)) {
+              reimburseTargetAccountMap[item.id] = item.accountId || fallbackId || '';
+            }
+          }
+          showReimbursementModal.value = true;
+        }
+
+        async function settleReimbursementItem(item) {
+          if (!item || !item.id) return;
+          const targetId = reimburseTargetAccountMap[item.id] || null;
+          try {
+            await AssetDB.settleReimbursement(item.id, targetId);
+            triggerHaptic('success');
+            showToast(`✅ 已核销 ¥${formatNumber(item.amount)} 回款`);
+            await refreshAllData();
+            scheduleCloudAutoBackup();
+          } catch (err) {
+            triggerHaptic('error');
+            alert('核销失败: ' + (err && err.message ? err.message : err));
+          }
+        }
 
         // ==========================================
         // 0.8 新手图文使用指南（6页轮播 + 快捷跳转）
@@ -8094,6 +8392,20 @@
             desc: '同一行切换收支环形图、日历账单与「物记」；录入手机/电脑等实物购买日与价格，自动算清每天摊销成本。',
             actionLabel: '去看看物记',
             actionType: 'things'
+          },
+          {
+            title: '🔖 待报销 / 代垫应收款闭环',
+            img: 'assets/guide/guide-7.jpg',
+            desc: '记账或对喵管家说「吃饭500待报销」即可标记代垫：账户真实扣款但不计入本月消费饼图；回款时在总览点「待报销」一键核销恢复余额。',
+            actionLabel: '查看待报销',
+            actionType: 'reimbursement'
+          },
+          {
+            title: '💼 生命工时折算：消费的真实代价',
+            img: 'assets/guide/guide-8.jpg',
+            desc: '在「设置 ➔ 总览设置」填入月到手收入与月工作时长后，记一笔、流水、喵管家及「物记」都会自动折算为多少分钟/小时/天工资。',
+            actionLabel: '去设置工时',
+            actionType: 'market'
           },
           {
             title: '🔒 纯本地隐私与一键 JSON 备份',
@@ -8148,6 +8460,11 @@
           } else if (slide.actionType === 'things') {
             analyticsSubView.value = 'things';
             switchTab('analytics');
+          } else if (slide.actionType === 'reimbursement') {
+            switchTab('overview');
+            nextTick(() => openReimbursementModal());
+          } else if (slide.actionType === 'market') {
+            openSettingsModal('market');
           } else if (slide.actionType === 'backup') {
             openSettingsModal('reset');
           } else if (slide.actionType === 'butler') {
@@ -8416,6 +8733,7 @@
           const recentExpenses = (transactions.value || []).filter((t) => {
             if (!t || t.type !== 'expense' || t.isAdjustment) return false;
             if (t.category === '投资理财') return false;
+            if (t.reimbursementStatus === 'pending' || t.reimbursementStatus === 'settled') return false;
             return t.date && t.date >= start90Str && t.date <= todayStr;
           });
 
@@ -9537,14 +9855,21 @@
         }
 
         const monthlyTransactions = computed(() => {
+          const isRealPersonalTx = (t) => {
+            if (!t) return false;
+            if (t.reimbursementStatus === 'pending' || t.reimbursementStatus === 'settled' || t.isReimbursementSettlement) {
+              return false;
+            }
+            return true;
+          };
           if (analyticsTimeMode.value === 'year') {
             const y = selectedAnalyticsYear.value;
             if (!y) return [];
-            return transactions.value.filter(t => t.date && t.date.startsWith(y));
+            return transactions.value.filter(t => isRealPersonalTx(t) && t.date && t.date.startsWith(y));
           } else {
             const m = selectedAnalyticsMonth.value;
             if (!m) return [];
-            return transactions.value.filter(t => t.date && t.date.startsWith(m));
+            return transactions.value.filter(t => isRealPersonalTx(t) && t.date && t.date.startsWith(m));
           }
         });
 
@@ -10537,6 +10862,9 @@
             hideAmount.value = localStorage.getItem('hideAmount') === 'true';
             showMarketBoard.value = localStorage.getItem('cat_show_market') === 'true';
             showRunwayBoard.value = localStorage.getItem('cat_show_runway') !== 'false';
+            showWorkHours.value = localStorage.getItem('cat_show_work_hours') === 'true';
+            workMonthlyIncome.value = localStorage.getItem('cat_work_monthly_income') ? Number(localStorage.getItem('cat_work_monthly_income')) : '';
+            workMonthlyHours.value = localStorage.getItem('cat_work_monthly_hours') ? Number(localStorage.getItem('cat_work_monthly_hours')) : 174;
             try {
               const syms = JSON.parse(localStorage.getItem('cat_market_symbols') || 'null');
               if (Array.isArray(syms) && syms.length) marketSymbols.value = syms;
@@ -10567,6 +10895,10 @@
           txForm.notes = '';
           txForm.receiptImage = '';
           txForm.syncAccountBalance = true;
+          txForm.isReimbursement = false;
+          txForm.reimbursementTarget = '';
+          txForm.reimbursementStatus = '';
+          txForm.reimbursedAt = null;
           receiptCompressRatio.value = '';
           receiptSizeText.value = '';
           if (receiptFileInputRef.value) {
@@ -10588,6 +10920,10 @@
           txForm.notes = tx.notes || '';
           txForm.receiptImage = tx.receiptImage || '';
           txForm.syncAccountBalance = true;
+          txForm.isReimbursement = tx.type === 'expense' && (tx.reimbursementStatus === 'pending' || tx.reimbursementStatus === 'settled');
+          txForm.reimbursementTarget = tx.reimbursementTarget || '';
+          txForm.reimbursementStatus = tx.reimbursementStatus || '';
+          txForm.reimbursedAt = tx.reimbursedAt || null;
           receiptCompressRatio.value = '';
           receiptSizeText.value = tx.receiptImage ? '已附带历史凭据图片' : '';
           if (receiptFileInputRef.value) {
@@ -10981,6 +11317,7 @@
 
           try {
             const syncBal = txForm.type === 'transfer' ? true : (txForm.syncAccountBalance !== false);
+            const isReimb = txForm.type === 'expense' && !!txForm.isReimbursement;
             const payload = {
               type: txForm.type,
               amount: amt,
@@ -10990,7 +11327,10 @@
               date: txForm.date,
               notes: txForm.notes,
               receiptImage: txForm.receiptImage || null,
-              skipBalanceSync: !syncBal
+              skipBalanceSync: !syncBal,
+              reimbursementStatus: isReimb ? (txForm.reimbursementStatus === 'settled' ? 'settled' : 'pending') : '',
+              reimbursementTarget: isReimb ? (txForm.reimbursementTarget || '').trim() : '',
+              reimbursedAt: isReimb && txForm.reimbursementStatus === 'settled' ? txForm.reimbursedAt : null
             };
             const isEditing = !!editingTxId.value;
             if (isEditing) {
@@ -13412,6 +13752,20 @@
           showMarketBoard,
           showRunwayBoard,
           showLiquidFundsTip,
+          showWorkHours,
+          workMonthlyIncome,
+          workMonthlyHours,
+          hourlyWage,
+          formatWorkHours,
+          saveWorkHoursSettings,
+          showReimbursementModal,
+          reimburseTargetAccountMap,
+          pendingReimbursementList,
+          settledReimbursementList,
+          pendingReimbursementTotal,
+          pendingReimbursementCount,
+          openReimbursementModal,
+          settleReimbursementItem,
           showGuideModal,
           guideSlideIndex,
           guideSlides,

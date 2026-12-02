@@ -870,6 +870,10 @@
       date: txData.date || formatDate(),
       notes: txData.notes || '',
       receiptImage: txData.receiptImage || null,
+      reimbursementStatus: type === 'expense' ? (txData.reimbursementStatus || '') : '',
+      reimbursementTarget: type === 'expense' ? String(txData.reimbursementTarget || '').trim() : '',
+      reimbursedAt: txData.reimbursedAt || '',
+      isReimbursementSettlement: Boolean(txData.isReimbursementSettlement),
       createdAt: txData.createdAt || new Date().toISOString()
     };
 
@@ -992,6 +996,13 @@
       date: newTxData.date || oldTx.date || formatDate(),
       notes: newTxData.notes !== undefined ? newTxData.notes : (oldTx.notes || ''),
       receiptImage: newTxData.receiptImage !== undefined ? newTxData.receiptImage : (oldTx.receiptImage || null),
+      reimbursementStatus: newType === 'expense'
+        ? (newTxData.reimbursementStatus !== undefined ? newTxData.reimbursementStatus : (oldTx.reimbursementStatus || ''))
+        : '',
+      reimbursementTarget: newType === 'expense'
+        ? (newTxData.reimbursementTarget !== undefined ? String(newTxData.reimbursementTarget || '').trim() : (oldTx.reimbursementTarget || ''))
+        : '',
+      reimbursedAt: newTxData.reimbursedAt !== undefined ? newTxData.reimbursedAt : (oldTx.reimbursedAt || ''),
       updatedAt: new Date().toISOString()
     };
 
@@ -1015,6 +1026,47 @@
     await healParentAccountsIfNeeded();
     await updateTodaySnapshot();
     return updatedTx;
+  }
+
+  /**
+   * 一键核销待报销 / 代垫款项：标记原支出已核销，并按需创建回款入账恢复目标账户余额
+   */
+  async function settleReimbursement(expenseTxId, targetAccountId = null, settledDate = null) {
+    const expTx = await getTransaction(expenseTxId);
+    if (!expTx) throw new Error('待报销流水不存在');
+    if (expTx.type !== 'expense' || expTx.reimbursementStatus !== 'pending') {
+      throw new Error('该笔流水非待报销状态');
+    }
+    const sDate = settledDate || formatDate();
+    const targetAccId = targetAccountId || null;
+
+    if (targetAccId) {
+      const targetAcc = await getAccount(targetAccId);
+      if (!targetAcc) throw new Error('收款账户不存在');
+      const rawAccounts = await readRawAccounts();
+      if (rawAccounts.some(a => a && String(a.parentId) === String(targetAccId))) {
+        throw new Error(`「${targetAcc.name}」为母账户，请选择具体子账户收款`);
+      }
+    }
+
+    const updatedExp = await updateTransaction(expenseTxId, {
+      ...expTx,
+      reimbursementStatus: 'settled',
+      reimbursedAt: sDate
+    }, { syncAccountBalance: false });
+
+    const notePrefix = expTx.reimbursementTarget ? `[${expTx.reimbursementTarget}报销回款]` : '[报销回款]';
+    const settleIncome = await addTransaction({
+      type: 'income',
+      amount: expTx.amount,
+      accountId: targetAccId,
+      category: '退款返还',
+      date: sDate,
+      notes: `${notePrefix} ${expTx.notes || expTx.category}`.trim(),
+      isReimbursementSettlement: true
+    });
+
+    return { updatedExp, settleIncome };
   }
 
   /**
@@ -1523,6 +1575,9 @@
     'cat_market_symbols',
     'cat_show_market',
     'cat_show_runway',
+    'cat_show_work_hours',
+    'cat_work_monthly_income',
+    'cat_work_monthly_hours',
     'cat_butler_fav_accounts',
     'cat_butler_fab_pos',
     'cat_account_order',
@@ -1689,6 +1744,7 @@
     updateTransaction,
     recordTransaction: addTransaction,
     deleteTransaction,
+    settleReimbursement,
     // Snapshots
     updateTodaySnapshot,
     getSnapshot,
