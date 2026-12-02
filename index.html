@@ -27,7 +27,7 @@
   <script src="./db.js?v=2"></script>
   <script src="./icloudSync.js"></script>
   <script src="./biometricLock.js"></script>
-  <script src="./components/CatButler.js?v=5.3.2"></script>
+  <script src="./components/CatButler.js?v=5.6.0"></script>
 
   <style>
     /* ================================================= */
@@ -888,6 +888,52 @@
       justify-content: space-between;
       align-items: center;
       gap: 8px;
+    }
+
+    /* 新手图文引导轮播弹窗样式 */
+    .guide-img-frame {
+      width: 100%;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-subtle);
+      margin-bottom: 12px;
+      max-height: 360px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .guide-img-frame img {
+      width: 100%;
+      height: auto;
+      max-height: 360px;
+      object-fit: contain;
+      display: block;
+    }
+
+    .guide-dots {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      margin: 12px 0;
+    }
+
+    .guide-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 9999px;
+      background: var(--border-subtle);
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .guide-dot.active {
+      width: 20px;
+      background: var(--primary);
     }
 
     .analytics-cat-item {
@@ -3720,6 +3766,64 @@
           </div>
         </section>
 
+        <!-- 1.2 粮仓余粮卡片 (可开关控制) -->
+        <section v-if="showRunwayBoard" class="card" :style="{ order: getOverviewModuleOrder('runway') }" style="padding: 14px 16px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px;">
+            <div style="display: flex; align-items: center; gap: 6px;">
+              <span style="font-size: 16px;">🐟</span>
+              <span style="font-weight: 800; font-size: 14.5px; color: var(--text-main);">粮仓余粮</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 6px;">
+              <span
+                style="font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 9999px;"
+                :style="{ background: survivalRunway.statusColor + '1c', color: survivalRunway.statusColor }"
+              >
+                {{ survivalRunway.statusText }}
+              </span>
+              <div v-if="isEditingOverviewOrder" class="overview-sort-controls">
+                <button type="button" class="btn-sm overview-sort-btn" :disabled="!canMoveOverviewModule('runway', -1)" @click.stop="moveOverviewModule('runway', -1)" title="上移">⬆️</button>
+                <button type="button" class="btn-sm overview-sort-btn" :disabled="!canMoveOverviewModule('runway', 1)" @click.stop="moveOverviewModule('runway', 1)" title="下移">⬇️</button>
+              </div>
+            </div>
+          </div>
+
+          <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px;">
+            <div style="font-size: 12px; color: var(--text-muted); line-height: 1.6; min-width: 0;">
+              <div style="display: flex; align-items: center; gap: 4px; flex-wrap: wrap;">
+                <span>活期可用</span>
+                <button
+                  type="button"
+                  @click.stop="showLiquidFundsTip = !showLiquidFundsTip"
+                  title="查看活期可用计算说明"
+                  style="width: 15px; height: 15px; border-radius: 50%; border: 1px solid var(--border-subtle); background: var(--bg-subtle); color: var(--text-muted); font-size: 10px; font-weight: 800; line-height: 1; padding: 0; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;"
+                >?</button>
+                <span>：<strong style="color: var(--text-main);">¥{{ hideAmount ? '•••' : formatNumber(survivalRunway.liquidFunds) }}</strong></span>
+              </div>
+              <div>近 {{ survivalRunway.spanDays }} 天日均花销：<strong style="color: var(--text-main);">¥{{ hideAmount ? '•••' : formatNumber(survivalRunway.dailyBurn) }}</strong></div>
+            </div>
+            <div style="text-align: right; flex-shrink: 0;">
+              <div v-if="survivalRunway.runwayDays !== null" style="display: inline-flex; align-items: baseline; gap: 3px;">
+                <span style="font-size: 12px; font-weight: 700; color: var(--text-secondary);">可撑</span>
+                <span style="font-size: 26px; font-weight: 900; letter-spacing: -0.5px; line-height: 1.1;" :style="{ color: survivalRunway.statusColor }">
+                  {{ hideAmount ? '•••' : survivalRunway.runwayDays }}
+                </span>
+                <span style="font-size: 12px; font-weight: 700; color: var(--text-secondary);">天</span>
+              </div>
+              <div v-else style="font-size: 15px; font-weight: 800; color: var(--text-muted);">暂无消费基线</div>
+              <div v-if="survivalRunway.runwayDurationLabel" style="font-size: 11px; color: var(--text-muted); font-weight: 600;">
+                {{ hideAmount ? '约 ••' : survivalRunway.runwayDurationLabel }}
+              </div>
+            </div>
+          </div>
+
+          <div
+            v-if="showLiquidFundsTip"
+            style="margin-top: 10px; padding: 8px 10px; border-radius: 10px; background: var(--bg-subtle); border: 1px solid var(--border-subtle); font-size: 11px; color: var(--text-secondary); line-height: 1.55;"
+          >
+            💡 <strong>活期可用算法</strong>：汇总银行卡、零钱夹及现钞现金正余额，扣除信用卡待还欠款，并剔除股票基金、定期存单、黄金、房产等非活期资产（日均花销亦不含投资理财与校准流水）。
+          </div>
+        </section>
+
         <!-- 1.5 自选行情看板 (股票/黄金) 模块 (可配置开关) -->
         <section v-if="showMarketBoard" class="market-board-card" :style="{ order: getOverviewModuleOrder('market') }">
           <div class="market-board-header">
@@ -5119,6 +5223,8 @@
     <cat-butler
       v-if="!isLocked"
       :accounts="accounts"
+      :transactions="transactions"
+      :survival-runway="survivalRunway"
       :account-icon-list="accountIconList"
       :get-category-img="getCategoryImg"
       :get-category-emoji="getCategoryEmoji"
@@ -5137,7 +5243,17 @@
             <span v-else>⚙️</span>
             <span>粮仓应用设置</span>
           </div>
-          <button class="btn-close" @click="showThemeModal = false">✕</button>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <button
+              type="button"
+              class="btn-sm"
+              style="padding: 4px 10px; font-size: 12px; font-weight: 700; border-radius: 9999px;"
+              @click="openGuideModal(0)"
+            >
+              📖 新手指南
+            </button>
+            <button class="btn-close" @click="showThemeModal = false">✕</button>
+          </div>
         </div>
 
         <!-- 粮仓应用设置模块切换导航 -->
@@ -5178,9 +5294,9 @@
             :class="{ active: settingsTab === 'market' }"
             @click="settingsTab = 'market'"
           >
-            <img v-if="getCategoryImg('行情看板')" :src="getCategoryImg('行情看板')" class="w-10 h-10 object-contain" alt="行情看板" />
+            <img v-if="getCategoryImg('行情看板')" :src="getCategoryImg('行情看板')" class="w-10 h-10 object-contain" alt="总览设置" />
             <span v-else class="settings-tab-icon">📈</span>
-            <span class="settings-tab-text">行情看板</span>
+            <span class="settings-tab-text">总览设置</span>
           </button>
           <button
             type="button"
@@ -5477,22 +5593,34 @@
           </div>
         </div>
 
-        <!-- 模块 5: 自选行情看板配置 -->
+        <!-- 模块 5: 总览设置（粮仓余粮 & 自选行情看板配置） -->
         <div v-if="settingsTab === 'market'" class="settings-module-body">
           <div class="settings-module-header">
             <div class="settings-module-title" style="display: flex; align-items: center; gap: 6px;">
-              <img v-if="getCategoryImg('行情看板')" :src="getCategoryImg('行情看板')" class="w-10 h-10 object-contain" style="width: 18px; height: 18px;" alt="行情看板" />
+              <img v-if="getCategoryImg('行情看板')" :src="getCategoryImg('行情看板')" class="w-10 h-10 object-contain" style="width: 18px; height: 18px;" alt="总览设置" />
               <span v-else>📈</span>
-              <span>自选行情看板配置</span>
+              <span>总览设置</span>
             </div>
-            <div class="settings-module-desc">配置首页股票与黄金实时行情看板，纯前端无后端 JSONP 接口秒级响应：</div>
+            <div class="settings-module-desc">自定义首页「总览」功能卡片展示，开启行情看板后可进一步选择自选股票与黄金标的：</div>
           </div>
 
-          <!-- 开关项 -->
+          <!-- 开关 1：粮仓余粮 -->
+          <div class="settings-card-box" style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <div style="font-weight: 700; font-size: 14px; color: var(--text-main);">开启「粮仓余粮」卡片</div>
+              <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">展示不卖投资、仅靠活期现金可维持天数</div>
+            </div>
+            <label class="switch-toggle">
+              <input type="checkbox" v-model="showRunwayBoard" @change="saveRunwayBoardSetting" />
+              <span class="slider round"></span>
+            </label>
+          </div>
+
+          <!-- 开关 2：自选行情看板 -->
           <div class="settings-card-box" style="margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center;">
             <div>
               <div style="font-weight: 700; font-size: 14px; color: var(--text-main);">开启自选行情看板</div>
-              <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">开启后将在首页总资产下方展示实时行情卡片</div>
+              <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">开启后将在首页总资产下方展示实时行情卡片，并可配置自选代码</div>
             </div>
             <label class="switch-toggle">
               <input type="checkbox" v-model="showMarketBoard" @change="saveMarketBoardSetting" />
@@ -5500,8 +5628,8 @@
             </label>
           </div>
 
-          <!-- 自选代码管理区 -->
-          <div class="settings-card-box">
+          <!-- 自选代码管理区（仅当勾选开启行情看板时展示） -->
+          <div v-if="showMarketBoard" class="settings-card-box">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
               <span style="font-weight: 700; font-size: 13px; color: var(--text-main);">📋 当前自选监控列表 ({{ marketSymbols.length }})</span>
               <button class="btn-sm" @click="refreshMarketQuotes" style="padding: 2px 8px; font-size: 11px;">
@@ -7109,6 +7237,83 @@
       </div>
     </div>
 
+    <!-- 新手图文轮播使用指南弹窗 -->
+    <div v-if="showGuideModal" class="modal-backdrop" @click.self="closeGuideModal">
+      <div
+        class="modal-box"
+        style="max-width: 440px;"
+        @touchstart.passive="onGuideTouchStart"
+        @touchend.passive="onGuideTouchEnd"
+      >
+        <div class="modal-header" style="margin-bottom: 10px;">
+          <div class="modal-title" style="display: flex; align-items: center; gap: 6px;">
+            <span>📖</span>
+            <span>使用指南</span>
+            <span style="font-size: 11.5px; font-weight: 700; color: var(--text-muted); margin-left: 4px;">
+              ({{ guideSlideIndex + 1 }} / {{ guideSlides.length }})
+            </span>
+          </div>
+          <button class="btn-close" @click="closeGuideModal">✕</button>
+        </div>
+
+        <div v-if="currentGuideSlide">
+          <div class="guide-img-frame">
+            <img :src="currentGuideSlide.img" :alt="currentGuideSlide.title" />
+          </div>
+
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px;">
+            <div style="font-size: 15.5px; font-weight: 800; color: var(--text-main);">
+              {{ currentGuideSlide.title }}
+            </div>
+            <button
+              v-if="currentGuideSlide.actionLabel"
+              type="button"
+              class="btn-sm"
+              style="padding: 3px 9px; font-size: 11.5px; font-weight: 700; color: var(--primary); border-color: var(--primary); white-space: nowrap; flex-shrink: 0;"
+              @click="runGuideAction(currentGuideSlide)"
+            >
+              {{ currentGuideSlide.actionLabel }} ›
+            </button>
+          </div>
+
+          <div style="font-size: 12.5px; color: var(--text-secondary); line-height: 1.6; min-height: 40px;">
+            {{ currentGuideSlide.desc }}
+          </div>
+        </div>
+
+        <div class="guide-dots">
+          <button
+            v-for="(s, idx) in guideSlides"
+            :key="'gdot-' + idx"
+            type="button"
+            class="guide-dot"
+            :class="{ active: guideSlideIndex === idx }"
+            :aria-label="`第 ${idx + 1} 页`"
+            @click="guideSlideIndex = idx"
+          ></button>
+        </div>
+
+        <div style="display: flex; gap: 10px;">
+          <button
+            type="button"
+            class="btn-secondary"
+            style="flex: 0.9; height: 40px; justify-content: center; border-radius: 12px;"
+            @click="guideSlideIndex > 0 ? (guideSlideIndex -= 1) : closeGuideModal()"
+          >
+            {{ guideSlideIndex > 0 ? '上一步' : '跳过' }}
+          </button>
+          <button
+            type="button"
+            class="btn-primary"
+            style="flex: 1.4; height: 40px; justify-content: center; border-radius: 12px;"
+            @click="guideSlideIndex < guideSlides.length - 1 ? (guideSlideIndex += 1) : closeGuideModal()"
+          >
+            {{ guideSlideIndex < guideSlides.length - 1 ? '下一步' : '立即开始记账' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- 浮动 Toast 消息 -->
     <div v-if="toastMessage" class="toast-box" :class="{ 'is-fading': toastFading }">
       <span>✨</span>
@@ -7132,7 +7337,7 @@
         const hideAmount = ref(localStorage.getItem('hideAmount') === 'true');
         const toastMessage = ref('');
         const toastFading = ref(false);
-        const DEFAULT_OVERVIEW_ORDER = ['netWorth', 'market', 'assetDonut', 'recentFlow', 'trend'];
+        const DEFAULT_OVERVIEW_ORDER = ['netWorth', 'runway', 'market', 'assetDonut', 'recentFlow', 'trend'];
         function loadOverviewModuleOrder() {
           try {
             const raw = localStorage.getItem('miaowu_overview_module_order');
@@ -7167,8 +7372,19 @@
             }
           }
         });
-        const currentVersion = ref('v5.5.1');
+        const currentVersion = ref('v5.6.0');
         const versionHistoryList = [
+          {
+            version: 'v5.6.0',
+            date: '2026-12-02',
+            title: '🔍 问喵管家本地查账、🐟 粮仓余粮、总览设置与 6 页高清新手图文指南',
+            features: [
+              '问喵管家纯本地自然语言查账：支持「本月餐饮花了多少」「今年在瑞幸花了多少」「这个月比上个月省了多少」「今年最贵的一笔」及「余粮够吃几天」等只读提问，纯本地秒出统计卡片与明细；',
+              '总览新增「🐟 粮仓余粮」卡片：自动汇总高流动性现金资产（扣减信用卡欠款，剔除投资理财与房产等非活期资产）对比近 90 天日均花销，计算可撑天数与约合月/年数，附带点击展开「?」算法说明；',
+              '设置整合「总览设置」：原行情看板模块升级为总览设置，独立控制「粮仓余粮」与「自选行情看板」展示，仅勾选开启行情看板时才展示具体股票/黄金自选配置；',
+              '6 页高清新手图文轮播指南：基于 3× 高清实景截图与红框编号标注，覆盖总览余粮、喵管家、母子账户拆分、离线 OCR 识图、物记与 JSON 备份；首次进入自动引导一次，并支持在设置顶栏「📖 新手指南」随时回看，缓存升级至 personal-asset-pwa-v76。'
+            ]
+          },
           {
             version: 'v5.5.1',
             date: '2026-12-01',
@@ -7834,6 +8050,113 @@
         // 1. 自选行情看板 (股票/黄金) JSONP 引擎
         // ==========================================
         const showMarketBoard = ref(localStorage.getItem('cat_show_market') !== 'false');
+        const showRunwayBoard = ref(localStorage.getItem('cat_show_runway') !== 'false');
+        const showLiquidFundsTip = ref(false);
+
+        // ==========================================
+        // 0.8 新手图文使用指南（6页轮播 + 快捷跳转）
+        // ==========================================
+        const showGuideModal = ref(false);
+        const guideSlideIndex = ref(0);
+        let guideTouchStartX = 0;
+        const guideSlides = [
+          {
+            title: '总览全景 & 🐟 粮仓余粮',
+            img: 'assets/guide/guide-1.jpg',
+            desc: '实时汇总全账户净资产与累计记账天数；「粮仓余粮」不卖投资，直接算出仅靠活期现金还能安稳维持多少天。',
+            actionLabel: '去看看总览',
+            actionType: 'overview'
+          },
+          {
+            title: '🐱 喵管家：一句话记账 & 本地查账',
+            img: 'assets/guide/guide-2.jpg',
+            desc: '点击右下角悬浮猫咪即可对话：说「午饭25」自动分类记账，问「本月餐饮花了多少」「余粮够吃几天」纯本地秒出统计。',
+            actionLabel: '唤醒喵管家',
+            actionType: 'butler'
+          },
+          {
+            title: '🏦 母子账户树 & 一键内部拆分',
+            img: 'assets/guide/guide-3.jpg',
+            desc: '同一银行下可建活期/理财/存款子账户，母账户自动汇总绝不重复累加；支持用「⚖️ 拆分」将原余额一键划入多个子账户。',
+            actionLabel: '去管理账户',
+            actionType: 'accounts'
+          },
+          {
+            title: '📷 离线 OCR 批量识别小票/长图',
+            img: 'assets/guide/guide-4.jpg',
+            desc: '在流水页点击「智能识别票据/长图」，即可离线识别微信、支付宝账单长图或纸质小票，逐笔核对后一键批量入账。',
+            actionLabel: '去流水识图',
+            actionType: 'flow'
+          },
+          {
+            title: '📊 统计图表 · 日历 · 🧱 物记',
+            img: 'assets/guide/guide-5.jpg',
+            desc: '同一行切换收支环形图、日历账单与「物记」；录入手机/电脑等实物购买日与价格，自动算清每天摊销成本。',
+            actionLabel: '去看看物记',
+            actionType: 'things'
+          },
+          {
+            title: '🔒 纯本地隐私与一键 JSON 备份',
+            img: 'assets/guide/guide-6.jpg',
+            desc: '全部账本数据仅保存在你的本机浏览器内，不上传任何服务器。支持设置隐私暗号锁，换机或清缓存前请定期导出 JSON 备份。',
+            actionLabel: '打开备份设置',
+            actionType: 'backup'
+          }
+        ];
+
+        const currentGuideSlide = computed(() => guideSlides[guideSlideIndex.value] || guideSlides[0]);
+
+        function openGuideModal(startIdx = 0) {
+          showThemeModal.value = false;
+          guideSlideIndex.value = Math.max(0, Math.min(guideSlides.length - 1, startIdx));
+          showGuideModal.value = true;
+        }
+
+        function closeGuideModal() {
+          showGuideModal.value = false;
+          try {
+            localStorage.setItem('miaowu_guide_seen_v1', '1');
+          } catch (_) {}
+        }
+
+        function onGuideTouchStart(e) {
+          if (e && e.touches && e.touches[0]) {
+            guideTouchStartX = e.touches[0].clientX;
+          }
+        }
+
+        function onGuideTouchEnd(e) {
+          if (!e || !e.changedTouches || !e.changedTouches[0]) return;
+          const dx = e.changedTouches[0].clientX - guideTouchStartX;
+          if (Math.abs(dx) < 40) return;
+          if (dx < 0 && guideSlideIndex.value < guideSlides.length - 1) {
+            guideSlideIndex.value += 1;
+          } else if (dx > 0 && guideSlideIndex.value > 0) {
+            guideSlideIndex.value -= 1;
+          }
+        }
+
+        function runGuideAction(slide) {
+          closeGuideModal();
+          if (!slide) return;
+          if (slide.actionType === 'overview') {
+            switchTab('overview');
+          } else if (slide.actionType === 'accounts') {
+            switchTab('accounts');
+          } else if (slide.actionType === 'flow') {
+            switchTab('transactions');
+          } else if (slide.actionType === 'things') {
+            analyticsSubView.value = 'things';
+            switchTab('analytics');
+          } else if (slide.actionType === 'backup') {
+            openSettingsModal('reset');
+          } else if (slide.actionType === 'butler') {
+            nextTick(() => {
+              const fab = document.querySelector('.cb-fab');
+              if (fab) fab.click();
+            });
+          }
+        }
         const defaultMarketSymbols = ['s_sh000001', 's_sz399001', 'hf_XAU', 's_sh518880'];
         const marketSymbols = ref([]);
         try {
@@ -7869,6 +8192,10 @@
           if (showMarketBoard.value && marketQuotes.value.length === 0) {
             refreshMarketQuotes();
           }
+        }
+
+        function saveRunwayBoardSetting() {
+          localStorage.setItem('cat_show_runway', showRunwayBoard.value ? 'true' : 'false');
         }
 
         function saveMarketSymbols() {
@@ -8058,6 +8385,90 @@
           analyticsSubView.value = 'calendar';
           switchTab('analytics');
         }
+
+        // ==========================================
+        // 1.3 停工生存跑道天数（高流动性资金 ÷ 近90天日均日常支出）
+        // ==========================================
+        const survivalRunway = computed(() => {
+          const allAccs = accounts.value || [];
+          const parentIds = new Set(allAccs.filter(a => a && a.parentId).map(a => a.parentId));
+          const leafAccs = allAccs.filter(a => a && !parentIds.has(a.id));
+
+          let liquidAssets = 0;
+          let creditDebt = 0;
+          for (const acc of leafAccs) {
+            const bal = Number(acc.balance) || 0;
+            if (acc.type === 'bank' || acc.type === 'cash') {
+              if (bal > 0) liquidAssets += bal;
+            } else if (acc.type === 'credit' && bal < 0) {
+              creditDebt += Math.abs(bal);
+            }
+          }
+          const liquidFunds = Math.max(0, liquidAssets - creditDebt);
+
+          const now = new Date();
+          const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+          const start90 = new Date(today);
+          start90.setDate(start90.getDate() - 89);
+          const start90Str = AssetDB.formatDate(start90);
+          const todayStr = AssetDB.formatDate(today);
+
+          const recentExpenses = (transactions.value || []).filter((t) => {
+            if (!t || t.type !== 'expense' || t.isAdjustment) return false;
+            if (t.category === '投资理财') return false;
+            return t.date && t.date >= start90Str && t.date <= todayStr;
+          });
+
+          let recentTotal = 0;
+          let earliestDate = todayStr;
+          for (const t of recentExpenses) {
+            recentTotal += Number(t.amount) || 0;
+            if (t.date < earliestDate) earliestDate = t.date;
+          }
+
+          let spanDays = 1;
+          if (recentExpenses.length > 0) {
+            const [ey, em, ed] = earliestDate.split('-').map(Number);
+            const eDate = new Date(ey, em - 1, ed);
+            const diff = Math.floor((today.getTime() - eDate.getTime()) / 86400000) + 1;
+            spanDays = Math.max(1, Math.min(90, diff));
+          }
+
+          const dailyBurn = recentTotal / spanDays;
+          const runwayDays = dailyBurn > 0 ? Math.floor(liquidFunds / dailyBurn) : null;
+          const runwayMonths = runwayDays !== null ? +(runwayDays / 30).toFixed(1) : null;
+          const runwayDurationLabel = runwayDays !== null
+            ? (runwayDays >= 365 ? `约 ${(runwayDays / 365).toFixed(1)} 年` : `约 ${runwayMonths} 个月`)
+            : '';
+          const progressPct = runwayDays !== null ? Math.min(100, Math.round((runwayDays / 180) * 100)) : 0;
+
+          let statusText = '等待消费基线';
+          let statusColor = '#64748b';
+          if (runwayDays !== null) {
+            if (runwayDays >= 180) {
+              statusText = '余粮充足';
+              statusColor = '#10b981';
+            } else if (runwayDays >= 90) {
+              statusText = '存粮稳健';
+              statusColor = '#0ea5e9';
+            } else {
+              statusText = '建议囤粮';
+              statusColor = '#f97316';
+            }
+          }
+
+          return {
+            liquidFunds,
+            dailyBurn,
+            spanDays,
+            runwayDays,
+            runwayMonths,
+            runwayDurationLabel,
+            progressPct,
+            statusText,
+            statusColor
+          };
+        });
 
         // ==========================================
         // 1.5 物记（实体资产每日费用）状态与逻辑
@@ -9436,7 +9847,10 @@
         );
 
         const visibleOverviewModules = computed(() =>
-          overviewModuleOrder.value.filter((k) => k !== 'market' || showMarketBoard.value)
+          overviewModuleOrder.value.filter((k) =>
+            (k !== 'market' || showMarketBoard.value) &&
+            (k !== 'runway' || showRunwayBoard.value)
+          )
         );
 
         function toggleOverviewSortMode() {
@@ -10122,6 +10536,7 @@
             if (savedTheme) selectTheme(savedTheme);
             hideAmount.value = localStorage.getItem('hideAmount') === 'true';
             showMarketBoard.value = localStorage.getItem('cat_show_market') === 'true';
+            showRunwayBoard.value = localStorage.getItem('cat_show_runway') !== 'false';
             try {
               const syms = JSON.parse(localStorage.getItem('cat_market_symbols') || 'null');
               if (Array.isArray(syms) && syms.length) marketSymbols.value = syms;
@@ -12575,6 +12990,21 @@
             handleFaceIdUnlock(false);
           }
 
+          // 首次进入主界面自动弹出一次图文使用指南（关闭后记录，不再打扰；随时可在设置中重看）
+          const tryShowFirstGuide = () => {
+            try {
+              if (!isLocked.value && !localStorage.getItem('miaowu_guide_seen_v1')) {
+                setTimeout(() => {
+                  if (!isLocked.value && !showGuideModal.value) openGuideModal(0);
+                }, 350);
+              }
+            } catch (_) {}
+          };
+          tryShowFirstGuide();
+          watch(isLocked, (locked) => {
+            if (!locked) tryShowFirstGuide();
+          });
+
           // 监听退到后台与回到前台（离开超过 5 分钟自动上锁；回到前台延迟 200ms 自动检测剪贴板账单）
           let clipboardVisibilityTimer = null;
           const handleVisibilityChange = () => {
@@ -12926,6 +13356,7 @@
           todayDateStr,
           totalAccountingStats,
           goToCalendarFromOverview,
+          survivalRunway,
           physicalAssets,
           thingsCategoryFilter,
           thingsSortBy,
@@ -12979,6 +13410,18 @@
           monthlyCategoryExpenses,
           monthlyCategoryIncomes,
           showMarketBoard,
+          showRunwayBoard,
+          showLiquidFundsTip,
+          showGuideModal,
+          guideSlideIndex,
+          guideSlides,
+          currentGuideSlide,
+          openGuideModal,
+          closeGuideModal,
+          onGuideTouchStart,
+          onGuideTouchEnd,
+          runGuideAction,
+          saveRunwayBoardSetting,
           marketSymbols,
           marketQuotes,
           marketLoading,

@@ -1312,11 +1312,309 @@
     };
   }
 
+  // ==================== 3.6 本地自然语言查账解析引擎 (只读查询) ====================
+  function formatLocalYMD(d) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function resolveQueryDateRanges(text, now = new Date()) {
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const todayStr = formatLocalYMD(today);
+
+    const makeRange = (label, startD, endD) => ({
+      label,
+      start: formatLocalYMD(startD),
+      end: formatLocalYMD(endD)
+    });
+
+    // 显式 YYYY年M月
+    const ymMatch = text.match(/(\d{4})\s*年\s*(\d{1,2})\s*月/);
+    if (ymMatch) {
+      const y = Number(ymMatch[1]);
+      const m = Number(ymMatch[2]);
+      if (m >= 1 && m <= 12) {
+        return makeRange(`${y}年${m}月`, new Date(y, m - 1, 1), new Date(y, m, 0));
+      }
+    }
+
+    // 显式 YYYY年
+    const yMatch = text.match(/(\d{4})\s*年/);
+    if (yMatch) {
+      const y = Number(yMatch[1]);
+      return makeRange(`${y}年`, new Date(y, 0, 1), new Date(y, 11, 31));
+    }
+
+    if (/最近\s*(\d+)\s*天|近\s*(\d+)\s*天/.test(text)) {
+      const dm = text.match(/(?:最近|近)\s*(\d+)\s*天/);
+      const n = Math.max(1, Math.min(3650, Number(dm[1]) || 7));
+      const start = new Date(today);
+      start.setDate(start.getDate() - (n - 1));
+      return makeRange(`近${n}天`, start, today);
+    }
+    if (/最近一周|近一周|这周|本周/.test(text)) {
+      const dayOfWeek = today.getDay() === 0 ? 7 : today.getDay();
+      const start = new Date(today);
+      if (/这周|本周/.test(text)) {
+        start.setDate(start.getDate() - (dayOfWeek - 1));
+        return makeRange('本周', start, today);
+      }
+      start.setDate(start.getDate() - 6);
+      return makeRange('近7天', start, today);
+    }
+    if (/上周/.test(text)) {
+      const dayOfWeek = today.getDay() === 0 ? 7 : today.getDay();
+      const end = new Date(today);
+      end.setDate(end.getDate() - dayOfWeek);
+      const start = new Date(end);
+      start.setDate(start.getDate() - 6);
+      return makeRange('上周', start, end);
+    }
+    if (/今天|今日|当天/.test(text)) {
+      return makeRange('今天', today, today);
+    }
+    if (/昨天|昨日/.test(text)) {
+      const yest = new Date(today);
+      yest.setDate(yest.getDate() - 1);
+      return makeRange('昨天', yest, yest);
+    }
+    if (/前天/.test(text)) {
+      const d2 = new Date(today);
+      d2.setDate(d2.getDate() - 2);
+      return makeRange('前天', d2, d2);
+    }
+    if (/上个月|上月/.test(text)) {
+      const y = today.getMonth() === 0 ? today.getFullYear() - 1 : today.getFullYear();
+      const m = today.getMonth() === 0 ? 11 : today.getMonth() - 1;
+      return makeRange('上个月', new Date(y, m, 1), new Date(y, m + 1, 0));
+    }
+    if (/本月|这个月|当月|最近一个月|近一个月/.test(text)) {
+      if (/最近一个月|近一个月/.test(text)) {
+        const start = new Date(today);
+        start.setDate(start.getDate() - 29);
+        return makeRange('近30天', start, today);
+      }
+      return makeRange('本月', new Date(today.getFullYear(), today.getMonth(), 1), today);
+    }
+    if (/今年|本年/.test(text)) {
+      return makeRange('今年', new Date(today.getFullYear(), 0, 1), today);
+    }
+    if (/去年/.test(text)) {
+      const ly = today.getFullYear() - 1;
+      return makeRange('去年', new Date(ly, 0, 1), new Date(ly, 11, 31));
+    }
+    // 独立 X月
+    const mOnlyMatch = text.match(/(?:^|[^\d])(\d{1,2})\s*月(?:份)?/);
+    if (mOnlyMatch) {
+      const m = Number(mOnlyMatch[1]);
+      if (m >= 1 && m <= 12) {
+        const y = m > today.getMonth() + 1 ? today.getFullYear() - 1 : today.getFullYear();
+        return makeRange(`${y}年${m}月`, new Date(y, m - 1, 1), new Date(y, m, 0));
+      }
+    }
+    return { label: '全部历史', start: '0000-01-01', end: todayStr };
+  }
+
+  function extractQueryFilter(rawText) {
+    // 剥离时间词与疑问词，提取核心业务关键词/分类
+    let s = rawText
+      .replace(/\d{4}\s*年\s*\d{1,2}\s*月|\d{4}\s*年|\d{1,2}\s*月(?:份)?/g, ' ')
+      .replace(/(?:最近|近)\s*\d+\s*天|最近一周|近一周|最近一个月|近一个月|今天|今日|当天|昨天|昨日|前天|本周|这周|上周|本月|这个月|当月|上个月|上月|今年|本年|去年/g, ' ')
+      .replace(/请问|帮我|查一下|查下|看看|统计一下|统计|算一下|告诉我|一共|总共|合计|大概|大约|有多少|多少|几笔|几次|花了多少钱|花了多少|花掉多少|消费了多少|收入了多少|赚了多少|花了|花掉|消费了|消费|支出|收入|进账|赚了|省了多少|省了|多了|比|对比|相比|同比|环比|最贵的一笔|最贵的|最贵|最高|最大|前三|前几|排行|是什么|什么|哪一笔|哪笔|一笔|在|的|了|呢|吗|啊|吧|是|钱|\?|？/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    let txType = null;
+    if (/收入|赚了|进账|工资|发薪|奖金|分红|报销|退款/.test(rawText) && !/花了|花掉|消费|支出|买/.test(rawText)) {
+      txType = 'income';
+    } else if (/花了|花掉|消费|支出|买/.test(rawText)) {
+      txType = 'expense';
+    }
+
+    // 检查是否直接提到完整分类名
+    const allCats = [...EXPENSE_CATEGORIES, ...INCOME_CATEGORIES];
+    let matchedCat = allCats.find(c => rawText.includes(c)) || '';
+
+    const keyword = s.replace(/\s+/g, '');
+    // 如果没有直接写完整分类名，但提取出的短词能高置信映射到某个大类（且用户问的更像是大类词如“餐饮”、“打车”、“交通”）
+    let fallbackCat = '';
+    if (!matchedCat && keyword) {
+      const m = matchCategoryAndType(keyword, keyword);
+      if (m && m.category) {
+        if (EXPENSE_CATEGORIES.some(c => c.includes(keyword)) || INCOME_CATEGORIES.some(c => c.includes(keyword))) {
+          matchedCat = m.category;
+        } else {
+          fallbackCat = m.category;
+        }
+      }
+    }
+
+    return { txType, matchedCat, fallbackCat, keyword };
+  }
+
+  function filterTransactionsForQuery(transactions, range, filter) {
+    const list = (transactions || []).filter((t) => {
+      if (!t || !t.date) return false;
+      if (t.date < range.start || t.date > range.end) return false;
+      if (t.type === 'transfer') return false;
+      if (filter.txType && t.type !== filter.txType) return false;
+      if (filter.matchedCat) {
+        return t.category === filter.matchedCat;
+      }
+      if (filter.keyword) {
+        const kw = filter.keyword.toLowerCase();
+        const note = String(t.notes || '').toLowerCase();
+        const cat = String(t.category || '').toLowerCase();
+        if (note.includes(kw) || cat.includes(kw)) return true;
+        // 兼容动词缩写如 "打车" -> 若备注不含“打车”但备注含“滴滴/高德”且归类在对应分类
+        if (filter.fallbackCat && t.category === filter.fallbackCat && !/瑞幸|星巴克|麦当劳|肯德基|淘宝|京东|拼多多|抖音|美团|饿了么/.test(kw)) {
+          return true;
+        }
+        return false;
+      }
+      return true;
+    });
+    return list;
+  }
+
+  function parseLocalQueryIntent(rawText, transactions = [], accounts = [], survivalRunway = null, now = new Date()) {
+    const text = (rawText || '').trim();
+    if (!text) return null;
+
+    // 严防误伤普通记账（如“午饭25”、“打车30”），必须命中明显查询词
+    const hasQueryIntent = /(?:多少|几笔|几次|总共|一共|合计|统计|查一下|查下|看看|花了|花掉|消费了|收入了|赚了|对比|相比|同比|环比|最贵|最高|最大|前三|前几|能撑|撑几天|躺平|生存跑道|跑道|备用金|\?|？)/.test(text);
+    if (!hasQueryIntent) return null;
+
+    // 1. 备用金续航查询
+    if (/躺平|生存跑道|跑道|能撑|撑几天|撑多久|备用金|续航|安全垫|小鱼干|余粮|口粮|存粮|吃土|还能花多久/.test(text)) {
+      const rw = survivalRunway || {};
+      const days = rw.runwayDays;
+      const liquid = Number(rw.liquidFunds || 0);
+      const burn = Number(rw.dailyBurn || 0);
+      const durationText = rw.runwayDurationLabel || (days >= 365 ? `约 ${(days / 365).toFixed(1)} 年` : `约 ${rw.runwayMonths} 个月`);
+      return {
+        isQuery: true,
+        queryType: 'runway',
+        title: '🐟 粮仓余粮测算',
+        badge: rw.statusText || '实时测算',
+        mainValue: days !== null && days !== undefined ? `可撑 ${days} 天` : '暂无消费基线',
+        subLabel: days !== null && days !== undefined
+          ? `${durationText} · 活期可用 ¥${liquid.toFixed(2)} ÷ 日均 ¥${burn.toFixed(2)}`
+          : `当前活期可用 ¥${liquid.toFixed(2)}（近90天暂无有效日常支出）`,
+        items: []
+      };
+    }
+
+    // 2. 对比查询（如“这个月比上个月花了多少” / “今年比去年餐饮”）
+    if (/比|对比|同比|环比/.test(text) && /(?:本月|这个月|上个月|上月|今年|去年|本周|上周)/.test(text)) {
+      const parts = text.split(/比|对比|相比/);
+      if (parts.length >= 2) {
+        const rangeA = resolveQueryDateRanges(parts[0], now);
+        const rangeB = resolveQueryDateRanges(parts[1], now);
+        const filter = extractQueryFilter(text);
+        if (!filter.txType) filter.txType = 'expense';
+        const listA = filterTransactionsForQuery(transactions, rangeA, filter);
+        const listB = filterTransactionsForQuery(transactions, rangeB, filter);
+        const sumA = listA.reduce((s, t) => s + (Number(t.amount) || 0), 0);
+        const sumB = listB.reduce((s, t) => s + (Number(t.amount) || 0), 0);
+        const diff = sumA - sumB;
+        const pct = sumB > 0 ? ((diff / sumB) * 100).toFixed(1) : null;
+        const subject = filter.matchedCat || filter.keyword || (filter.txType === 'income' ? '总收入' : '总支出');
+        const trendText = diff > 0
+          ? `多花 ¥${diff.toFixed(2)}${pct !== null ? ` (+${pct}%)` : ''}`
+          : (diff < 0 ? `省了 ¥${Math.abs(diff).toFixed(2)}${pct !== null ? ` (${pct}%)` : ''}` : '与对比期持平');
+        return {
+          isQuery: true,
+          queryType: 'compare',
+          title: `📊 ${rangeA.label} vs ${rangeB.label} · ${subject}`,
+          badge: diff <= 0 ? '支出下降' : '支出上升',
+          mainValue: trendText,
+          subLabel: `${rangeA.label} ¥${sumA.toFixed(2)} (${listA.length}笔) · ${rangeB.label} ¥${sumB.toFixed(2)} (${listB.length}笔)`,
+          items: []
+        };
+      }
+    }
+
+    // 3. 聚合 / 极值排行查询
+    const range = resolveQueryDateRanges(text, now);
+    const filter = extractQueryFilter(text);
+    const isTopQuery = /最贵|最高|最大|前三|前几|排行/.test(text);
+    if (isTopQuery && !filter.txType) filter.txType = 'expense';
+
+    const matched = filterTransactionsForQuery(transactions, range, filter);
+    const ordered = [...matched].sort((a, b) => {
+      if (isTopQuery) return (Number(b.amount) || 0) - (Number(a.amount) || 0);
+      return (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0);
+    });
+
+    const accMap = new Map((accounts || []).map(a => [a.id, a.name]));
+    const previewItems = ordered.slice(0, isTopQuery ? 5 : 4).map(t => ({
+      id: t.id,
+      date: t.date,
+      category: t.category || '其他',
+      type: t.type,
+      amount: Number(t.amount) || 0,
+      notes: t.notes || '',
+      accountName: t.accountId ? (accMap.get(t.accountId) || '') : '纯流水'
+    }));
+
+    const subjectLabel = filter.matchedCat || filter.keyword || (filter.txType === 'income' ? '收入' : (filter.txType === 'expense' ? '支出' : '收支'));
+    if (isTopQuery) {
+      const top1 = ordered[0];
+      return {
+        isQuery: true,
+        queryType: 'top',
+        title: `🏆 ${range.label} · ${subjectLabel} 最高排行`,
+        badge: `${matched.length} 笔`,
+        mainValue: top1 ? `¥${(Number(top1.amount) || 0).toFixed(2)}` : '¥0.00',
+        subLabel: top1 ? `最高一笔：${top1.category}${top1.notes ? ` (${top1.notes})` : ''} · ${top1.date}` : `${range.label}暂无匹配流水`,
+        items: previewItems
+      };
+    }
+
+    let expenseSum = 0;
+    let incomeSum = 0;
+    for (const t of matched) {
+      if (t.type === 'expense') expenseSum += Number(t.amount) || 0;
+      else if (t.type === 'income') incomeSum += Number(t.amount) || 0;
+    }
+
+    const useIncome = filter.txType === 'income' || (!filter.txType && incomeSum > 0 && expenseSum === 0);
+    const totalAmt = useIncome ? incomeSum : expenseSum;
+    const typeLabel = filter.txType === 'income' || useIncome ? '收入' : '支出';
+
+    // 计算日均（有固定起止区间时按区间天数）
+    let rangeDays = 1;
+    if (range.start !== '0000-01-01') {
+      const [sy, sm, sd] = range.start.split('-').map(Number);
+      const [ey, em, ed] = range.end.split('-').map(Number);
+      rangeDays = Math.max(1, Math.floor((new Date(ey, em - 1, ed) - new Date(sy, sm - 1, sd)) / 86400000) + 1);
+    }
+    const extraAvg = range.start !== '0000-01-01' && matched.length > 0
+      ? ` · 日均 ¥${(totalAmt / rangeDays).toFixed(2)}`
+      : '';
+
+    return {
+      isQuery: true,
+      queryType: 'summary',
+      title: `🔍 ${range.label} · ${subjectLabel}${filter.matchedCat || filter.keyword ? typeLabel : ''}统计`,
+      badge: `${matched.length} 笔`,
+      mainValue: `¥${totalAmt.toFixed(2)}`,
+      subLabel: matched.length > 0
+        ? `共 ${matched.length} 笔${extraAvg}${!filter.txType && incomeSum > 0 && expenseSum > 0 ? ` · 另收入 ¥${incomeSum.toFixed(2)}` : ''}`
+        : `${range.label}暂未查到匹配的流水记录`,
+      items: previewItems
+    };
+  }
+
   const parserApi = {
     EXPENSE_CATEGORIES, INCOME_CATEGORIES, expenseKeywordMap, incomeKeywordMap,
     singleCharExpenseMap, singleCharIncomeMap, INTRINSIC_INCOME_CATEGORIES,
     ACCOUNT_TYPE_OPTIONS, DEFAULT_ACCOUNT_ICON_LIST, BANK_NAME_KEYWORDS, ACCOUNT_TYPE_KEYWORD_RULES,
-    matchCategoryAndType, parseMultiMessage, parseOcrBillText, parseCreateAccountIntent, inferAccountTypeByKeywords
+    matchCategoryAndType, parseMultiMessage, parseOcrBillText, parseCreateAccountIntent, inferAccountTypeByKeywords,
+    parseLocalQueryIntent
   };
 
   // Node 环境（自动化测试）仅导出解析器
@@ -1446,6 +1744,15 @@
   .cb-icon-btn.cb-selected{border-color:var(--primary,#3b82f6);background:rgba(59,130,246,.14);box-shadow:0 0 0 2px rgba(59,130,246,.18)}
   .cb-acc-created-iconbox{width:38px;height:38px;border-radius:11px;background:var(--bg-subtle,#f5f5f5);border:1px solid var(--border-subtle,#eee);display:flex;align-items:center;justify-content:center;flex-shrink:0}
   .cb-acc-created-iconbox img{width:26px;height:26px;object-fit:contain}
+  .cb-q-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px 6px;border-bottom:1px solid var(--border-subtle,#f0f0f0)}
+  .cb-q-badge{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(59,130,246,.12);color:var(--primary,#3b82f6);flex-shrink:0}
+  .cb-q-body{padding:8px 12px 12px}
+  .cb-q-main{font-size:22px;font-weight:900;color:var(--text-main,#111);letter-spacing:-0.4px;margin:0 0 4px}
+  .cb-q-sub{font-size:11.5px;color:var(--text-muted,#666);line-height:1.45}
+  .cb-q-list{margin-top:8px;padding-top:8px;border-top:1px dashed var(--border-subtle,#ececec);display:flex;flex-direction:column;gap:5px}
+  .cb-q-item{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--text-secondary,#444)}
+  .cb-q-item-left{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cb-q-item-amt{font-weight:700;flex-shrink:0}
   `;
 
   function injectStyle() {
@@ -1470,6 +1777,8 @@
     name: 'CatButler',
     props: {
       accounts: { type: Array, default: () => [] },
+      transactions: { type: Array, default: () => [] },
+      survivalRunway: { type: Object, default: () => ({}) },
       accountIconList: { type: Array, default: () => [] },
       getCategoryImg: { type: Function, default: null },
       getCategoryEmoji: { type: Function, default: null },
@@ -1497,7 +1806,7 @@
 
       const messages = ref([{
         role: 'cat', type: 'text',
-        text: '喵~ 我是你的喵管家 🐾\n• 一句话记账：「昨天早饭10，晚饭30」「收到工资8000 农行」\n• 一句话创建账户：「新建招行储蓄卡 余额5000」「在工行下新建理财 10000」'
+        text: '喵~ 我是你的喵管家 🐾\n• 一句话记账：「昨天早饭10，晚饭30」「收到工资8000 农行」\n• 一句话查账：「上个月餐饮花了多少」「今年在瑞幸花了多少」「今年最贵的一笔」「余粮够吃几天」\n• 一句话创建账户：「新建招行储蓄卡 余额5000」「在工行下新建理财 10000」'
       }]);
 
       // ---------- 账户快捷栏（仅展示与选中叶子账户，严格隔离母账户） ----------
@@ -2298,12 +2607,24 @@
           return;
         }
 
+        // 1.5 检测是否为“本地自然语言查账/生存跑道”只读提问
+        const queryResult = parseLocalQueryIntent(text, props.transactions || [], props.accounts || [], props.survivalRunway || null, new Date());
+        if (queryResult && queryResult.isQuery) {
+          messages.value.push({
+            role: 'cat',
+            type: 'query_result_card',
+            ...queryResult
+          });
+          scrollBottom();
+          return;
+        }
+
         // 2. 常规对话拆账记账流程
         const defaultId = activeAccountId.value === undefined ? null : activeAccountId.value;
         const preferredIds = [defaultId, ...favAccounts.value.map((a) => a.id)].filter((id) => id !== null && id !== undefined);
         const bills = parseMultiMessage(text, defaultId, props.accounts || [], new Date(), preferredIds);
         if (!bills.length) {
-          catSay('喵？没找到金额或创建指令呢~ 可以说「午饭25」或「新建招行储蓄卡 余额5000」🐟');
+          catSay('喵？没找到金额、查账或创建指令呢~ 可以说「午饭25」「上个月餐饮花了多少」或「新建招行储蓄卡 余额5000」🐟');
           return;
         }
         messages.value.push({
@@ -2587,7 +2908,7 @@
             messages.value.push({
               role: 'cat',
               type: 'text',
-              text: '喵~ 管家刚刚初始化完毕，直接在这里输入一句话就可以记账啦 🐾'
+              text: '喵~ 管家刚刚初始化完毕，直接输入一句话就能记账、查账或查余粮天数啦 🐾'
             });
           } catch (_) {}
         }
@@ -2775,7 +3096,7 @@
     <div class="cb-sheet">
       <div class="cb-head">
         <img :src="AVATAR" alt="">
-        <div><div class="cb-title">喵管家</div><div class="cb-sub">一句话记账 · 一句话创建账户</div></div>
+        <div><div class="cb-title">喵管家</div><div class="cb-sub">一句话记账 · 一句话查账 · 创建账户</div></div>
         <button class="cb-close" @click="closeSheet">×</button>
       </div>
 
@@ -2788,6 +3109,28 @@
                 <circle cx="12" cy="12" r="10"/><polyline points="8 12 11 15 16 9"/>
               </svg>
               <span>{{ msg.text }}</span>
+            </div>
+          </div>
+
+          <div v-else-if="msg.type === 'query_result_card'" class="cb-row cb-cat">
+            <img class="cb-ava" :src="AVATAR" alt="">
+            <div class="cb-card">
+              <div class="cb-q-head">
+                <div class="cb-card-title" style="padding:0;border:0;margin:0">{{ msg.title }}</div>
+                <span v-if="msg.badge" class="cb-q-badge">{{ msg.badge }}</span>
+              </div>
+              <div class="cb-q-body">
+                <div class="cb-q-main">{{ msg.mainValue }}</div>
+                <div class="cb-q-sub">{{ msg.subLabel }}</div>
+                <div v-if="msg.items && msg.items.length" class="cb-q-list">
+                  <div v-for="it in msg.items" :key="it.id" class="cb-q-item">
+                    <span class="cb-q-item-left">{{ it.date.slice(5) }} {{ it.category }}{{ it.notes ? ' · ' + it.notes : '' }}</span>
+                    <span class="cb-q-item-amt" :style="{ color: it.type === 'income' ? '#10b981' : '#ef4444' }">
+                      {{ it.type === 'income' ? '+' : '-' }}¥{{ Number(it.amount).toFixed(2) }}
+                    </span>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 

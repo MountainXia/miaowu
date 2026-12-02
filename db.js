@@ -1522,6 +1522,7 @@
   const BACKUP_LS_KEYS = [
     'cat_market_symbols',
     'cat_show_market',
+    'cat_show_runway',
     'cat_butler_fav_accounts',
     'cat_butler_fab_pos',
     'cat_account_order',
