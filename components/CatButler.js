@@ -1471,20 +1471,16 @@
     let matchedCat = allCats.find(c => rawText.includes(c)) || '';
 
     const keyword = s.replace(/\s+/g, '');
-    // 如果没有直接写完整分类名，但提取出的短词能高置信映射到某个大类（且用户问的更像是大类词如“餐饮”、“打车”、“交通”）
-    let fallbackCat = '';
-    if (!matchedCat && keyword) {
-      const m = matchCategoryAndType(keyword, keyword);
-      if (m && m.category) {
-        if (EXPENSE_CATEGORIES.some(c => c.includes(keyword)) || INCOME_CATEGORIES.some(c => c.includes(keyword))) {
-          matchedCat = m.category;
-        } else {
-          fallbackCat = m.category;
-        }
+    // 仅当关键词本身是明确的大类名称或大类简称（至少2字，如“餐饮”“交通”“购物”“医疗”“工资”）时按大类汇总；
+    // 其余具体消费词（如“食堂”“奶茶”“买菜”“瑞幸”“打车”）一律按备注关键词精准匹配，不笼统返回大类总花费
+    if (!matchedCat && keyword && keyword.length >= 2) {
+      const catMatch = allCats.find(c => c.includes(keyword));
+      if (catMatch) {
+        matchedCat = catMatch;
       }
     }
 
-    return { txType, matchedCat, fallbackCat, keyword };
+    return { txType, matchedCat, keyword };
   }
 
   function filterTransactionsForQuery(transactions, range, filter) {
@@ -1492,6 +1488,7 @@
       if (!t || !t.date) return false;
       if (t.date < range.start || t.date > range.end) return false;
       if (t.type === 'transfer') return false;
+      if (t.reimbursementStatus === 'pending' || t.reimbursementStatus === 'settled' || t.isReimbursementSettlement) return false;
       if (filter.txType && t.type !== filter.txType) return false;
       if (filter.matchedCat) {
         return t.category === filter.matchedCat;
@@ -1499,13 +1496,7 @@
       if (filter.keyword) {
         const kw = filter.keyword.toLowerCase();
         const note = String(t.notes || '').toLowerCase();
-        const cat = String(t.category || '').toLowerCase();
-        if (note.includes(kw) || cat.includes(kw)) return true;
-        // 兼容动词缩写如 "打车" -> 若备注不含“打车”但备注含“滴滴/高德”且归类在对应分类
-        if (filter.fallbackCat && t.category === filter.fallbackCat && !/瑞幸|星巴克|麦当劳|肯德基|淘宝|京东|拼多多|抖音|美团|饿了么/.test(kw)) {
-          return true;
-        }
-        return false;
+        return note.includes(kw);
       }
       return true;
     });
@@ -1516,12 +1507,9 @@
     const text = (rawText || '').trim();
     if (!text) return null;
 
-    // 严防误伤普通记账（如“午饭25”、“打车30”），必须命中明显查询词
-    const hasQueryIntent = /(?:多少|几笔|几次|总共|一共|合计|统计|查一下|查下|看看|花了|花掉|消费了|收入了|赚了|对比|相比|同比|环比|最贵|最高|最大|前三|前几|能撑|撑几天|躺平|生存跑道|跑道|备用金|\?|？)/.test(text);
-    if (!hasQueryIntent) return null;
-
-    // 1. 备用金续航查询
-    if (/躺平|生存跑道|跑道|能撑|撑几天|撑多久|备用金|续航|安全垫|小鱼干|余粮|口粮|存粮|吃土|还能花多久/.test(text)) {
+    // 1. 备用金 / 粮仓余粮续航查询（支持“余粮”“余粮够吃几天”“小鱼干能撑多久”等，排除带数字金额的记账如“买猫粮50”）
+    const isRunwayQuery = /躺平|生存跑道|跑道|能撑|撑几天|撑多久|备用金|续航|安全垫|小鱼干|余粮|口粮|存粮|吃土|还能花多久|够吃几天|够用几天/.test(text);
+    if (isRunwayQuery && !/\d/.test(text)) {
       const rw = survivalRunway || {};
       const days = rw.runwayDays;
       const liquid = Number(rw.liquidFunds || 0);
@@ -1539,6 +1527,10 @@
         items: []
       };
     }
+
+    // 严防误伤普通记账（如“午饭25”、“打车30”），必须命中明显查询词
+    const hasQueryIntent = /(?:多少|几笔|几次|总共|一共|合计|统计|查一下|查下|看看|花了|花掉|消费了|收入了|赚了|对比|相比|同比|环比|最贵|最高|最大|前三|前几|排行|\?|？)/.test(text);
+    if (!hasQueryIntent) return null;
 
     // 2. 对比查询（如“这个月比上个月花了多少” / “今年比去年餐饮”）
     if (/比|对比|同比|环比/.test(text) && /(?:本月|这个月|上个月|上月|今年|去年|本周|上周)/.test(text)) {
