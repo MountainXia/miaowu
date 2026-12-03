@@ -1805,6 +1805,8 @@
       transactions: { type: Array, default: () => [] },
       survivalRunway: { type: Object, default: () => ({}) },
       hourlyWage: { type: Number, default: 0 },
+      books: { type: Array, default: () => [] },
+      bookKeywords: { type: Object, default: () => ({}) },
       accountIconList: { type: Array, default: () => [] },
       getCategoryImg: { type: Function, default: null },
       getCategoryEmoji: { type: Function, default: null },
@@ -1826,7 +1828,68 @@
       const showPicker = ref(false);
       const isDragging = ref(false);
       const isListening = ref(false);
+      const lockedBook = ref(''); // '' = 自动识别, '__daily__' = 锁定日常, 或指定专题账本名
       const pos = reactive({ left: null, top: null });
+
+      function cycleLockedBook() {
+        const list = Array.isArray(props.books) ? props.books : [];
+        if (!list.length) {
+          lockedBook.value = '';
+          return;
+        }
+        const cycle = ['', ...list, '__daily__'];
+        const idx = cycle.indexOf(lockedBook.value);
+        lockedBook.value = cycle[(idx + 1) % cycle.length];
+      }
+
+      function extractExplicitBookIntent(rawText) {
+        const s = String(rawText || '').trim();
+        if (!s) return null;
+        const m = s.match(/(?:记入|放入|归入|记到|放到|归到|进|到|入)?([^\s,，。；;、\d]{1,10}?)账本/);
+        if (!m) return null;
+        const candidate = (m[1] || '').replace(/^(?:记入|放入|归入|记到|放到|归到|进|到|入)/, '').trim();
+        if (!candidate) return null;
+        const stationeryRe = /(?:手|记|日记|流水|电子|纸质|练习|草稿|错题|作业|买|买个|买了|一本)$/;
+        if (stationeryRe.test(candidate)) return null;
+        if (/^(?:日常|全部|默认|新|我的|这个|那个)$/.test(candidate)) return null;
+        const idx = m.index || 0;
+        const before = s.slice(Math.max(0, idx - 3), idx);
+        if (/(?:买|买了|买个|卖|送|一本)$/.test(before)) return null;
+        return { book: candidate, matchedPhrase: m[0] };
+      }
+
+      function resolveBookForBill(bill, rawFallback) {
+        const list = Array.isArray(props.books) ? props.books : [];
+        const src = String((bill && bill.notes) || rawFallback || '').trim();
+        const explicit = extractExplicitBookIntent(src);
+        if (explicit && explicit.book) {
+          if (bill && bill.notes) {
+            const stripped = bill.notes.replace(explicit.matchedPhrase, ' ').replace(/\s+/g, ' ').trim();
+            bill.notes = stripped || bill.category || '';
+          }
+          return { book: explicit.book, isNewBook: !list.includes(explicit.book) };
+        }
+        if (lockedBook.value === '__daily__') return { book: '', isNewBook: false };
+        if (lockedBook.value) return { book: lockedBook.value, isNewBook: false };
+        if (!src) return { book: '', isNewBook: false };
+        const kwMap = props.bookKeywords || {};
+        for (const [bookName, kws] of Object.entries(kwMap)) {
+          if (!Array.isArray(kws)) continue;
+          for (const kw of kws) {
+            if (kw && src.includes(kw)) return { book: bookName, isNewBook: false };
+          }
+        }
+        for (const b of list) {
+          if (b && src.includes(b)) return { book: b, isNewBook: false };
+        }
+        return { book: '', isNewBook: false };
+      }
+
+      function clearBillBook(bill) {
+        if (!bill) return;
+        bill.book = '';
+        bill.isNewBook = false;
+      }
       const EXP = EXPENSE_CATEGORIES;
       const INC = INCOME_CATEGORIES;
 
@@ -2653,6 +2716,11 @@
           catSay('喵？没找到金额、查账或创建指令呢~ 可以说「午饭25」「上个月餐饮花了多少」或「新建招行储蓄卡 余额5000」🐟');
           return;
         }
+        for (const b of bills) {
+          const res = resolveBookForBill(b, text);
+          b.book = res.book;
+          b.isNewBook = res.isNewBook;
+        }
         messages.value.push({
           role: 'cat', type: 'confirm_card',
           text: `喵~ 帮你拆出 ${bills.length} 笔账单，点击任意一行可修改：`,
@@ -2844,6 +2912,7 @@
               category: b.category,
               date: b.date,
               notes: b.notes ? `[喵咪管家] ${b.notes}` : '[喵咪管家] 对话记账',
+              book: (b.book || '').trim(),
               reimbursementStatus: isReimb ? 'pending' : '',
               reimbursementTarget: isReimb ? (b.reimbursementTarget || '').trim() : ''
             };
@@ -3125,6 +3194,7 @@
         resolveDuplicateMerge, resolveA1CreateSubAccount, resolveA1MergeExistingChild, resolveA2ConvertToSubAccount,
         dismissDuplicateModalForRename, resolveMigrationConfirm, dismissMigrationModal,
         accountHierarchyName, accountName, accIcon, catImg, catEmoji, fmtMoney, workHoursHint,
+        lockedBook, cycleLockedBook, clearBillBook,
         send, onKeydown, toggleVoice, normalizeVoiceText, toggleEdit, setType, removeBill, cancelCard, confirmCard,
         openSheet, closeSheet, onFabDirectClick
       };
@@ -3141,6 +3211,16 @@
       <div class="cb-head">
         <img :src="AVATAR" alt="">
         <div><div class="cb-title">喵管家</div><div class="cb-sub">一句话记账 · 一句话查账 · 创建账户</div></div>
+        <select
+          v-if="books && books.length"
+          v-model="lockedBook"
+          style="margin-left:auto;margin-right:6px;max-width:128px;padding:3px 8px;border-radius:9999px;border:1px solid rgba(99,102,241,.28);background:rgba(99,102,241,.1);color:#4f46e5;font-size:11px;font-weight:700;cursor:pointer;"
+          title="选择默认入账账本"
+        >
+          <option value="">📖 自动账本</option>
+          <option value="__daily__">📋 锁定: 日常</option>
+          <option v-for="bk in books" :key="'hd-' + bk" :value="bk">📖 锁定: {{ bk }}</option>
+        </select>
         <button class="cb-close" @click="closeSheet">×</button>
       </div>
 
@@ -3402,6 +3482,13 @@
                       <span class="cb-tag" :class="bill.type === 'income' ? 'cb-inc' : 'cb-exp'">{{ bill.type === 'income' ? '收入' : '支出' }}</span>
                       <span>{{ bill.category }}</span>
                       <span v-if="bill.type === 'expense' && bill.isReimbursement" class="cb-tag" style="background:rgba(245,158,11,.16);color:#b45309">🔖 待报销</span>
+                      <span
+                        v-if="bill.book"
+                        class="cb-tag"
+                        :style="bill.isNewBook ? 'background:rgba(16,185,129,.14);color:#059669;cursor:pointer;' : 'background:rgba(99,102,241,.14);color:#4f46e5;cursor:pointer;'"
+                        @click.stop="msg.status === 'pending' && clearBillBook(bill)"
+                        :title="msg.status === 'pending' ? '点击取消归入该账本（退回日常）' : ''"
+                      >{{ bill.isNewBook ? '📖 新建:' + bill.book : '📖 ' + bill.book }}</span>
                       <span v-if="msg.status === 'pending' && bill.routedFromParent" style="font-size:10px;font-weight:700;padding:1px 6px;border-radius:6px;background:rgba(59,130,246,.12);color:var(--primary,#3b82f6)">已自动落至子账户 · 点击切换</span>
                     </div>
                     <div class="cb-bill-l2">{{ accountName(bill.accountId) }} · {{ bill.date }}<template v-if="bill.notes"> · {{ bill.notes }}</template></div>
@@ -3435,6 +3522,12 @@
                   <label>金额 (¥)<input type="number" step="0.01" min="0" inputmode="decimal" v-model.number="bill.amount"></label>
                   <label>日期<input type="date" v-model="bill.date"></label>
                   <label class="cb-full">备注<input type="text" v-model="bill.notes" placeholder="备注（可选）"></label>
+                  <label class="cb-full">专题账本
+                    <input type="text" v-model="bill.book" list="cb-book-datalist" placeholder="留空为日常账本，或输入专题账本名" @input="bill.isNewBook = !!(bill.book && !(books || []).includes(bill.book.trim()))">
+                    <datalist id="cb-book-datalist">
+                      <option v-for="bk in books" :key="'cbk-' + bk" :value="bk"></option>
+                    </datalist>
+                  </label>
                   <div v-if="bill.type === 'expense'" class="cb-full" style="display:flex;flex-direction:column;gap:6px;padding:7px 9px;border-radius:8px;background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.24);">
                     <label style="display:flex;flex-direction:row;align-items:center;gap:6px;margin:0;cursor:pointer;font-size:11.5px;font-weight:700;color:#b45309;">
                       <input type="checkbox" v-model="bill.isReimbursement" style="width:14px;height:14px;accent-color:#d97706;margin:0;">

@@ -869,6 +869,7 @@
       category: txData.category || (type === 'transfer' ? '内部转账' : '日常收支'),
       date: txData.date || formatDate(),
       notes: txData.notes || '',
+      book: String(txData.book || '').trim(),
       receiptImage: txData.receiptImage || null,
       reimbursementStatus: type === 'expense' ? (txData.reimbursementStatus || '') : '',
       reimbursementTarget: type === 'expense' ? String(txData.reimbursementTarget || '').trim() : '',
@@ -995,6 +996,7 @@
       category: newTxData.category || (newType === 'transfer' ? '内部转账' : '日常收支'),
       date: newTxData.date || oldTx.date || formatDate(),
       notes: newTxData.notes !== undefined ? newTxData.notes : (oldTx.notes || ''),
+      book: newTxData.book !== undefined ? String(newTxData.book || '').trim() : (oldTx.book || ''),
       receiptImage: newTxData.receiptImage !== undefined ? newTxData.receiptImage : (oldTx.receiptImage || null),
       reimbursementStatus: newType === 'expense'
         ? (newTxData.reimbursementStatus !== undefined ? newTxData.reimbursementStatus : (oldTx.reimbursementStatus || ''))
@@ -1580,6 +1582,7 @@
     'cat_work_monthly_hours',
     'cat_butler_fav_accounts',
     'cat_butler_fab_pos',
+    'cat_book_keywords',
     'cat_account_order',
     'catTheme',
     'hideAmount',
