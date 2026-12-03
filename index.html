@@ -5427,67 +5427,76 @@
               <span v-else>🔐</span>
               <span>本地隐私暗号与密保</span>
             </div>
-            <div class="settings-module-desc">采用纯本地 SHA-256 哈希加密防护，离开后台 5 分钟自动锁定防窥。</div>
+            <div class="settings-module-desc">点击下方标签展开管理纯本地隐私暗号与 Face ID 解锁：</div>
           </div>
 
-          <div class="settings-card-box">
-            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
-              <div style="display: flex; align-items: center; gap: 8px;">
-                <span style="font-size: 22px;">{{ hasPasswordRecord ? '🛡️' : '🔓' }}</span>
-                <div>
-                  <div style="font-size: 13.5px; font-weight: 700; color: var(--text-main);">
-                    {{ hasPasswordRecord ? '已开启暗号保护' : '未开启暗号保护' }}
-                  </div>
-                  <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">
-                    {{ hasPasswordRecord ? '离开后台超 5 分钟将自动锁屏防窥' : '无需暗号，打开即可直接访问粮仓' }}
-                  </div>
-                </div>
-              </div>
-              <span class="version-current-badge" :style="{ background: hasPasswordRecord ? 'rgba(34, 197, 94, 0.1)' : 'rgba(245, 158, 11, 0.1)', color: hasPasswordRecord ? '#16a34a' : '#d97706', border: '1px solid ' + (hasPasswordRecord ? 'rgba(34,197,94,0.3)' : 'rgba(245,158,11,0.3)') }">
-                {{ hasPasswordRecord ? '● 已防护' : '○ 未保护' }}
-              </span>
-            </div>
-
-            <div v-if="hasPasswordRecord && savedSecurityQuestion" style="background: var(--bg-card); padding: 10px 12px; border-radius: 8px; font-size: 12px; color: var(--text-main); margin-bottom: 14px; border: 1px dashed var(--border-subtle);">
-              <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 2px;">当前绑定的密保问题：</div>
-              <div style="font-weight: 600;">🐾 {{ savedSecurityQuestion }}</div>
-            </div>
-
-            <div style="display: flex; gap: 10px;">
-              <button v-if="!hasPasswordRecord" class="btn-primary" style="flex: 1; justify-content: center; padding: 10px; font-size: 13px;" @click="handleOpenPasswordSetup">
-                ➕ 约定一个暗号
-              </button>
-              <template v-else>
-                <button class="btn-secondary" style="flex: 1; justify-content: center; padding: 10px; font-size: 13px;" @click="handleLockNow">
-                  🔒 立即上锁
-                </button>
-                <button class="btn-secondary danger" style="flex: 1; justify-content: center; padding: 10px; font-size: 13px;" @click="handleRemovePassword">
-                  🗑️ 清除暗号
-                </button>
-              </template>
-            </div>
-          </div>
-
-          <!-- 🔒 Face ID 快捷解锁开关 (复用现有「暗号」主密码) -->
-          <div v-if="biometricSupported" class="settings-card-box" style="margin-top: 12px;">
-            <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+          <!-- 折叠项 1：本地隐私暗号保护 -->
+          <div class="settings-card-box" style="margin-bottom: 10px;">
+            <div @click="toggleSettingSection('sec_pwd')" style="display: flex; align-items: center; justify-content: space-between; cursor: pointer; gap: 8px;">
               <div style="display: flex; align-items: center; gap: 8px; min-width: 0;">
-                <span style="font-size: 20px;">🪪</span>
-                <div>
-                  <div style="font-size: 13.5px; font-weight: 700; color: var(--text-main);">🔒 Face ID 快捷解锁</div>
-                  <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px; line-height: 1.4;">
-                    {{ biometricEnabled ? '已绑定本机 Face ID，锁屏唤醒时可直接刷脸解锁（仍保留暗号兜底）' : '复用现有「暗号」主密码，开启后可调用本机 Face ID 快捷解锁' }}
-                  </div>
-                </div>
+                <span style="font-size: 16px;">{{ hasPasswordRecord ? '🛡️' : '🔓' }}</span>
+                <span style="font-size: 13.5px; font-weight: 700; color: var(--text-main);">本地隐私暗号保护</span>
               </div>
-              <label style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer; flex-shrink: 0; font-size: 12px; font-weight: 700; color: var(--text-main);">
+              <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
+                <span class="version-current-badge" :style="{ background: hasPasswordRecord ? 'rgba(34, 197, 94, 0.1)' : 'rgba(245, 158, 11, 0.1)', color: hasPasswordRecord ? '#16a34a' : '#d97706', border: '1px solid ' + (hasPasswordRecord ? 'rgba(34,197,94,0.3)' : 'rgba(245,158,11,0.3)') }">
+                  {{ hasPasswordRecord ? '已防护' : '未保护' }}
+                </span>
+                <span style="font-size: 12px; color: var(--text-muted);">{{ settingsExpanded.sec_pwd ? '▾' : '▸' }}</span>
+              </div>
+            </div>
+
+            <div v-if="settingsExpanded.sec_pwd" style="margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border-subtle);">
+              <div style="font-size: 11.5px; color: var(--text-muted); margin-bottom: 10px; line-height: 1.45;">
+                {{ hasPasswordRecord ? '采用纯本地 SHA-256 哈希加密防护，离开后台超 5 分钟将自动锁屏防窥。' : '当前无需暗号即可直接访问粮仓，可随时约定一个纯本地暗号。' }}
+              </div>
+
+              <div v-if="hasPasswordRecord && savedSecurityQuestion" style="background: var(--bg-card); padding: 10px 12px; border-radius: 8px; font-size: 12px; color: var(--text-main); margin-bottom: 12px; border: 1px dashed var(--border-subtle);">
+                <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 2px;">当前绑定的密保问题：</div>
+                <div style="font-weight: 600;">🐾 {{ savedSecurityQuestion }}</div>
+              </div>
+
+              <div style="display: flex; gap: 10px;">
+                <button v-if="!hasPasswordRecord" class="btn-primary" style="flex: 1; justify-content: center; padding: 9px; font-size: 13px;" @click="handleOpenPasswordSetup">
+                  ➕ 约定一个暗号
+                </button>
+                <template v-else>
+                  <button class="btn-secondary" style="flex: 1; justify-content: center; padding: 9px; font-size: 13px;" @click="handleLockNow">
+                    🔒 立即上锁
+                  </button>
+                  <button class="btn-secondary danger" style="flex: 1; justify-content: center; padding: 9px; font-size: 13px;" @click="handleRemovePassword">
+                    🗑️ 清除暗号
+                  </button>
+                </template>
+              </div>
+            </div>
+          </div>
+
+          <!-- 折叠项 2：Face ID 快捷解锁 -->
+          <div v-if="biometricSupported" class="settings-card-box">
+            <div @click="toggleSettingSection('sec_bio')" style="display: flex; align-items: center; justify-content: space-between; cursor: pointer; gap: 8px;">
+              <div style="display: flex; align-items: center; gap: 8px; min-width: 0;">
+                <span style="font-size: 16px;">🪪</span>
+                <span style="font-size: 13.5px; font-weight: 700; color: var(--text-main);">Face ID 快捷解锁</span>
+              </div>
+              <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
+                <span style="font-size: 11.5px; font-weight: 600;" :style="{ color: biometricEnabled ? '#16a34a' : 'var(--text-muted)' }">
+                  {{ biometricEnabled ? '已开启' : '未开启' }}
+                </span>
+                <span style="font-size: 12px; color: var(--text-muted);">{{ settingsExpanded.sec_bio ? '▾' : '▸' }}</span>
+              </div>
+            </div>
+
+            <div v-if="settingsExpanded.sec_bio" style="margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border-subtle); display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+              <div style="font-size: 11.5px; color: var(--text-muted); line-height: 1.45;">
+                {{ biometricEnabled ? '已绑定本机 Face ID，锁屏唤醒时可直接刷脸解锁（仍保留暗号兜底）。' : '复用现有「暗号」主密码，开启后可调用本机 Face ID 快捷解锁。' }}
+              </div>
+              <label class="switch-toggle" style="flex-shrink: 0;">
                 <input
                   type="checkbox"
                   :checked="biometricEnabled"
                   @change="toggleBiometricLock($event)"
-                  style="width: 17px; height: 17px; accent-color: var(--primary); cursor: pointer;"
                 />
-                <span>{{ biometricEnabled ? '已开启' : '未开启' }}</span>
+                <span class="slider round"></span>
               </label>
             </div>
           </div>
@@ -5501,64 +5510,98 @@
               <span v-else>🧹</span>
               <span>数据备份、重置与缓存维护</span>
             </div>
-            <div class="settings-module-desc">管理全量 JSON 备份迁移、本地离线 PWA 缓存与 IndexedDB 资产账目数据：</div>
+            <div class="settings-module-desc">点击下方标签展开对应的数据迁移、备份与维护操作：</div>
           </div>
+
+          <input type="file" ref="backupFileInputRef" accept=".json,application/json" style="display: none;" @change="handleImportBackupFile" />
+          <input type="file" ref="csvFileInputRef" accept=".csv,text/csv" style="display: none;" @change="handleCsvFileSelected" />
 
           <!-- 维护选项 0: 全量数据导出备份与导入恢复 -->
-          <div class="settings-card-box" style="margin-bottom: 12px;">
-            <div style="font-size: 13px; font-weight: 700; color: var(--text-main);">📦 全量数据备份与跨端恢复</div>
-            <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px; line-height: 1.45;">
-              一键导出/导入全量 JSON 备份文件，完整包含：账户（accounts）、流水及凭证图片（transactions）、资产趋势快照（trendSnapshots）、自选行情代码及「喵咪管家」常用账户配置。
+          <div class="settings-card-box" style="margin-bottom: 10px;">
+            <div @click="toggleSettingSection('reset_json')" style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; gap: 8px;">
+              <span style="font-size: 13.5px; font-weight: 700; color: var(--text-main);">📦 全量数据备份与跨端恢复</span>
+              <span style="font-size: 12px; color: var(--text-muted); flex-shrink: 0;">{{ settingsExpanded.reset_json ? '▾' : '▸' }}</span>
             </div>
-            <div style="margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap;">
-              <button class="btn-sm" @click="exportBackupData" style="font-size: 12px; padding: 7px 14px; border-radius: 8px;">
-                ⬇️ 导出全量 JSON 备份
-              </button>
-              <button class="btn-sm" @click="triggerImportBackup" style="font-size: 12px; padding: 7px 14px; border-radius: 8px;">
-                ⬆️ 导入 JSON 恢复数据
-              </button>
-              <input type="file" ref="backupFileInputRef" accept=".json,application/json" style="display: none;" @change="handleImportBackupFile" />
+            <div v-if="settingsExpanded.reset_json" style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border-subtle);">
+              <div style="font-size: 11px; color: var(--text-muted); line-height: 1.45;">
+                一键导出/导入全量 JSON 备份文件，完整包含：账户（accounts）、流水及凭证图片（transactions）、资产趋势快照（trendSnapshots）、自选行情代码及「喵咪管家」常用账户配置。
+              </div>
+              <div style="margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap;">
+                <button class="btn-sm" @click="exportBackupData" style="font-size: 12px; padding: 7px 14px; border-radius: 8px;">
+                  ⬇️ 导出全量 JSON 备份
+                </button>
+                <button class="btn-sm" @click="triggerImportBackup" style="font-size: 12px; padding: 7px 14px; border-radius: 8px;">
+                  ⬆️ 导入 JSON 恢复数据
+                </button>
+              </div>
             </div>
           </div>
 
-          <!-- 维护选项 0.5: iCloud 云端自动备份（含网页端优雅降级） -->
-          <div class="settings-card-box" style="margin-bottom: 12px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
-              <div>
-                <div style="font-size: 13px; font-weight: 700; color: var(--text-main);">☁️ iCloud 云端自动备份</div>
-                <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">
+          <!-- 维护选项 0.2: 导入第三方记账软件 CSV 账单 -->
+          <div class="settings-card-box" style="margin-bottom: 10px;">
+            <div @click="toggleSettingSection('reset_csv')" style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; gap: 8px;">
+              <span style="font-size: 13.5px; font-weight: 700; color: var(--text-main);">📥 导入第三方账单 (CSV)</span>
+              <span style="font-size: 12px; color: var(--text-muted); flex-shrink: 0;">{{ settingsExpanded.reset_csv ? '▾' : '▸' }}</span>
+            </div>
+            <div v-if="settingsExpanded.reset_csv" style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border-subtle);">
+              <div style="font-size: 11px; color: var(--text-muted); line-height: 1.45;">
+                支持从「喵喵记账」、钱迹、一羽等软件导出的 CSV 账单批量迁移。支持「仅补录流水，不改动现有账户余额」、智能账户/分类映射及重复流水自动去重。
+              </div>
+              <div style="margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap;">
+                <button class="btn-sm" @click="triggerCsvImport" style="font-size: 12px; padding: 7px 14px; border-radius: 8px; border-color: var(--primary); color: var(--primary); font-weight: 700;">
+                  📄 选择 CSV 账单文件导入
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 维护选项 0.5: iCloud 云端自动备份 -->
+          <div class="settings-card-box" style="margin-bottom: 10px;">
+            <div @click="toggleSettingSection('reset_icloud')" style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; gap: 8px;">
+              <span style="font-size: 13.5px; font-weight: 700; color: var(--text-main);">☁️ iCloud 云端自动备份</span>
+              <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
+                <span style="font-size: 11.5px; font-weight: 600;" :style="{ color: icloudAutoBackup ? '#16a34a' : 'var(--text-muted)' }">
+                  {{ icloudAutoBackup ? '已开启' : '未开启' }}
+                </span>
+                <span style="font-size: 12px; color: var(--text-muted);">{{ settingsExpanded.reset_icloud ? '▾' : '▸' }}</span>
+              </div>
+            </div>
+            <div v-if="settingsExpanded.reset_icloud" style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border-subtle);">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+                <div style="font-size: 11px; color: var(--text-muted);">
                   每次新增、修改或删除账单后自动防抖静默备份；未启用 iCloud 时安全保存在本地。
                 </div>
+                <label class="switch-toggle" style="flex-shrink: 0;">
+                  <input type="checkbox" v-model="icloudAutoBackup" @change="toggleIcloudAutoBackup" />
+                  <span class="slider round"></span>
+                </label>
               </div>
-              <label style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer; flex-shrink: 0; font-size: 12px; font-weight: 700; color: var(--text-main);">
-                <input type="checkbox" v-model="icloudAutoBackup" @change="toggleIcloudAutoBackup" style="width: 17px; height: 17px; accent-color: var(--primary); cursor: pointer;" />
-                <span>{{ icloudAutoBackup ? '已开启' : '未开启' }}</span>
-              </label>
-            </div>
-            <div style="margin-top: 8px; padding: 7px 10px; border-radius: 8px; background: var(--bg-subtle); border: 1px solid var(--border-subtle); font-size: 11px; color: var(--text-muted); line-height: 1.5;">
-              <div>状态：{{ icloudStatusText }}</div>
-              <div>最近本地/云端备份：{{ icloudLastBackupText }}</div>
-            </div>
-            <div style="margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap;">
-              <button class="btn-sm" :disabled="icloudChecking" @click="checkIcloudEnvironment" style="font-size: 12px; padding: 6px 12px; border-radius: 8px;">
-                {{ icloudChecking ? '检测中...' : '🔍 检测 iCloud 状态' }}
-              </button>
-              <button class="btn-sm" @click="triggerCloudBackup(false)" style="font-size: 12px; padding: 6px 12px; border-radius: 8px;">
-                ☁️ 立即备份一次
-              </button>
+              <div style="margin-top: 8px; padding: 7px 10px; border-radius: 8px; background: var(--bg-subtle); border: 1px solid var(--border-subtle); font-size: 11px; color: var(--text-muted); line-height: 1.5;">
+                <div>状态：{{ icloudStatusText }}</div>
+                <div>最近本地/云端备份：{{ icloudLastBackupText }}</div>
+              </div>
+              <div style="margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap;">
+                <button class="btn-sm" :disabled="icloudChecking" @click="checkIcloudEnvironment" style="font-size: 12px; padding: 6px 12px; border-radius: 8px;">
+                  {{ icloudChecking ? '检测中...' : '🔍 检测 iCloud 状态' }}
+                </button>
+                <button class="btn-sm" @click="triggerCloudBackup(false)" style="font-size: 12px; padding: 6px 12px; border-radius: 8px;">
+                  ☁️ 立即备份一次
+                </button>
+              </div>
             </div>
           </div>
 
           <!-- 维护选项 1: 离线缓存重载 -->
-          <div class="settings-card-box" style="margin-bottom: 12px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
-              <div>
-                <div style="font-size: 13px; font-weight: 700; color: var(--text-main);">🔄 离线缓存刷新</div>
-                <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">
-                  清除 Service Worker 离线缓存并自动重载最新静态代码。
-                </div>
+          <div class="settings-card-box" style="margin-bottom: 10px;">
+            <div @click="toggleSettingSection('reset_sw')" style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; gap: 8px;">
+              <span style="font-size: 13.5px; font-weight: 700; color: var(--text-main);">🔄 离线缓存刷新</span>
+              <span style="font-size: 12px; color: var(--text-muted); flex-shrink: 0;">{{ settingsExpanded.reset_sw ? '▾' : '▸' }}</span>
+            </div>
+            <div v-if="settingsExpanded.reset_sw" style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border-subtle); display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+              <div style="font-size: 11px; color: var(--text-muted); line-height: 1.45;">
+                清除 Service Worker 离线缓存并自动重载最新静态代码。
               </div>
-              <button class="btn-sm" @click="forceReloadApp" style="white-space: nowrap; font-size: 12px; padding: 6px 12px; border-radius: 8px;">
+              <button class="btn-sm" @click="forceReloadApp" style="white-space: nowrap; font-size: 12px; padding: 6px 12px; border-radius: 8px; flex-shrink: 0;">
                 强制重载
               </button>
             </div>
@@ -5566,17 +5609,22 @@
 
           <!-- 维护选项 2: 危险区域 - 清空所有测试数据 -->
           <div class="settings-card-box" style="border: 1px solid rgba(239, 68, 68, 0.3); background: rgba(239, 68, 68, 0.03);">
-            <div style="font-size: 13px; font-weight: 700; color: var(--danger); display: flex; align-items: center; gap: 6px;">
-              <span>⚠️ 危险区域</span>
-              <span style="font-size: 11px; font-weight: normal; color: var(--text-muted);">(不可撤销)</span>
+            <div @click="toggleSettingSection('reset_danger')" style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; gap: 8px;">
+              <div style="font-size: 13.5px; font-weight: 700; color: var(--danger); display: flex; align-items: center; gap: 6px;">
+                <span>⚠️ 危险区域：清空所有数据</span>
+                <span style="font-size: 11px; font-weight: normal; color: var(--text-muted);">(不可撤销)</span>
+              </div>
+              <span style="font-size: 12px; color: var(--text-muted); flex-shrink: 0;">{{ settingsExpanded.reset_danger ? '▾' : '▸' }}</span>
             </div>
-            <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px; line-height: 1.4;">
-              清空本地存储的所有账户、流水明细及资产增长趋势快照，重置为空白粮仓。
-            </div>
-            <div style="margin-top: 12px; display: flex; justify-content: flex-end;">
-              <button class="btn-sm danger" @click="confirmClearAllData" style="font-size: 12px; padding: 7px 14px; border-radius: 8px;">
-                🧹 清空所有数据 (重置空白粮仓)
-              </button>
+            <div v-if="settingsExpanded.reset_danger" style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed rgba(239, 68, 68, 0.25);">
+              <div style="font-size: 11px; color: var(--text-muted); line-height: 1.4;">
+                清空本地存储的所有账户、流水明细及资产增长趋势快照，重置为空白粮仓。
+              </div>
+              <div style="margin-top: 10px; display: flex; justify-content: flex-end;">
+                <button class="btn-sm danger" @click="confirmClearAllData" style="font-size: 12px; padding: 7px 14px; border-radius: 8px;">
+                  🧹 清空所有数据 (重置空白粮仓)
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -5636,7 +5684,7 @@
           </div>
         </div>
 
-        <!-- 模块 5: 总览设置（粮仓余粮 & 自选行情看板配置） -->
+        <!-- 模块 5: 总览设置（粮仓余粮、行情看板 & 生命工时视角） -->
         <div v-if="settingsTab === 'market'" class="settings-module-body">
           <div class="settings-module-header">
             <div class="settings-module-title" style="display: flex; align-items: center; gap: 6px;">
@@ -5644,130 +5692,156 @@
               <span v-else>📈</span>
               <span>总览设置</span>
             </div>
-            <div class="settings-module-desc">自定义首页「总览」功能卡片展示，开启行情看板后可进一步选择自选股票与黄金标的：</div>
+            <div class="settings-module-desc">点击下方标签展开配置首页「总览」卡片与生命工时视角：</div>
           </div>
 
-          <!-- 开关 1：粮仓余粮 -->
-          <div class="settings-card-box" style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
-            <div>
-              <div style="font-weight: 700; font-size: 14px; color: var(--text-main);">开启「粮仓余粮」卡片</div>
-              <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">展示不卖投资、仅靠活期现金可维持天数</div>
-            </div>
-            <label class="switch-toggle">
-              <input type="checkbox" v-model="showRunwayBoard" @change="saveRunwayBoardSetting" />
-              <span class="slider round"></span>
-            </label>
-          </div>
-
-          <!-- 开关 2：自选行情看板 -->
-          <div class="settings-card-box" style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
-            <div>
-              <div style="font-weight: 700; font-size: 14px; color: var(--text-main);">开启自选行情看板</div>
-              <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">开启后将在首页总资产下方展示实时行情卡片，并可配置自选代码</div>
-            </div>
-            <label class="switch-toggle">
-              <input type="checkbox" v-model="showMarketBoard" @change="saveMarketBoardSetting" />
-              <span class="slider round"></span>
-            </label>
-          </div>
-
-          <!-- 开关 3：生命工时折算 -->
-          <div class="settings-card-box" style="margin-bottom: 14px;">
-            <div style="display: flex; justify-content: space-between; align-items: center;">
-              <div>
-                <div style="font-weight: 700; font-size: 14px; color: var(--text-main);">💼 开启「生命工时」视角</div>
-                <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">将每笔花销与「物记」日均成本折算成打工时长</div>
+          <!-- 折叠项 1：粮仓余粮 -->
+          <div class="settings-card-box" style="margin-bottom: 10px;">
+            <div @click="toggleSettingSection('mkt_runway')" style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; gap: 8px;">
+              <span style="font-weight: 700; font-size: 13.5px; color: var(--text-main);">🐟 「粮仓余粮」卡片</span>
+              <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
+                <span style="font-size: 11.5px; font-weight: 600;" :style="{ color: showRunwayBoard ? '#16a34a' : 'var(--text-muted)' }">
+                  {{ showRunwayBoard ? '已开启' : '未开启' }}
+                </span>
+                <span style="font-size: 12px; color: var(--text-muted);">{{ settingsExpanded.mkt_runway ? '▾' : '▸' }}</span>
               </div>
-              <label class="switch-toggle">
-                <input type="checkbox" v-model="showWorkHours" @change="saveWorkHoursSettings" />
+            </div>
+            <div v-if="settingsExpanded.mkt_runway" style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border-subtle); display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+              <div style="font-size: 11.5px; color: var(--text-muted);">展示不卖投资、仅靠活期现金可维持天数</div>
+              <label class="switch-toggle" style="flex-shrink: 0;">
+                <input type="checkbox" v-model="showRunwayBoard" @change="saveRunwayBoardSetting" />
                 <span class="slider round"></span>
               </label>
             </div>
-            <div v-if="showWorkHours" style="margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border-subtle);">
-              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-                <div>
-                  <label style="display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px;">月到手收入 (元)</label>
-                  <input type="number" step="100" min="0" v-model.number="workMonthlyIncome" @input="saveWorkHoursSettings" class="form-input" placeholder="如 10000" style="height: 36px; font-size: 13px;" />
-                </div>
-                <div>
-                  <label style="display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px;">每月工作时长 (小时)</label>
-                  <input type="number" step="1" min="1" v-model.number="workMonthlyHours" @input="saveWorkHoursSettings" class="form-input" placeholder="默认 174" style="height: 36px; font-size: 13px;" />
-                </div>
+          </div>
+
+          <!-- 折叠项 2：自选行情看板（自选监控列表紧贴挂载在此标签内） -->
+          <div class="settings-card-box" style="margin-bottom: 10px;">
+            <div @click="toggleSettingSection('mkt_board')" style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; gap: 8px;">
+              <span style="font-weight: 700; font-size: 13.5px; color: var(--text-main);">📈 自选行情看板</span>
+              <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
+                <span style="font-size: 11.5px; font-weight: 600;" :style="{ color: showMarketBoard ? '#16a34a' : 'var(--text-muted)' }">
+                  {{ showMarketBoard ? '已开启 (' + marketSymbols.length + ')' : '未开启' }}
+                </span>
+                <span style="font-size: 12px; color: var(--text-muted);">{{ settingsExpanded.mkt_board ? '▾' : '▸' }}</span>
               </div>
-              <div style="margin-top: 8px; font-size: 11.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px;">
-                <span v-if="hourlyWage > 0">当前时薪：<b style="color: var(--primary);">¥{{ hourlyWage.toFixed(2) }} / 小时</b></span>
-                <span v-else>填写月到手收入后自动计算时薪（默认按 21.75 天 × 8 小时 = 174h）</span>
-                <span v-if="hourlyWage > 0">买杯 ¥28 奶茶 ≈ <b style="color: var(--text-main);">{{ formatWorkHours(28) }}</b></span>
+            </div>
+            <div v-if="settingsExpanded.mkt_board" style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border-subtle);">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+                <div style="font-size: 11.5px; color: var(--text-muted);">开启后在首页总资产下方展示实时行情卡片，并可配置自选代码</div>
+                <label class="switch-toggle" style="flex-shrink: 0;">
+                  <input type="checkbox" v-model="showMarketBoard" @change="saveMarketBoardSetting" />
+                  <span class="slider round"></span>
+                </label>
+              </div>
+
+              <!-- 自选代码管理区（仅当勾选开启行情看板时展示在当前标签下） -->
+              <div v-if="showMarketBoard" style="margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border-subtle);">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                  <span style="font-weight: 700; font-size: 12.5px; color: var(--text-main);">📋 当前自选监控列表 ({{ marketSymbols.length }})</span>
+                  <button class="btn-sm" @click="refreshMarketQuotes" style="padding: 2px 8px; font-size: 11px;">
+                    🔄 立即刷新
+                  </button>
+                </div>
+
+                <!-- 当前监控列表 tags -->
+                <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
+                  <div
+                    v-for="(sym, idx) in marketSymbols"
+                    :key="sym"
+                    style="display: inline-flex; align-items: center; gap: 6px; background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 4px 8px; font-size: 12px; font-weight: 600;"
+                  >
+                    <span>{{ getSymbolDisplayLabel(sym) }}</span>
+                    <span style="color: var(--text-muted); font-size: 10px;">({{ sym }})</span>
+                    <button
+                      type="button"
+                      @click="removeMarketSymbol(idx)"
+                      style="border: none; background: none; color: #ef4444; font-weight: bold; cursor: pointer; padding: 0 2px; font-size: 13px;"
+                      title="移除自选"
+                    >×</button>
+                  </div>
+                </div>
+
+                <!-- 快捷添加常用行情 -->
+                <div style="margin-bottom: 10px;">
+                  <div style="font-size: 11.5px; color: var(--text-muted); margin-bottom: 6px; font-weight: 600;">✨ 快捷添加常用资产:</div>
+                  <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+                    <button
+                      v-for="preset in marketPresets"
+                      :key="preset.code"
+                      type="button"
+                      class="btn-sm"
+                      :disabled="marketSymbols.includes(preset.code)"
+                      @click="addMarketSymbol(preset.code)"
+                      style="padding: 4px 8px; font-size: 11px;"
+                    >
+                      {{ preset.name }} ({{ preset.code }})
+                    </button>
+                  </div>
+                </div>
+
+                <!-- 自定义添加输入框 -->
+                <div style="display: flex; gap: 8px;">
+                  <input
+                    type="text"
+                    v-model="customSymbolInput"
+                    class="form-input"
+                    placeholder="输入代码 如: 600519、000001、sh600519、XAU (不支持输入名称)"
+                    style="flex: 1; font-size: 12px;"
+                    @keyup.enter="handleCustomSymbolAdd"
+                  />
+                  <button
+                    type="button"
+                    class="btn-primary"
+                    @click="handleCustomSymbolAdd"
+                    style="padding: 6px 14px; font-size: 12.5px; white-space: nowrap;"
+                  >
+                    + 添加
+                  </button>
+                </div>
+                <div style="font-size: 11px; color: var(--text-muted); margin-top: 6px; line-height: 1.4;">
+                  ⚠️ <strong>重要提示</strong>：必须输入股票/黄金代码（如 A股 <code>600519</code>、<code>000001</code>、黄金 <code>XAU</code>），暂不支持输入股票中文名称。
+                </div>
               </div>
             </div>
           </div>
 
-          <!-- 自选代码管理区（仅当勾选开启行情看板时展示） -->
-          <div v-if="showMarketBoard" class="settings-card-box">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-              <span style="font-weight: 700; font-size: 13px; color: var(--text-main);">📋 当前自选监控列表 ({{ marketSymbols.length }})</span>
-              <button class="btn-sm" @click="refreshMarketQuotes" style="padding: 2px 8px; font-size: 11px;">
-                🔄 立即刷新
-              </button>
-            </div>
-
-            <!-- 当前监控列表 tags -->
-            <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px;">
-              <div
-                v-for="(sym, idx) in marketSymbols"
-                :key="sym"
-                style="display: inline-flex; align-items: center; gap: 6px; background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 4px 8px; font-size: 12px; font-weight: 600;"
-              >
-                <span>{{ getSymbolDisplayLabel(sym) }}</span>
-                <span style="color: var(--text-muted); font-size: 10px;">({{ sym }})</span>
-                <button
-                  type="button"
-                  @click="removeMarketSymbol(idx)"
-                  style="border: none; background: none; color: #ef4444; font-weight: bold; cursor: pointer; padding: 0 2px; font-size: 13px;"
-                  title="移除自选"
-                >×</button>
+          <!-- 折叠项 3：生命工时折算 -->
+          <div class="settings-card-box">
+            <div @click="toggleSettingSection('mkt_work')" style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; gap: 8px;">
+              <span style="font-weight: 700; font-size: 13.5px; color: var(--text-main);">💼 「生命工时」视角</span>
+              <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
+                <span style="font-size: 11.5px; font-weight: 600;" :style="{ color: showWorkHours ? '#16a34a' : 'var(--text-muted)' }">
+                  {{ showWorkHours ? (hourlyWage > 0 ? '¥' + hourlyWage.toFixed(1) + '/h' : '已开启') : '未开启' }}
+                </span>
+                <span style="font-size: 12px; color: var(--text-muted);">{{ settingsExpanded.mkt_work ? '▾' : '▸' }}</span>
               </div>
             </div>
-
-            <!-- 快捷添加常用行情 -->
-            <div style="margin-bottom: 12px;">
-              <div style="font-size: 11.5px; color: var(--text-muted); margin-bottom: 6px; font-weight: 600;">✨ 快捷添加常用资产:</div>
-              <div style="display: flex; flex-wrap: wrap; gap: 6px;">
-                <button
-                  v-for="preset in marketPresets"
-                  :key="preset.code"
-                  type="button"
-                  class="btn-sm"
-                  :disabled="marketSymbols.includes(preset.code)"
-                  @click="addMarketSymbol(preset.code)"
-                  style="padding: 4px 8px; font-size: 11px;"
-                >
-                  {{ preset.name }} ({{ preset.code }})
-                </button>
+            <div v-if="settingsExpanded.mkt_work" style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border-subtle);">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+                <div style="font-size: 11.5px; color: var(--text-muted);">将每笔支出与「物记」购入总价折算为对应工资金额时长</div>
+                <label class="switch-toggle" style="flex-shrink: 0;">
+                  <input type="checkbox" v-model="showWorkHours" @change="saveWorkHoursSettings" />
+                  <span class="slider round"></span>
+                </label>
               </div>
-            </div>
-
-            <!-- 自定义添加输入框 -->
-            <div style="display: flex; gap: 8px;">
-              <input
-                type="text"
-                v-model="customSymbolInput"
-                class="form-input"
-                placeholder="输入代码 如: 600519、000001、sh600519、XAU (不支持输入名称)"
-                style="flex: 1; font-size: 12px;"
-                @keyup.enter="handleCustomSymbolAdd"
-              />
-              <button
-                type="button"
-                class="btn-primary"
-                @click="handleCustomSymbolAdd"
-                style="padding: 6px 14px; font-size: 12.5px; white-space: nowrap;"
-              >
-                + 添加
-              </button>
-            </div>
-            <div style="font-size: 11px; color: var(--text-muted); margin-top: 6px; line-height: 1.4;">
-              ⚠️ <strong>重要提示</strong>：必须输入股票/黄金代码（如 A股 <code>600519</code>、<code>000001</code>、黄金 <code>XAU</code>），暂不支持输入股票中文名称。
+              <div v-if="showWorkHours" style="margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border-subtle);">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                  <div>
+                    <label style="display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px;">月到手收入 (元)</label>
+                    <input type="number" step="100" min="0" v-model.number="workMonthlyIncome" @input="saveWorkHoursSettings" class="form-input" placeholder="如 10000" style="height: 36px; font-size: 13px;" />
+                  </div>
+                  <div>
+                    <label style="display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px;">每月工作时长 (小时)</label>
+                    <input type="number" step="1" min="1" v-model.number="workMonthlyHours" @input="saveWorkHoursSettings" class="form-input" placeholder="默认 174" style="height: 36px; font-size: 13px;" />
+                  </div>
+                </div>
+                <div style="margin-top: 8px; font-size: 11.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px;">
+                  <span v-if="hourlyWage > 0">当前时薪：<b style="color: var(--primary);">¥{{ hourlyWage.toFixed(2) }} / 小时</b></span>
+                  <span v-else>填写月到手收入后自动计算时薪（默认按 21.75 天 × 8 小时 = 174h）</span>
+                  <span v-if="hourlyWage > 0">买杯 ¥28 奶茶 ≈ <b style="color: var(--text-main);">{{ formatWorkHours(28) }}</b></span>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -7439,6 +7513,128 @@
       </div>
     </div>
 
+    <!-- 第三方 CSV 账单导入预览与映射弹窗 -->
+    <div v-if="showCsvImportModal" class="modal-backdrop" @click.self="!csvImportState.importing && (showCsvImportModal = false)">
+      <div class="modal-box" style="max-width: 520px; max-height: 88vh; display: flex; flex-direction: column;">
+        <div class="modal-header" style="margin-bottom: 10px;">
+          <div class="modal-title" style="display: flex; align-items: center; gap: 6px;">
+            <span>📥</span>
+            <span>导入第三方账单 (CSV)</span>
+          </div>
+          <button class="btn-close" :disabled="csvImportState.importing" @click="showCsvImportModal = false">✕</button>
+        </div>
+
+        <div style="flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding-right: 2px;">
+          <!-- 1. 文件汇总概览 -->
+          <div style="padding: 11px 13px; border-radius: 12px; background: var(--bg-subtle); border: 1px solid var(--border-subtle);">
+            <div style="font-size: 12.5px; font-weight: 700; color: var(--text-main); display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+              <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">📄 {{ csvImportState.fileName }}</span>
+              <span style="font-size: 11px; color: var(--primary); flex-shrink: 0;">{{ csvImportState.dateRange }}</span>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; font-size: 12px;">
+              <span>有效流水：<b>{{ csvImportPreview.newCount }} 笔</b></span>
+              <span v-if="csvImportPreview.dupCount > 0" style="color: var(--text-muted);">跳过重复：<b>{{ csvImportPreview.dupCount }} 笔</b></span>
+              <span style="color: #ef4444;">支出 ¥{{ formatNumber(csvImportPreview.expenseSum) }}</span>
+              <span style="color: #10b981;">收入 ¥{{ formatNumber(csvImportPreview.incomeSum) }}</span>
+            </div>
+          </div>
+
+          <!-- 2. 余额处理模式（防踩坑核心） -->
+          <div style="padding: 10px 12px; border-radius: 12px; background: rgba(59, 130, 246, 0.06); border: 1px solid rgba(59, 130, 246, 0.22);">
+            <div style="font-size: 12px; font-weight: 700; color: var(--text-main); margin-bottom: 6px;">⚖️ 余额处理方式</div>
+            <label style="display: flex; align-items: flex-start; gap: 8px; cursor: pointer; font-size: 12px; margin-bottom: 6px;">
+              <input type="radio" value="skip" v-model="csvImportState.balanceMode" style="margin-top: 2px; accent-color: var(--primary);" />
+              <span>
+                <b style="color: var(--primary);">仅补录历史流水，不改动现有账户余额（推荐）</b>
+                <span style="display: block; font-size: 11px; color: var(--text-muted);">适合已填好当前真实余额、只想补齐历史统计/查询的用户</span>
+              </span>
+            </label>
+            <label style="display: flex; align-items: flex-start; gap: 8px; cursor: pointer; font-size: 12px;">
+              <input type="radio" value="sync" v-model="csvImportState.balanceMode" style="margin-top: 2px; accent-color: var(--primary);" />
+              <span>
+                <b>同步联动账户余额</b>
+                <span style="display: block; font-size: 11px; color: var(--text-muted);">适合全新空账本，导入后按流水自动累加/扣减账户余额</span>
+              </span>
+            </label>
+          </div>
+
+          <!-- 3. 账户映射 -->
+          <div v-if="csvImportState.uniqueAccounts.length > 0" style="padding: 10px 12px; border-radius: 12px; background: var(--bg-subtle); border: 1px solid var(--border-subtle);">
+            <div style="font-size: 12px; font-weight: 700; color: var(--text-main); margin-bottom: 8px;">🏦 账户映射 ({{ csvImportState.uniqueAccounts.length }} 个)</div>
+            <div style="display: flex; flex-direction: column; gap: 7px;">
+              <div v-for="extAcc in csvImportState.uniqueAccounts" :key="extAcc" style="display: flex; align-items: center; gap: 8px;">
+                <span style="flex: 1; min-width: 0; font-size: 12px; color: var(--text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" :title="extAcc">{{ extAcc }}</span>
+                <span style="font-size: 11px; color: var(--text-muted);">➔</span>
+                <select v-model="csvImportState.accountMap[extAcc]" class="form-select" style="width: 54%; height: 32px; min-height: 32px; font-size: 11.5px; padding: 0 24px 0 8px;">
+                  <option value="__create__">✨ 自动新建「{{ extAcc }}」</option>
+                  <option value="__pure__">⚡ 导入为纯流水（不绑账户）</option>
+                  <template v-for="sec in groupedTxAccountSections" :key="sec.key">
+                    <optgroup v-if="sec.isGroup" :label="sec.label">
+                      <option v-for="acc in sec.items" :key="acc.id" :value="acc.id">归入：{{ acc.label }}</option>
+                    </optgroup>
+                    <option v-else :value="sec.items[0].id">归入：{{ sec.items[0].label }}</option>
+                  </template>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. 分类映射与备注智能修正 -->
+          <div v-if="csvImportState.uniqueCatKeys.length > 0" style="padding: 10px 12px; border-radius: 12px; background: var(--bg-subtle); border: 1px solid var(--border-subtle);">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap;">
+              <span style="font-size: 12px; font-weight: 700; color: var(--text-main);">🏷️ 分类映射 ({{ csvImportState.uniqueCatKeys.length }} 项)</span>
+              <label style="display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--primary); font-weight: 600; cursor: pointer;">
+                <input type="checkbox" v-model="csvImportState.smartRefineByNotes" style="accent-color: var(--primary);" />
+                <span>按备注智能修正（如打车➔交通出行、猫粮➔日用百货）</span>
+              </label>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 7px;">
+              <div v-for="ck in csvImportState.uniqueCatKeys" :key="ck.key" style="display: flex; align-items: center; gap: 8px;">
+                <span style="flex: 1; min-width: 0; font-size: 12px; color: var(--text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                  <span style="font-size: 10.5px; padding: 1px 5px; border-radius: 4px; margin-right: 4px;" :style="{ background: ck.type === 'income' ? 'rgba(16,185,129,0.14)' : 'rgba(239,68,68,0.12)', color: ck.type === 'income' ? '#059669' : '#dc2626' }">
+                    {{ ck.type === 'income' ? '收' : '支' }}
+                  </span>
+                  {{ ck.extCat }}
+                </span>
+                <span style="font-size: 11px; color: var(--text-muted);">➔</span>
+                <select v-model="csvImportState.categoryMap[ck.key]" class="form-select" style="width: 54%; height: 32px; min-height: 32px; font-size: 11.5px; padding: 0 24px 0 8px;">
+                  <option v-for="cat in (ck.type === 'income' ? incomeCategories : expenseCategories)" :key="cat.name" :value="cat.name">
+                    {{ cat.emoji }} {{ cat.name }}
+                  </option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- 5. 抽样预览前 5 笔 -->
+          <div v-if="csvImportPreview.sampleRows.length > 0" style="padding: 10px 12px; border-radius: 12px; background: var(--bg-card); border: 1px solid var(--border-subtle);">
+            <div style="font-size: 11.5px; font-weight: 700; color: var(--text-muted); margin-bottom: 6px;">👀 预览前 {{ csvImportPreview.sampleRows.length }} 笔解析结果</div>
+            <div v-for="(r, idx) in csvImportPreview.sampleRows" :key="idx" style="display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px dashed var(--border-subtle); font-size: 11.5px;">
+              <div style="min-width: 0;">
+                <div style="font-weight: 700; color: var(--text-main);">
+                  {{ r.targetCat }}
+                  <span v-if="r.isDup" style="font-size: 10px; color: var(--text-muted); font-weight: 600;">(重复跳过)</span>
+                </div>
+                <div style="font-size: 10.5px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                  {{ r.date }} · {{ r.extAccount || '纯流水' }} · {{ r.finalNotes }}
+                </div>
+              </div>
+              <div :style="{ color: r.type === 'income' ? '#059669' : '#dc2626', fontWeight: 700, whiteSpace: 'nowrap' }">
+                {{ r.type === 'income' ? '+' : '-' }}¥{{ formatNumber(r.amount) }}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 10px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border-subtle);">
+          <button type="button" class="btn-secondary" style="flex: 1; height: 40px; justify-content: center;" :disabled="csvImportState.importing" @click="showCsvImportModal = false">取消</button>
+          <button type="button" class="btn-primary" style="flex: 1.5; height: 40px; justify-content: center;" :disabled="csvImportState.importing || csvImportPreview.newCount === 0" @click="executeCsvImport">
+            {{ csvImportState.importing ? '正在导入...' : `确认导入 (${csvImportPreview.newCount} 笔)` }}
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- 新手图文轮播使用指南弹窗 -->
     <div v-if="showGuideModal" class="modal-backdrop" @click.self="closeGuideModal">
       <div
@@ -7559,9 +7755,27 @@
         const overviewModuleOrder = ref(loadOverviewModuleOrder());
         const isEditingOverviewOrder = ref(false);
         const showThemeModal = ref(false);
-        const settingsTab = ref('theme'); // 'theme' | 'security' | 'reset' | 'version'
+        const settingsTab = ref('theme'); // 'theme' | 'security' | 'reset' | 'market' | 'version'
+        const settingsExpanded = reactive({
+          sec_pwd: false,
+          sec_bio: false,
+          reset_json: false,
+          reset_csv: false,
+          reset_icloud: false,
+          reset_sw: false,
+          reset_danger: false,
+          mkt_runway: false,
+          mkt_board: false,
+          mkt_work: false
+        });
+        function toggleSettingSection(key) {
+          if (key in settingsExpanded) {
+            settingsExpanded[key] = !settingsExpanded[key];
+          }
+        }
         const openSettingsModal = (tab = 'theme') => {
           settingsTab.value = tab;
+          Object.keys(settingsExpanded).forEach(k => { settingsExpanded[k] = false; });
           showThemeModal.value = true;
         };
         const showVersionModal = computed({
@@ -7574,8 +7788,17 @@
             }
           }
         });
-        const currentVersion = ref('v5.7.0');
+        const currentVersion = ref('v5.8.0');
         const versionHistoryList = [
+          {
+            version: 'v5.8.0',
+            date: '2026-12-03',
+            title: '📥 第三方账单 CSV 迁移导入 & 设置页极简折叠重构',
+            features: [
+              '新增「📥 导入第三方账单 (CSV)」：支持从喵喵记账、钱迹、一羽等软件导出的 CSV 账单批量迁移，自动兼容 UTF-8 BOM 与 GB18030 编码，提供「仅补录历史流水，不改动现有账户余额」保护模式、智能账户匹配/自动建户、标准分类映射、按备注关键词二次修正及重复流水自动去重；',
+              '设置页面极简折叠重构：除「主题设置」与「历史版本」外，将「暗号设置」「重置设置」「总览设置」内全部配置项默认折叠为紧凑标签，点击后展开操作详情；并将「自选监控列表」精准归位至「自选行情看板」标签内部，缓存升级至 personal-asset-pwa-v80。'
+            ]
+          },
           {
             version: 'v5.7.0',
             date: '2026-12-02',
@@ -10882,6 +11105,389 @@
             showToast(`🎉 恢复完成：${res.accountsCount} 个账户、${res.transactionsCount} 笔流水、${res.snapshotsCount} 条趋势快照 ✨`);
           } catch (err) {
             alert('导入恢复失败: ' + (err && err.message ? err.message : err));
+          } finally {
+            if (e && e.target) e.target.value = '';
+          }
+        }
+
+        // ==========================================
+        // 第三方 CSV 账单导入（第一期：喵喵记账/通用 CSV）
+        // ==========================================
+        const csvFileInputRef = ref(null);
+        const showCsvImportModal = ref(false);
+        const csvImportState = reactive({
+          fileName: '',
+          dateRange: '',
+          rows: [],
+          uniqueAccounts: [],
+          accountMap: {},
+          uniqueCatKeys: [],
+          categoryMap: {},
+          balanceMode: 'skip',
+          smartRefineByNotes: true,
+          importing: false
+        });
+
+        function triggerCsvImport() {
+          if (csvFileInputRef.value) {
+            csvFileInputRef.value.value = '';
+            csvFileInputRef.value.click();
+          }
+        }
+
+        function parseCsvRows(text) {
+          const rows = [];
+          let row = [];
+          let cell = '';
+          let inQuotes = false;
+          const cleanText = String(text || '').replace(/^\uFEFF/, '');
+          for (let i = 0; i < cleanText.length; i++) {
+            const ch = cleanText[i];
+            if (inQuotes) {
+              if (ch === '"') {
+                if (cleanText[i + 1] === '"') {
+                  cell += '"';
+                  i++;
+                } else {
+                  inQuotes = false;
+                }
+              } else {
+                cell += ch;
+              }
+            } else {
+              if (ch === '"') {
+                inQuotes = true;
+              } else if (ch === ',') {
+                row.push(cell.trim());
+                cell = '';
+              } else if (ch === '\r' || ch === '\n') {
+                if (ch === '\r' && cleanText[i + 1] === '\n') i++;
+                row.push(cell.trim());
+                if (row.some(c => c !== '')) rows.push(row);
+                row = [];
+                cell = '';
+              } else {
+                cell += ch;
+              }
+            }
+          }
+          row.push(cell.trim());
+          if (row.some(c => c !== '')) rows.push(row);
+          return rows;
+        }
+
+        function mapExternalCsvCategory(extCat, type) {
+          const c = String(extCat || '').trim();
+          if (type === 'income') {
+            if (/工资|薪资|薪水|发薪/.test(c)) return '工资薪酬';
+            if (/兼职|副业|外快|稿费/.test(c)) return '兼职副业';
+            if (/奖金|分红|年终/.test(c)) return '奖金分红';
+            if (/理财|利息|收益|基金|股票/.test(c)) return '投资理财';
+            if (/退款|报销|返现|理赔/.test(c)) return '退款返还';
+            if (/礼金|红包|人情/.test(c)) return '礼金人情';
+            if (/营业|盈余|生意/.test(c)) return '营业盈余';
+            return incomeCategories.find(x => x.name === c)?.name || '其他收入';
+          }
+          if (/餐饮|三餐|美食|饮食|早饭|午饭|晚饭|夜宵|零食|奶茶|咖啡|外卖/.test(c)) return '餐饮美食';
+          if (/日用|日常|居家|家居|百货|生活/.test(c)) return '日用百货';
+          if (/交通|出行|打车|地铁|公交|高铁|机票|加油/.test(c)) return '交通出行';
+          if (/购物|网购|服饰|衣服|美妆|护肤|鞋子/.test(c)) return '购物消费';
+          if (/娱乐|休闲|电影|游戏|旅游/.test(c)) return '休闲娱乐';
+          if (/医疗|看病|买药|医药|健康|体检/.test(c)) return '医疗保健';
+          if (/学习|教育|书籍|培训|课程/.test(c)) return '学习教育';
+          if (/数码|电子|手机|电脑/.test(c)) return '电子设备';
+          if (/宠物|猫|狗/.test(c)) return '日用百货';
+          if (/人情|红包|礼金|送礼|聚会/.test(c)) return '礼金人情';
+          if (/住房|房租|水电|物业|燃气/.test(c)) return '住房物业';
+          if (/通讯|话费|宽带|网费/.test(c)) return '生活缴费';
+          if (/保险/.test(c)) return '保险保障';
+          if (/投资|理财/.test(c)) return '投资理财';
+          return expenseCategories.find(x => x.name === c)?.name || '其他支出';
+        }
+
+        function refineCsvCategoryByNotes(baseCat, type, notes) {
+          if (type !== 'expense' || !notes) return baseCat;
+          const n = String(notes);
+          if (/猫粮|狗粮|猫砂|猫条|罐头|宠物|猫抓板|化毛膏|驱虫|吊床|项圈/.test(n)) return '日用百货';
+          if (/打车|滴滴|高德|地铁|公交|高铁|火车|机票|停车|加油/.test(n)) return '交通出行';
+          if (/话费|宽带|流量|充值|水费|电费|燃气/.test(n)) return '生活缴费';
+          if (/房租|物业/.test(n)) return '住房物业';
+          if (/看病|医院|挂号|买药|药店|体检/.test(n)) return '医疗保健';
+          if (/电影|游戏|会员|视频|VIP/.test(n)) return '休闲娱乐';
+          if (/景区|门票|酒店|民宿/.test(n)) return '旅游探索';
+          return baseCat;
+        }
+
+        function matchExistingAccountIdForCsv(extName) {
+          const clean = String(extName || '').trim();
+          if (!clean) return '__pure__';
+          const leafAccs = groupedTxAccountSections.value.flatMap(s => s.items);
+          const exact = leafAccs.find(a => a.label === clean || (a.label && a.label.endsWith('/ ' + clean)));
+          if (exact) return exact.id;
+          const norm = clean.replace(/零钱|（.*?）|\(.*?\)/g, '').trim();
+          if (norm) {
+            const fuzzy = leafAccs.find(a => a.label.includes(norm) || norm.includes(a.label));
+            if (fuzzy) return fuzzy.id;
+          }
+          return '__create__';
+        }
+
+        function inferCsvAccountType(extName) {
+          const s = String(extName || '');
+          if (/花呗|月付|白条|信用卡|借呗|信用|贷/.test(s)) return { type: 'credit', icon: '💳' };
+          if (/卡|银行|信用社|农行|工行|建行|招行|中行|交行|邮储/.test(s)) return { type: 'bank', icon: '🏦' };
+          if (/微信/.test(s)) return { type: 'cash', icon: '💬' };
+          if (/支付宝/.test(s)) return { type: 'cash', icon: '🟦' };
+          return { type: 'cash', icon: '👛' };
+        }
+
+        function buildTxFingerprint(date, type, amount, notes) {
+          return `${date}|${type}|${Number(amount).toFixed(2)}|${String(notes || '').trim()}`;
+        }
+
+        const existingTxFingerprints = computed(() => {
+          const set = new Set();
+          for (const t of (transactions.value || [])) {
+            if (!t || !t.date) continue;
+            set.add(buildTxFingerprint(t.date, t.type, t.amount, t.notes));
+          }
+          return set;
+        });
+
+        const csvImportPreview = computed(() => {
+          const fpSet = existingTxFingerprints.value;
+          let newCount = 0;
+          let dupCount = 0;
+          let expenseSum = 0;
+          let incomeSum = 0;
+          const sampleRows = [];
+          for (const r of csvImportState.rows) {
+            const key = `${r.type}::${r.extCat}`;
+            let targetCat = csvImportState.categoryMap[key] || (r.type === 'income' ? '其他收入' : '其他支出');
+            if (csvImportState.smartRefineByNotes) {
+              targetCat = refineCsvCategoryByNotes(targetCat, r.type, r.finalNotes);
+            }
+            const fp = buildTxFingerprint(r.date, r.type, r.amount, r.finalNotes);
+            const isDup = fpSet.has(fp);
+            if (isDup) {
+              dupCount++;
+            } else {
+              newCount++;
+              if (r.type === 'income') incomeSum += r.amount;
+              else expenseSum += r.amount;
+            }
+            if (sampleRows.length < 5) {
+              sampleRows.push({ ...r, targetCat, isDup });
+            }
+          }
+          return {
+            newCount,
+            dupCount,
+            expenseSum: +expenseSum.toFixed(2),
+            incomeSum: +incomeSum.toFixed(2),
+            sampleRows
+          };
+        });
+
+        async function handleCsvFileSelected(e) {
+          const file = e && e.target && e.target.files ? e.target.files[0] : null;
+          if (!file) return;
+          try {
+            const buf = await file.arrayBuffer();
+            let text = '';
+            try {
+              text = new TextDecoder('utf-8', { fatal: true }).decode(buf);
+            } catch (_) {
+              text = new TextDecoder('gb18030').decode(buf);
+            }
+            const grid = parseCsvRows(text);
+            if (grid.length < 2) {
+              showToast('CSV 文件为空或没有有效数据行');
+              return;
+            }
+
+            // 定位表头行
+            let headerIdx = 0;
+            for (let i = 0; i < Math.min(20, grid.length); i++) {
+              const lineStr = grid[i].join(',');
+              if (/金额/.test(lineStr) && /时间|日期/.test(lineStr)) {
+                headerIdx = i;
+                break;
+              }
+            }
+            const headers = grid[headerIdx];
+            const findCol = (re) => headers.findIndex(h => re.test(String(h || '').trim()));
+            const colCat = findCol(/^(分类|类别|收支分类)$/);
+            const colDate = findCol(/^(时间|日期|记账时间|交易时间)$/);
+            const colAmt = findCol(/^(金额|数额|发生金额)$/);
+            const colType = findCol(/^(收支|收支类型|交易类型|收\/支|类型)$/);
+            const colAcc = findCol(/^(账户|账号|支付方式|资金账户|收付款方式)$/);
+            const colBook = findCol(/^(账本|账套)$/);
+            const colNotes = findCol(/^(备注|说明|商品|摘要|交易对方)$/);
+
+            if (colDate < 0 || colAmt < 0) {
+              alert('未能识别 CSV 表头，请确认文件包含「时间/日期」和「金额」列。');
+              return;
+            }
+
+            const parsedRows = [];
+            const accSet = new Set();
+            const catKeyMap = new Map();
+            let minDate = '';
+            let maxDate = '';
+
+            for (let i = headerIdx + 1; i < grid.length; i++) {
+              const cells = grid[i];
+              const rawDate = String(cells[colDate] || '').trim();
+              const dateMatch = rawDate.match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+              if (!dateMatch) continue;
+              const dateStr = `${dateMatch[1]}-${dateMatch[2].padStart(2, '0')}-${dateMatch[3].padStart(2, '0')}`;
+
+              const amtStr = String(cells[colAmt] || '').replace(/[¥￥,\s]/g, '');
+              const rawAmt = Number(amtStr);
+              if (!rawAmt || isNaN(rawAmt)) continue;
+
+              let type = rawAmt < 0 ? 'expense' : 'income';
+              if (colType >= 0) {
+                const tStr = String(cells[colType] || '');
+                if (/支出|出/.test(tStr)) type = 'expense';
+                else if (/收入|入/.test(tStr)) type = 'income';
+                else if (/不计收支|转账/.test(tStr)) continue;
+              }
+              const amount = +Math.abs(rawAmt).toFixed(2);
+              if (amount <= 0) continue;
+
+              const extCat = colCat >= 0 ? (String(cells[colCat] || '').trim() || '其他') : '其他';
+              const extAccount = colAcc >= 0 ? String(cells[colAcc] || '').trim() : '';
+              const extBook = colBook >= 0 ? String(cells[colBook] || '').trim() : '';
+              const rawNote = colNotes >= 0 ? String(cells[colNotes] || '').trim() : '';
+              const finalNotes = extBook ? `[${extBook}] ${rawNote}`.trim() : rawNote;
+
+              if (extAccount) accSet.add(extAccount);
+              const ck = `${type}::${extCat}`;
+              if (!catKeyMap.has(ck)) {
+                catKeyMap.set(ck, { key: ck, type, extCat });
+              }
+
+              if (!minDate || dateStr < minDate) minDate = dateStr;
+              if (!maxDate || dateStr > maxDate) maxDate = dateStr;
+
+              parsedRows.push({
+                date: dateStr,
+                type,
+                amount,
+                extCat,
+                extAccount,
+                finalNotes
+              });
+            }
+
+            if (parsedRows.length === 0) {
+              showToast('未在文件中找到可导入的有效收支流水');
+              return;
+            }
+
+            const newAccMap = {};
+            for (const accName of accSet) {
+              newAccMap[accName] = matchExistingAccountIdForCsv(accName);
+            }
+            const newCatMap = {};
+            for (const item of catKeyMap.values()) {
+              newCatMap[item.key] = mapExternalCsvCategory(item.extCat, item.type);
+            }
+
+            csvImportState.fileName = file.name;
+            csvImportState.dateRange = minDate === maxDate ? minDate : `${minDate} ~ ${maxDate}`;
+            csvImportState.rows = parsedRows;
+            csvImportState.uniqueAccounts = Array.from(accSet);
+            csvImportState.accountMap = newAccMap;
+            csvImportState.uniqueCatKeys = Array.from(catKeyMap.values());
+            csvImportState.categoryMap = newCatMap;
+            csvImportState.balanceMode = 'skip';
+            csvImportState.smartRefineByNotes = true;
+            csvImportState.importing = false;
+
+            showThemeModal.value = false;
+            showCsvImportModal.value = true;
+          } catch (err) {
+            alert('解析 CSV 失败: ' + (err && err.message ? err.message : err));
+          } finally {
+            if (e && e.target) e.target.value = '';
+          }
+        }
+
+        async function executeCsvImport() {
+          if (csvImportState.importing) return;
+          csvImportState.importing = true;
+          try {
+            const skipBalanceSync = csvImportState.balanceMode !== 'sync';
+            const createdAccIdMap = {};
+
+            // 1. 先按需创建映射为 __create__ 的外部账户
+            for (const extAcc of csvImportState.uniqueAccounts) {
+              if (csvImportState.accountMap[extAcc] === '__create__') {
+                const meta = inferCsvAccountType(extAcc);
+                const newAcc = await AssetDB.addAccount({
+                  name: extAcc,
+                  type: meta.type,
+                  icon: meta.icon,
+                  balance: 0,
+                  note: 'CSV 导入自动创建'
+                });
+                createdAccIdMap[extAcc] = newAcc.id;
+              }
+            }
+
+            // 2. 逐笔导入非重复流水
+            const fpSet = new Set(existingTxFingerprints.value);
+            let importedCount = 0;
+            let skippedDup = 0;
+
+            for (const r of csvImportState.rows) {
+              const key = `${r.type}::${r.extCat}`;
+              let targetCat = csvImportState.categoryMap[key] || (r.type === 'income' ? '其他收入' : '其他支出');
+              if (csvImportState.smartRefineByNotes) {
+                targetCat = refineCsvCategoryByNotes(targetCat, r.type, r.finalNotes);
+              }
+              const fp = buildTxFingerprint(r.date, r.type, r.amount, r.finalNotes);
+              if (fpSet.has(fp)) {
+                skippedDup++;
+                continue;
+              }
+              fpSet.add(fp);
+
+              let accountId = null;
+              if (r.extAccount) {
+                const mapped = csvImportState.accountMap[r.extAccount];
+                if (mapped === '__create__') {
+                  accountId = createdAccIdMap[r.extAccount] || null;
+                } else if (mapped && mapped !== '__pure__') {
+                  accountId = mapped;
+                }
+              }
+
+              await AssetDB.addTransaction({
+                type: r.type,
+                amount: r.amount,
+                accountId,
+                category: targetCat,
+                date: r.date,
+                notes: r.finalNotes,
+                skipBalanceSync
+              });
+              importedCount++;
+            }
+
+            showCsvImportModal.value = false;
+            await refreshAllData();
+            scheduleCloudAutoBackup();
+            triggerHaptic('success');
+            showToast(`🎉 成功导入 ${importedCount} 笔流水${skippedDup > 0 ? `（跳过重复 ${skippedDup} 笔）` : ''} ✨`);
+          } catch (err) {
+            triggerHaptic('error');
+            alert('导入失败: ' + (err && err.message ? err.message : err));
+          } finally {
+            csvImportState.importing = false;
           }
         }
 
@@ -13550,6 +14156,8 @@
           moveOverviewModule,
           showThemeModal,
           settingsTab,
+          settingsExpanded,
+          toggleSettingSection,
           openSettingsModal,
           showVersionModal,
           currentVersion,
@@ -13740,6 +14348,13 @@
           exportBackupData,
           triggerImportBackup,
           handleImportBackupFile,
+          csvFileInputRef,
+          showCsvImportModal,
+          csvImportState,
+          csvImportPreview,
+          triggerCsvImport,
+          handleCsvFileSelected,
+          executeCsvImport,
           forceReloadApp,
           analyticsTimeMode,
           selectedAnalyticsMonth,
