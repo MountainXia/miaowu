@@ -27,7 +27,7 @@
   <script src="./db.js?v=5"></script>
   <script src="./icloudSync.js"></script>
   <script src="./biometricLock.js"></script>
-  <script src="./components/CatButler.js?v=5.8.3"></script>
+  <script src="./components/CatButler.js?v=5.10.1"></script>
 
   <style>
     /* ================================================= */
@@ -3852,10 +3852,10 @@
             </div>
 
             <div style="display: flex; align-items: center; gap: 4px; flex-shrink: 0;">
-              <template v-if="isEditingOverviewOrder">
-                <button type="button" class="btn-sm" style="padding: 2px 7px; font-size: 11px;" :disabled="!canMoveOverviewModule('moyu', -1)" @click="moveOverviewModule('moyu', -1)">↑</button>
-                <button type="button" class="btn-sm" style="padding: 2px 7px; font-size: 11px;" :disabled="!canMoveOverviewModule('moyu', 1)" @click="moveOverviewModule('moyu', 1)">↓</button>
-              </template>
+              <div v-if="isEditingOverviewOrder" class="overview-sort-controls">
+                <button type="button" class="btn-sm overview-sort-btn" :disabled="!canMoveOverviewModule('moyu', -1)" @click.stop="moveOverviewModule('moyu', -1)" title="上移">⬆️</button>
+                <button type="button" class="btn-sm overview-sort-btn" :disabled="!canMoveOverviewModule('moyu', 1)" @click.stop="moveOverviewModule('moyu', 1)" title="下移">⬇️</button>
+              </div>
               <button
                 v-else
                 type="button"
