@@ -24,7 +24,7 @@
   </script>
 
   <!-- IndexedDB 原生 Promise 封装层 -->
-  <script src="./db.js?v=4"></script>
+  <script src="./db.js?v=5"></script>
   <script src="./icloudSync.js"></script>
   <script src="./biometricLock.js"></script>
   <script src="./components/CatButler.js?v=5.8.3"></script>
@@ -3842,6 +3842,111 @@
           </div>
         </section>
 
+        <!-- 1.4 带薪摸鱼回本卡片 (可配置开关，不计入真实资产余额) -->
+        <section v-if="showMoyuBoard" class="card" :style="{ order: getOverviewModuleOrder('moyu') }" style="padding: 14px 16px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px;">
+            <div style="display: flex; align-items: center; gap: 6px; min-width: 0;">
+              <span style="font-size: 16px;">🐟</span>
+              <span style="font-weight: 800; font-size: 14.5px; color: var(--text-main);">带薪摸鱼回本</span>
+              <span style="font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 9999px; background: rgba(16, 185, 129, 0.12); color: #059669;">仅娱乐</span>
+            </div>
+
+            <div style="display: flex; align-items: center; gap: 4px; flex-shrink: 0;">
+              <template v-if="isEditingOverviewOrder">
+                <button type="button" class="btn-sm" style="padding: 2px 7px; font-size: 11px;" :disabled="!canMoveOverviewModule('moyu', -1)" @click="moveOverviewModule('moyu', -1)">↑</button>
+                <button type="button" class="btn-sm" style="padding: 2px 7px; font-size: 11px;" :disabled="!canMoveOverviewModule('moyu', 1)" @click="moveOverviewModule('moyu', 1)">↓</button>
+              </template>
+              <button
+                v-else
+                type="button"
+                @click="showMoyuModal = true"
+                style="border: none; background: none; color: var(--primary); font-size: 12px; font-weight: 700; cursor: pointer; padding: 2px 4px;"
+              >
+                记录 ({{ moyuRecords.length }}) ›
+              </button>
+            </div>
+          </div>
+
+          <div v-if="moyuHourlyWage <= 0" style="padding: 10px 12px; border-radius: 10px; background: var(--bg-subtle); border: 1px dashed var(--border-subtle); display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+            <span style="font-size: 12px; color: var(--text-muted); line-height: 1.4;">填一下月到手收入，即可开启带薪摸鱼实时回血计算</span>
+            <button type="button" class="btn-sm" @click="openWorkHoursFromMoyu" style="white-space: nowrap; font-size: 11.5px; color: var(--primary); border-color: var(--primary); font-weight: 700;">去设置 ›</button>
+          </div>
+
+          <template v-else>
+            <!-- 今日 / 本月 / 本年 3列汇总 -->
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 10px; border-radius: 12px; background: var(--bg-subtle); border: 1px solid var(--border-subtle); text-align: center; margin-bottom: 10px;">
+              <div>
+                <div style="font-size: 11px; color: var(--text-muted);">今日回本</div>
+                <div style="font-size: 15px; font-weight: 800; color: var(--primary); margin-top: 2px;">{{ hideAmount ? '••••' : '¥' + formatNumber(moyuSummary.today) }}</div>
+              </div>
+              <div style="border-left: 1px solid var(--border-subtle); border-right: 1px solid var(--border-subtle);">
+                <div style="font-size: 11px; color: var(--text-muted);">本月累计</div>
+                <div style="font-size: 15px; font-weight: 800; color: var(--text-main); margin-top: 2px;">{{ hideAmount ? '••••' : '¥' + formatNumber(moyuSummary.month) }}</div>
+              </div>
+              <div>
+                <div style="font-size: 11px; color: var(--text-muted);">本年累计</div>
+                <div style="font-size: 15px; font-weight: 800; color: var(--text-main); margin-top: 2px;">{{ hideAmount ? '••••' : '¥' + formatNumber(moyuSummary.year) }}</div>
+              </div>
+            </div>
+
+            <!-- 摸鱼姿势小标签 -->
+            <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px;">
+              <button
+                v-for="tag in moyuTags"
+                :key="'mtag-' + tag"
+                type="button"
+                @click="selectedMoyuTag = tag"
+                class="pill"
+                style="height: 26px; line-height: 24px; padding: 0 10px; font-size: 11.5px;"
+                :class="{ active: selectedMoyuTag === tag }"
+              >
+                {{ tag }}
+              </button>
+            </div>
+
+            <!-- 正在摸鱼实时提示 -->
+            <div v-if="moyuActive" style="margin-bottom: 10px; padding: 9px 11px; border-radius: 10px; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.28); font-size: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+              <div>
+                <div style="font-weight: 700; color: #059669;">
+                  {{ moyuActive.presetMinutes ? `⏱️ 固定 ${moyuActive.presetMinutes} 分钟摸鱼中` : '⏱️ 正在带薪摸鱼中...' }}
+                </div>
+                <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">
+                  {{ moyuActive.tag }} · 已进行 <b style="color: var(--text-main);">{{ moyuLiveClock }}</b>
+                </div>
+              </div>
+              <div style="font-size: 15px; font-weight: 900; color: #059669; white-space: nowrap;">
+                +¥{{ moyuLiveEarned.toFixed(2) }}
+              </div>
+            </div>
+
+            <!-- 主打卡按钮 & 一键摸鱼快捷时长 -->
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+              <button
+                type="button"
+                class="btn-primary"
+                @click="moyuActive ? stopAndSaveMoyu(null) : startMoyu(null)"
+                style="flex: 0 1 44%; min-width: 126px; max-width: 46%; height: 34px; padding: 0 14px; justify-content: center; font-size: 12px; border-radius: 10px; white-space: nowrap;"
+                :style="moyuActive ? { background: '#059669', maxWidth: '72%' } : {}"
+              >
+                {{ moyuActive ? `⏹️ 结束摸鱼 (${moyuLiveClock})` : '🐟 开始摸鱼打卡' }}
+              </button>
+              <div v-if="!moyuActive" style="display: flex; align-items: center; gap: 5px; flex-shrink: 0; margin-left: auto;">
+                <button
+                  v-for="pMin in [10, 15, 30]"
+                  :key="'mp-' + pMin"
+                  type="button"
+                  class="btn-sm"
+                  @click="openMoyuQuickAdd(pMin)"
+                  style="height: 32px; padding: 0 9px; font-size: 11.5px; border-radius: 9px; white-space: nowrap;"
+                  title="一键摸鱼：直接计入对应时长汇总"
+                >
+                  {{ pMin }}分
+                </button>
+              </div>
+            </div>
+          </template>
+        </section>
+
         <!-- 1.5 自选行情看板 (股票/黄金) 模块 (可配置开关) -->
         <section v-if="showMarketBoard" class="market-board-card" :style="{ order: getOverviewModuleOrder('market') }">
           <div class="market-board-header">
@@ -5802,6 +5907,26 @@
               <div style="font-size: 11.5px; color: var(--text-muted);">展示不卖投资、仅靠活期现金可维持天数</div>
               <label class="switch-toggle" style="flex-shrink: 0;">
                 <input type="checkbox" v-model="showRunwayBoard" @change="saveRunwayBoardSetting" />
+                <span class="slider round"></span>
+              </label>
+            </div>
+          </div>
+
+          <!-- 折叠项 1.5：带薪摸鱼回本卡片 -->
+          <div class="settings-card-box" style="margin-bottom: 10px;">
+            <div @click="toggleSettingSection('mkt_moyu')" style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; gap: 8px;">
+              <span style="font-weight: 700; font-size: 13.5px; color: var(--text-main);">🐟 「带薪摸鱼」卡片</span>
+              <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
+                <span style="font-size: 11.5px; font-weight: 600;" :style="{ color: showMoyuBoard ? '#16a34a' : 'var(--text-muted)' }">
+                  {{ showMoyuBoard ? '已开启' : '未开启' }}
+                </span>
+                <span style="font-size: 12px; color: var(--text-muted);">{{ settingsExpanded.mkt_moyu ? '▾' : '▸' }}</span>
+              </div>
+            </div>
+            <div v-if="settingsExpanded.mkt_moyu" style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border-subtle); display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+              <div style="font-size: 11.5px; color: var(--text-muted);">按生命工时时薪娱乐测算今日/本月/本年摸鱼回本金额（不计入真实资产余额）</div>
+              <label class="switch-toggle" style="flex-shrink: 0;">
+                <input type="checkbox" v-model="showMoyuBoard" @change="saveMoyuBoardSetting" />
                 <span class="slider round"></span>
               </label>
             </div>
@@ -7867,6 +7992,122 @@
       </div>
     </div>
 
+    <!-- 一键摸鱼确认弹窗 -->
+    <div v-if="showMoyuQuickModal" class="modal-backdrop" @click.self="showMoyuQuickModal = false">
+      <div class="modal-box" style="max-width: 380px;">
+        <div class="modal-header" style="margin-bottom: 10px;">
+          <div class="modal-title" style="display: flex; align-items: center; gap: 6px;">
+            <span>🐟</span>
+            <span>一键摸鱼</span>
+          </div>
+          <button class="btn-close" @click="showMoyuQuickModal = false">✕</button>
+        </div>
+
+        <div style="padding: 12px; border-radius: 12px; background: var(--bg-subtle); border: 1px solid var(--border-subtle); margin-bottom: 14px; text-align: center;">
+          <div style="font-size: 12.5px; color: var(--text-secondary);">
+            {{ selectedMoyuTag }} · <b>{{ moyuQuickAddMinutes }} 分钟</b>
+          </div>
+          <div style="font-size: 24px; font-weight: 900; color: #059669; margin-top: 4px;">
+            +¥{{ ((moyuQuickAddMinutes / 60) * moyuHourlyWage).toFixed(2) }}
+          </div>
+          <div style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">确认后将直接计入今日 / 本月 / 本年摸鱼回本汇总</div>
+        </div>
+
+        <div style="display: flex; gap: 10px;">
+          <button type="button" class="btn-secondary" style="flex: 1; height: 38px; justify-content: center;" @click="showMoyuQuickModal = false">取消</button>
+          <button type="button" class="btn-primary" style="flex: 1.4; height: 38px; justify-content: center;" @click="confirmMoyuQuickAdd">确认记入</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 带薪摸鱼记录明细弹窗 -->
+    <div v-if="showMoyuModal" class="modal-backdrop" @click.self="showMoyuModal = false">
+      <div class="modal-box" style="max-width: 460px; max-height: 85vh; display: flex; flex-direction: column;">
+        <div class="modal-header" style="margin-bottom: 10px;">
+          <div class="modal-title" style="display: flex; align-items: center; gap: 6px;">
+            <span>🐟</span>
+            <span>摸鱼回本明细</span>
+          </div>
+          <button class="btn-close" @click="showMoyuModal = false">✕</button>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 10px; border-radius: 12px; background: var(--bg-subtle); border: 1px solid var(--border-subtle); text-align: center; margin-bottom: 12px;">
+          <div>
+            <div style="font-size: 11px; color: var(--text-muted);">今日回本</div>
+            <div style="font-size: 14.5px; font-weight: 800; color: var(--primary);">¥{{ formatNumber(moyuSummary.today) }}</div>
+          </div>
+          <div>
+            <div style="font-size: 11px; color: var(--text-muted);">本月累计</div>
+            <div style="font-size: 14.5px; font-weight: 800; color: var(--text-main);">¥{{ formatNumber(moyuSummary.month) }}</div>
+          </div>
+          <div>
+            <div style="font-size: 11px; color: var(--text-muted);">本年累计</div>
+            <div style="font-size: 14.5px; font-weight: 800; color: var(--text-main);">¥{{ formatNumber(moyuSummary.year) }}</div>
+          </div>
+        </div>
+
+        <div style="flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 2px;">
+          <div v-if="moyuRecords.length === 0" class="empty-state" style="padding: 28px 16px;">
+            <div class="empty-icon">🐟</div>
+            <div>暂无摸鱼记录，快回总览打个卡吧</div>
+          </div>
+
+          <div
+            v-for="rec in moyuRecords"
+            :key="rec.id"
+            style="padding: 9px 11px; border-radius: 10px; background: var(--bg-subtle); border: 1px solid var(--border-subtle); display: flex; justify-content: space-between; align-items: center; gap: 8px;"
+          >
+            <div style="min-width: 0;">
+              <div style="font-size: 13px; font-weight: 700; color: var(--text-main); display: flex; align-items: center; gap: 6px;">
+                <span>{{ rec.tag }}</span>
+                <span style="font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 6px; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);">{{ formatMoyuDuration(rec) }}</span>
+              </div>
+              <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">{{ rec.date }} {{ rec.time }}</div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
+              <span style="font-size: 13.5px; font-weight: 800; color: #059669;">+¥{{ formatNumber(rec.amount) }}</span>
+              <button type="button" class="btn-sm" @click="editMoyuRecord(rec)" style="padding: 2px 7px; font-size: 11px;">改</button>
+              <button type="button" class="btn-sm danger" @click="deleteMoyuRecord(rec.id)" style="padding: 2px 7px; font-size: 11px;">删</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 忘记结束摸鱼打卡 · 异常补救弹窗 -->
+    <div v-if="showMoyuForgotModal && moyuActive" class="modal-backdrop" @click.self="resolveMoyuForgot(15, false)">
+      <div class="modal-box" style="max-width: 420px;">
+        <div class="modal-header" style="margin-bottom: 10px;">
+          <div class="modal-title" style="display: flex; align-items: center; gap: 6px;">
+            <span>🐱</span>
+            <span>检测到上次摸鱼忘记结束打卡</span>
+          </div>
+        </div>
+
+        <div style="font-size: 12.5px; color: var(--text-secondary); line-height: 1.55; margin-bottom: 12px;">
+          你从 <b style="color: var(--text-main);">{{ moyuActive.startDate }} {{ moyuActive.startTime }}</b> 开始「{{ moyuActive.tag }}」，已持续 <b style="color: var(--danger);">{{ moyuForgotElapsedText }}</b>，已自动冻结防超算。实际摸鱼多久？
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px;">
+          <button type="button" class="btn-sm" @click="resolveMoyuForgot(15, false)" style="height: 36px; font-size: 12px; font-weight: 700;">按 15 分钟</button>
+          <button type="button" class="btn-sm" @click="resolveMoyuForgot(30, false)" style="height: 36px; font-size: 12px; font-weight: 700;">按 30 分钟</button>
+          <button type="button" class="btn-sm" @click="resolveMoyuForgot(60, false)" style="height: 36px; font-size: 12px; font-weight: 700;">按 1 小时</button>
+        </div>
+
+        <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 10px;">
+          <div style="flex: 1; display: flex; align-items: center; gap: 6px; padding: 0 10px; height: 36px; border-radius: 10px; border: 1px solid var(--border-subtle); background: var(--bg-subtle);">
+            <input type="number" min="1" max="480" v-model.number="moyuCustomForgotMin" style="width: 100%; border: none; background: transparent; font-size: 13px; color: var(--text-main); outline: none;" placeholder="1~480" />
+            <span style="font-size: 12px; font-weight: 700; color: var(--text-muted); white-space: nowrap;">分钟</span>
+          </div>
+          <button type="button" class="btn-primary" @click="resolveMoyuForgot(moyuCustomForgotMin, false)" style="height: 36px; padding: 0 14px; font-size: 12.5px; white-space: nowrap;">按此结算</button>
+        </div>
+
+        <button type="button" class="btn-sm danger" @click="resolveMoyuForgot(0, true)" style="width: 100%; height: 36px; justify-content: center; font-size: 12px;">
+          🗑️ 作废本次打卡（不计入统计）
+        </button>
+      </div>
+    </div>
+
     <!-- 新手图文轮播使用指南弹窗 -->
     <div v-if="showGuideModal" class="modal-backdrop" @click.self="closeGuideModal">
       <div
@@ -7967,7 +8208,7 @@
         const hideAmount = ref(localStorage.getItem('hideAmount') === 'true');
         const toastMessage = ref('');
         const toastFading = ref(false);
-        const DEFAULT_OVERVIEW_ORDER = ['netWorth', 'runway', 'market', 'assetDonut', 'recentFlow', 'trend'];
+        const DEFAULT_OVERVIEW_ORDER = ['netWorth', 'runway', 'moyu', 'market', 'assetDonut', 'recentFlow', 'trend'];
         function loadOverviewModuleOrder() {
           try {
             const raw = localStorage.getItem('miaowu_overview_module_order');
@@ -7997,6 +8238,7 @@
           reset_sw: false,
           reset_danger: false,
           mkt_runway: false,
+          mkt_moyu: false,
           mkt_board: false,
           mkt_work: false,
           mkt_books: false
@@ -8021,8 +8263,19 @@
             }
           }
         });
-        const currentVersion = ref('v5.9.0');
+        const currentVersion = ref('v5.10.0');
         const versionHistoryList = [
+          {
+            version: 'v5.10.0',
+            date: '2026-12-04',
+            title: '🐟 带薪摸鱼回本计算（按秒跳表 · 一键摸鱼 · 忘打卡防呆补救）',
+            features: [
+              '总览新增「🐟 带薪摸鱼回本」卡片：复用生命工时时薪进行趣味测算（独立存储绝不计入真实资产余额），展示今日/本月/本年回本总额，提供「蹲坑放空」「续命发呆」「刷刷手机」「闲聊摸鱼」「零食补给」「活动活动」6 个四字标签；',
+              '按秒精确计费与「一键摸鱼」：支持「🐟 开始摸鱼打卡」实时按秒跳表并按秒精确结算，同时支持右侧「10分 / 15分 / 30分」一键摸鱼确认弹窗直接入账；',
+              '忘记结束打卡 4 层防呆补救：单次正计时超过 2 小时或跨过零点自动冻结，弹窗提供 15/30/60 分钟快捷结算、自定义分钟输入（带明确「分钟」单位）或作废本次打卡；支持明细弹窗修改时长/删除与全量 JSON 备份；',
+              '新手指南同步融合：第 7 页合并展示「生命工时折算 & 带薪摸鱼回本」实景合图，数据层与缓存升级至 db.js?v=5 与 personal-asset-pwa-v88。'
+            ]
+          },
           {
             version: 'v5.9.0',
             date: '2026-12-03',
@@ -8859,18 +9112,319 @@
         // ==========================================
         const showMarketBoard = ref(localStorage.getItem('cat_show_market') !== 'false');
         const showRunwayBoard = ref(localStorage.getItem('cat_show_runway') !== 'false');
+        const showMoyuBoard = ref(localStorage.getItem('cat_show_moyu_board') !== 'false');
         const showLiquidFundsTip = ref(false);
         const showWorkHours = ref(localStorage.getItem('cat_show_work_hours') === 'true');
         const workMonthlyIncome = ref(localStorage.getItem('cat_work_monthly_income') ? Number(localStorage.getItem('cat_work_monthly_income')) : '');
         const workMonthlyHours = ref(localStorage.getItem('cat_work_monthly_hours') ? Number(localStorage.getItem('cat_work_monthly_hours')) : 174);
 
-        const hourlyWage = computed(() => {
-          if (!showWorkHours.value) return 0;
+        const moyuHourlyWage = computed(() => {
           const inc = Number(workMonthlyIncome.value);
           const hrs = Number(workMonthlyHours.value);
           if (!inc || inc <= 0 || !hrs || hrs <= 0) return 0;
           return inc / hrs;
         });
+
+        const hourlyWage = computed(() => {
+          if (!showWorkHours.value) return 0;
+          return moyuHourlyWage.value;
+        });
+
+        function saveMoyuBoardSetting() {
+          localStorage.setItem('cat_show_moyu_board', showMoyuBoard.value ? 'true' : 'false');
+        }
+
+        function openWorkHoursFromMoyu() {
+          openSettingsModal('market');
+          settingsExpanded.mkt_work = true;
+          showWorkHours.value = true;
+          saveWorkHoursSettings();
+        }
+
+        // ==========================================
+        // 1.1 带薪摸鱼回本计算（独立娱乐统计，不计入真实资产余额）
+        // ==========================================
+        const moyuTags = ['🚽 蹲坑放空', '☕ 续命发呆', '📱 刷刷手机', '💬 闲聊摸鱼', '🍪 零食补给', '🚶 活动活动'];
+        const selectedMoyuTag = ref(moyuTags[0]);
+        const showMoyuModal = ref(false);
+        const showMoyuQuickModal = ref(false);
+        const moyuQuickAddMinutes = ref(15);
+        const showMoyuForgotModal = ref(false);
+        const moyuCustomForgotMin = ref(25);
+        const moyuElapsedSec = ref(0);
+        let moyuTimerHandle = null;
+
+        function loadMoyuRecords() {
+          try {
+            const raw = localStorage.getItem('cat_moyu_records');
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              if (Array.isArray(parsed)) return parsed;
+            }
+          } catch (_) {}
+          return [];
+        }
+
+        function loadMoyuActive() {
+          try {
+            const raw = localStorage.getItem('cat_moyu_active');
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              if (parsed && parsed.startMs) return parsed;
+            }
+          } catch (_) {}
+          return null;
+        }
+
+        const moyuRecords = ref(loadMoyuRecords());
+        const moyuActive = ref(loadMoyuActive());
+
+        function persistMoyuRecords() {
+          try {
+            localStorage.setItem('cat_moyu_records', JSON.stringify(moyuRecords.value));
+          } catch (_) {}
+        }
+
+        function persistMoyuActive() {
+          try {
+            if (moyuActive.value) {
+              localStorage.setItem('cat_moyu_active', JSON.stringify(moyuActive.value));
+            } else {
+              localStorage.removeItem('cat_moyu_active');
+            }
+          } catch (_) {}
+        }
+
+        const moyuSummary = computed(() => {
+          const today = AssetDB.formatDate();
+          const thisMonth = today.slice(0, 7);
+          const thisYear = today.slice(0, 4);
+          let todaySum = 0;
+          let monthSum = 0;
+          let yearSum = 0;
+          for (const r of (moyuRecords.value || [])) {
+            if (!r || !r.date) continue;
+            const amt = Number(r.amount) || 0;
+            if (r.date === today) todaySum += amt;
+            if (r.date.startsWith(thisMonth)) monthSum += amt;
+            if (r.date.startsWith(thisYear)) yearSum += amt;
+          }
+          return {
+            today: +todaySum.toFixed(2),
+            month: +monthSum.toFixed(2),
+            year: +yearSum.toFixed(2)
+          };
+        });
+
+        const moyuLiveClock = computed(() => {
+          const sec = Math.max(0, moyuElapsedSec.value);
+          const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+          const ss = String(sec % 60).padStart(2, '0');
+          return `${mm}:${ss}`;
+        });
+
+        const moyuLiveEarned = computed(() => {
+          const wage = moyuHourlyWage.value;
+          if (!wage || wage <= 0) return 0;
+          return +((Math.max(0, moyuElapsedSec.value) / 3600) * wage).toFixed(2);
+        });
+
+        const moyuForgotElapsedText = computed(() => {
+          if (!moyuActive.value || !moyuActive.value.startMs) return '';
+          const totalMin = Math.max(1, Math.floor((Date.now() - moyuActive.value.startMs) / 60000));
+          const h = Math.floor(totalMin / 60);
+          const m = totalMin % 60;
+          return h > 0 ? `${h} 小时 ${m} 分` : `${m} 分钟`;
+        });
+
+        function stopMoyuInterval() {
+          if (moyuTimerHandle) {
+            clearInterval(moyuTimerHandle);
+            moyuTimerHandle = null;
+          }
+        }
+
+        function tickMoyuTimer() {
+          if (!moyuActive.value || !moyuActive.value.startMs) {
+            stopMoyuInterval();
+            moyuElapsedSec.value = 0;
+            return;
+          }
+          const sec = Math.max(0, Math.floor((Date.now() - moyuActive.value.startMs) / 1000));
+          moyuElapsedSec.value = sec;
+          const pMin = Number(moyuActive.value.presetMinutes || 0);
+          if (pMin > 0 && sec >= pMin * 60) {
+            stopAndSaveMoyu(pMin, true);
+            return;
+          }
+          const today = AssetDB.formatDate();
+          if (!pMin && (moyuActive.value.startDate !== today || sec > 7200)) {
+            stopMoyuInterval();
+            showMoyuForgotModal.value = true;
+          }
+        }
+
+        function startMoyuIntervalIfNeeded() {
+          stopMoyuInterval();
+          if (!moyuActive.value || showMoyuForgotModal.value) return;
+          tickMoyuTimer();
+          if (moyuActive.value && !showMoyuForgotModal.value) {
+            moyuTimerHandle = setInterval(tickMoyuTimer, 1000);
+          }
+        }
+
+        function checkMoyuTimeout() {
+          if (!moyuActive.value || !moyuActive.value.startMs) return;
+          tickMoyuTimer();
+          if (moyuActive.value && !showMoyuForgotModal.value) {
+            startMoyuIntervalIfNeeded();
+          }
+        }
+
+        function openMoyuQuickAdd(mins) {
+          if (moyuHourlyWage.value <= 0) {
+            openWorkHoursFromMoyu();
+            return;
+          }
+          moyuQuickAddMinutes.value = Math.max(1, Math.min(480, Math.round(Number(mins) || 15)));
+          showMoyuQuickModal.value = true;
+        }
+
+        function confirmMoyuQuickAdd() {
+          const mins = moyuQuickAddMinutes.value;
+          const seconds = mins * 60;
+          const wage = moyuHourlyWage.value;
+          const amount = +((seconds / 3600) * wage).toFixed(2);
+          const now = new Date();
+          const hh = String(now.getHours()).padStart(2, '0');
+          const mi = String(now.getMinutes()).padStart(2, '0');
+          moyuRecords.value.unshift({
+            id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+            date: AssetDB.formatDate(now),
+            time: `${hh}:${mi}`,
+            tag: selectedMoyuTag.value,
+            seconds,
+            minutes: mins,
+            hourlyWage: +wage.toFixed(2),
+            amount
+          });
+          if (moyuRecords.value.length > 500) {
+            moyuRecords.value = moyuRecords.value.slice(0, 500);
+          }
+          persistMoyuRecords();
+          showMoyuQuickModal.value = false;
+          triggerHaptic('success');
+          showToast(`🐟 一键摸鱼 ${mins} 分钟「${selectedMoyuTag.value}」+¥${amount.toFixed(2)}`);
+          scheduleCloudAutoBackup();
+        }
+
+        function startMoyu(presetMin = null) {
+          if (moyuHourlyWage.value <= 0) {
+            openWorkHoursFromMoyu();
+            return;
+          }
+          const now = new Date();
+          const hh = String(now.getHours()).padStart(2, '0');
+          const mi = String(now.getMinutes()).padStart(2, '0');
+          moyuActive.value = {
+            startMs: now.getTime(),
+            startDate: AssetDB.formatDate(now),
+            startTime: `${hh}:${mi}`,
+            tag: selectedMoyuTag.value,
+            presetMinutes: presetMin ? Number(presetMin) : null
+          };
+          persistMoyuActive();
+          showMoyuForgotModal.value = false;
+          startMoyuIntervalIfNeeded();
+          triggerHaptic('light');
+        }
+
+        function formatMoyuDuration(rec) {
+          if (!rec) return '';
+          const sec = Number(rec.seconds);
+          if (sec > 0) {
+            if (sec < 60) return `${sec} 秒`;
+            const m = Math.floor(sec / 60);
+            const s = sec % 60;
+            return s > 0 ? `${m} 分 ${s} 秒` : `${m} 分钟`;
+          }
+          return `${Number(rec.minutes || 0)} 分钟`;
+        }
+
+        function stopAndSaveMoyu(forceMinutes = null, isAutoPreset = false) {
+          stopMoyuInterval();
+          if (!moyuActive.value) return;
+          const active = moyuActive.value;
+          const rawElapsedSec = Math.max(1, Math.floor((Date.now() - active.startMs) / 1000));
+          const seconds = forceMinutes !== null
+            ? Math.max(1, Math.min(480 * 60, Math.round(Number(forceMinutes) * 60)))
+            : Math.min(480 * 60, rawElapsedSec);
+          const mins = +(seconds / 60).toFixed(2);
+          const wage = moyuHourlyWage.value;
+          const amount = +((seconds / 3600) * wage).toFixed(2);
+
+          const newRec = {
+            id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+            date: active.startDate || AssetDB.formatDate(),
+            time: active.startTime || '00:00',
+            tag: active.tag || selectedMoyuTag.value,
+            seconds,
+            minutes: mins,
+            hourlyWage: +wage.toFixed(2),
+            amount
+          };
+          moyuRecords.value.unshift(newRec);
+          if (moyuRecords.value.length > 500) {
+            moyuRecords.value = moyuRecords.value.slice(0, 500);
+          }
+          persistMoyuRecords();
+          moyuActive.value = null;
+          moyuElapsedSec.value = 0;
+          persistMoyuActive();
+          showMoyuForgotModal.value = false;
+          triggerHaptic('success');
+          const durLabel = formatMoyuDuration(newRec);
+          showToast(isAutoPreset
+            ? `⏱️ 固定 ${durLabel} 摸鱼已自动结算 +¥${amount.toFixed(2)}`
+            : `🐟 摸鱼结束！本次 ${durLabel} 回血 +¥${amount.toFixed(2)}`);
+          scheduleCloudAutoBackup();
+        }
+
+        function resolveMoyuForgot(mins, discard = false) {
+          stopMoyuInterval();
+          if (discard) {
+            moyuActive.value = null;
+            moyuElapsedSec.value = 0;
+            persistMoyuActive();
+            showMoyuForgotModal.value = false;
+            showToast('已作废本次超时打卡');
+            return;
+          }
+          const validMins = Math.max(1, Math.min(480, Math.round(Number(mins) || 15)));
+          stopAndSaveMoyu(validMins, false);
+        }
+
+        function editMoyuRecord(rec) {
+          if (!rec) return;
+          const curMin = rec.seconds ? +(rec.seconds / 60).toFixed(1) : Number(rec.minutes || 1);
+          const next = prompt(`修改「${rec.tag}」摸鱼时长（分钟，1~480）：`, String(curMin));
+          if (next === null) return;
+          const m = Math.max(1, Math.min(480, Math.round(Number(next) || curMin)));
+          const wage = Number(rec.hourlyWage) > 0 ? Number(rec.hourlyWage) : moyuHourlyWage.value;
+          rec.seconds = m * 60;
+          rec.minutes = m;
+          rec.amount = +((rec.seconds / 3600) * wage).toFixed(2);
+          persistMoyuRecords();
+          scheduleCloudAutoBackup();
+          showToast(`已更新为 ${m} 分钟（+¥${rec.amount.toFixed(2)}）`);
+        }
+
+        function deleteMoyuRecord(id) {
+          moyuRecords.value = moyuRecords.value.filter(r => r && r.id !== id);
+          persistMoyuRecords();
+          scheduleCloudAutoBackup();
+          showToast('已删除该条摸鱼记录');
+        }
 
         function formatWorkHours(amount) {
           const wage = hourlyWage.value;
@@ -8998,9 +9552,9 @@
             actionType: 'reimbursement'
           },
           {
-            title: '💼 生命工时折算：消费的真实代价',
+            title: '💼 生命工时折算 & 🐟 带薪摸鱼回本',
             img: 'assets/guide/guide-8.jpg',
-            desc: '在「设置 ➔ 总览设置」填入月到手收入与月工作时长后，记一笔、流水、喵管家及「物记」都会自动折算为多少分钟/小时/天工资。',
+            desc: '在「设置 ➔ 总览设置」填入月到手收入与月工作时长后，支出与「物记」会自动折算成工资时长；总览「带薪摸鱼」卡片支持按秒打卡或固定时长预设（仅娱乐统计，不计入真实余额）。',
             actionLabel: '去设置工时',
             actionType: 'market'
           },
@@ -10790,7 +11344,8 @@
         const visibleOverviewModules = computed(() =>
           overviewModuleOrder.value.filter((k) =>
             (k !== 'market' || showMarketBoard.value) &&
-            (k !== 'runway' || showRunwayBoard.value)
+            (k !== 'runway' || showRunwayBoard.value) &&
+            (k !== 'moyu' || showMoyuBoard.value)
           )
         );
 
@@ -11478,6 +12033,10 @@
             hideAmount.value = localStorage.getItem('hideAmount') === 'true';
             showMarketBoard.value = localStorage.getItem('cat_show_market') === 'true';
             showRunwayBoard.value = localStorage.getItem('cat_show_runway') !== 'false';
+            showMoyuBoard.value = localStorage.getItem('cat_show_moyu_board') !== 'false';
+            moyuRecords.value = loadMoyuRecords();
+            moyuActive.value = loadMoyuActive();
+            checkMoyuTimeout();
             showWorkHours.value = localStorage.getItem('cat_show_work_hours') === 'true';
             workMonthlyIncome.value = localStorage.getItem('cat_work_monthly_income') ? Number(localStorage.getItem('cat_work_monthly_income')) : '';
             workMonthlyHours.value = localStorage.getItem('cat_work_monthly_hours') ? Number(localStorage.getItem('cat_work_monthly_hours')) : 174;
@@ -14404,6 +14963,7 @@
           let clipboardVisibilityTimer = null;
           const handleVisibilityChange = () => {
             if (document.visibilityState === 'visible') {
+              checkMoyuTimeout();
               if (clipboardVisibilityTimer) clearTimeout(clipboardVisibilityTimer);
               clipboardVisibilityTimer = setTimeout(() => {
                 if (!isLocked.value && !clipboardConfirmModal.visible && !showTxModal.value) {
@@ -14441,6 +15001,7 @@
           };
 
           document.addEventListener('visibilitychange', handleVisibilityChange);
+          checkMoyuTimeout();
           window.addEventListener('pagehide', () => {
             if (localStorage.getItem('app_password_hash')) {
               localStorage.setItem('lastExitTime', Date.now().toString());
@@ -14833,6 +15394,31 @@
           monthlyCategoryIncomes,
           showMarketBoard,
           showRunwayBoard,
+          showMoyuBoard,
+          moyuHourlyWage,
+          moyuTags,
+          selectedMoyuTag,
+          showMoyuModal,
+          showMoyuQuickModal,
+          moyuQuickAddMinutes,
+          openMoyuQuickAdd,
+          confirmMoyuQuickAdd,
+          showMoyuForgotModal,
+          moyuCustomForgotMin,
+          moyuForgotElapsedText,
+          moyuRecords,
+          moyuActive,
+          moyuSummary,
+          moyuLiveClock,
+          moyuLiveEarned,
+          saveMoyuBoardSetting,
+          openWorkHoursFromMoyu,
+          startMoyu,
+          stopAndSaveMoyu,
+          formatMoyuDuration,
+          resolveMoyuForgot,
+          editMoyuRecord,
+          deleteMoyuRecord,
           showLiquidFundsTip,
           showWorkHours,
           workMonthlyIncome,
