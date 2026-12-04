@@ -596,6 +596,14 @@
   }
 
   /** 从文本中提取日期，返回 { text: 去除日期词后的文本, date: 'YYYY-MM-DD' | null } */
+  function buildFullDate(y, m, d) {
+    const yy = Number(y), mm = Number(m), dd = Number(d);
+    if (yy < 1970 || yy > 2100 || mm < 1 || mm > 12 || dd < 1 || dd > 31) return null;
+    const dt = new Date(yy, mm - 1, dd);
+    if (dt.getFullYear() !== yy || dt.getMonth() !== mm - 1 || dt.getDate() !== dd) return null;
+    return fmtDate(dt);
+  }
+
   function extractDate(text, today) {
     let t = text;
     let date = null;
@@ -607,6 +615,22 @@
         date = fmtDate(d);
         t = t.replace(re, ' ');
         break;
+      }
+    }
+    if (!date) {
+      const ymdPatterns = [
+        /((\d{4})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*[日号]?)/,
+        /(?:^|[^\d])((\d{4})[-/.](\d{1,2})[-/.](\d{1,2}))(?!\d)/
+      ];
+      for (const re of ymdPatterns) {
+        const m = t.match(re);
+        if (!m) continue;
+        const ds = buildFullDate(m[2], m[3], m[4]);
+        if (ds) {
+          date = ds;
+          t = t.replace(m[1], ' ');
+          break;
+        }
       }
     }
     if (!date) {
