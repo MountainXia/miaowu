@@ -3423,7 +3423,8 @@
       .tx-filter-row .filter-pills {
         flex: 1 1 auto !important;
         min-width: 0;
-        overflow-x: visible;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
         gap: 4px;
       }
       .tx-filter-row .pill {
@@ -3435,10 +3436,10 @@
       .tx-filter-row .pill.pill-select {
         flex: 0 0 auto;
         width: auto;
-        max-width: 96px;
-        padding: 4px 18px 4px 7px;
+        max-width: 78px;
+        padding: 4px 16px 4px 6px;
         font-size: 11.5px;
-        background-position: right 5px center !important;
+        background-position: right 4px center !important;
       }
       .analytics-footer-note {
         flex-direction: column;
@@ -4640,7 +4641,7 @@
             <button class="pill" :class="{ active: txFilterType === 'transfer' }" @click="txFilterType = 'transfer'">内部转账</button>
           </div>
           
-          <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+          <div style="display: flex; align-items: center; gap: 4px; flex-shrink: 0; flex-wrap: nowrap;">
             <!-- 自定义「全部账户」下拉选择器：图标与账户页面完全对齐 -->
             <div style="position: relative;">
               <div v-if="txAccountDropdownOpen" @click="txAccountDropdownOpen = false" style="position: fixed; inset: 0; z-index: 55;"></div>
@@ -12914,7 +12915,9 @@
           }
         }
 
+        let isSubmittingTx = false;
         async function submitTransaction() {
+          if (isSubmittingTx) return;
           const amt = Number(txForm.amount);
           if (!amt || amt <= 0) {
             triggerHaptic('error');
@@ -12928,6 +12931,13 @@
             return;
           }
 
+          if (txForm.type === 'transfer' && (!txForm.toAccountId || txForm.toAccountId === txForm.accountId)) {
+            triggerHaptic('error');
+            showToast('转账必须选择不同的转入账户');
+            return;
+          }
+
+          isSubmittingTx = true;
           try {
             const syncBal = txForm.type === 'transfer' ? true : (txForm.syncAccountBalance !== false);
             const isReimb = txForm.type === 'expense' && !!txForm.isReimbursement;
@@ -12969,6 +12979,8 @@
           } catch (err) {
             triggerHaptic('error');
             alert('保存失败: ' + err.message);
+          } finally {
+            isSubmittingTx = false;
           }
         }
 
