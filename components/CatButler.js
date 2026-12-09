@@ -1713,9 +1713,10 @@
   .cb-edit label{font-size:10.5px;color:var(--text-muted,#888);display:flex;flex-direction:column;gap:2px}
   .cb-edit .cb-full{grid-column:1 / -1}
   .cb-edit input,.cb-edit select{width:100%;height:34px;box-sizing:border-box;padding:0 8px;line-height:normal;border-radius:8px;border:1px solid var(--border-subtle,#ddd);
-    background:var(--bg-subtle,#f7f7f7);color:var(--text-main,#111);font-size:12.5px}
+    background:var(--bg-subtle,#f7f7f7);color:var(--text-main,#111);font-size:13px;touch-action:manipulation}
+  @media (max-width:600px){.cb-edit input,.cb-edit select{font-size:16px}}
   .cb-seg{display:flex;gap:4px}.cb-seg button{flex:1;padding:6px 0;border-radius:8px;border:1px solid var(--border-subtle,#ddd);
-    background:var(--bg-subtle,#f7f7f7);color:var(--text-main,#111);font-size:12px;font-weight:700;cursor:pointer}
+    background:var(--bg-subtle,#f7f7f7);color:var(--text-main,#111);font-size:12px;font-weight:700;cursor:pointer;touch-action:manipulation}
   .cb-seg button.cb-on-exp{background:#ef4444;color:#fff;border-color:#ef4444}.cb-seg button.cb-on-inc{background:#10b981;color:#fff;border-color:#10b981}
   .cb-card-foot{display:flex;gap:8px;padding:10px 12px}
   .cb-btn{flex:1;border:none;border-radius:10px;padding:9px 10px;font-size:13px;font-weight:800;cursor:pointer}
@@ -2892,6 +2893,9 @@
       // ---------- 卡片编辑 ----------
       function toggleEdit(msg, idx) {
         if (msg.status !== 'pending') return;
+        if (inputEl.value && typeof inputEl.value.blur === 'function') {
+          inputEl.value.blur();
+        }
         msg.editingIndex = msg.editingIndex === idx ? -1 : idx;
       }
       function setType(bill, type) {
