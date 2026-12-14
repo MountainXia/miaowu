@@ -3726,6 +3726,46 @@
             {{ isEditingOverviewOrder ? '✓ 完成排序' : '↕️ 模块排序' }}
           </button>
         </div>
+
+        <!-- 今日到期常付汇总提醒条（仅当天有未记的到期常付时展示） -->
+        <div
+          v-if="dueTodayRecurringBills.length > 0"
+          class="card"
+          style="order: -1; margin-bottom: -6px; padding: 11px 13px; background: rgba(254, 243, 199, 0.55); border: 1px solid rgba(245, 158, 11, 0.45); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;"
+        >
+          <div style="min-width: 0; flex: 1;">
+            <div style="font-size: 13px; font-weight: 800; color: #92400e;">
+              <template v-if="dueTodayRecurringBills.length === 1">
+                🔔 今日常付「{{ dueTodayRecurringBills[0].name }}」到期（¥{{ hideAmount ? '•••' : formatNumber(dueTodayRecurringBills[0].amount) }}）
+              </template>
+              <template v-else>
+                🔔 今日有 {{ dueTodayRecurringBills.length }} 笔常付到期（共 ¥{{ hideAmount ? '•••' : formatNumber(dueTodayRecurringTotal) }}）
+              </template>
+            </div>
+            <div v-if="dueTodayRecurringBills.length > 1" style="font-size: 11px; color: #b45309; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+              {{ dueTodayRecurringBills.map(b => b.name).join('、') }}
+            </div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
+            <button
+              type="button"
+              class="btn-primary"
+              style="height: 30px; padding: 0 11px; border-radius: 9px; font-size: 11.5px;"
+              :disabled="isLoggingAllDueToday"
+              @click="logAllDueTodayRecurring"
+            >
+              {{ isLoggingAllDueToday ? '入账中…' : (dueTodayRecurringBills.length === 1 ? '一键入账' : '一键全部入账') }}
+            </button>
+            <button
+              type="button"
+              class="btn-secondary"
+              style="height: 30px; padding: 0 9px; border-radius: 9px; font-size: 11.5px;"
+              @click="dismissDueTodayRecurringBanner"
+            >
+              今日稍后
+            </button>
+          </div>
+        </div>
         
         <!-- 1. 核心总净资产卡片 -->
         <section class="card hero-card" :style="{ order: getOverviewModuleOrder('netWorth') }">
@@ -10517,6 +10557,10 @@
         const showRecurringModal = ref(false);
         const editingRecurringId = ref('');
         const showArchivedRecurring = ref(false);
+        const recurringDueDismissedDate = ref((() => {
+          try { return localStorage.getItem('cat_recurring_due_dismissed') || ''; } catch (_) { return ''; }
+        })());
+        const isLoggingAllDueToday = ref(false);
         const recurringForm = reactive({
           name: '',
           amount: '',
@@ -10626,6 +10670,70 @@
         const pausedRecurringBills = computed(() => {
           return enrichedRecurringBills.value.filter(b => b.status === 'paused');
         });
+
+        const dueTodayRecurringBills = computed(() => {
+          if (recurringDueDismissedDate.value === todayDateStr.value) return [];
+          return enrichedRecurringBills.value.filter(
+            b => b.status !== 'paused' && !b.loggedThisPeriod && b.dueDaysLeft === 0
+          );
+        });
+
+        const dueTodayRecurringTotal = computed(() => {
+          return +dueTodayRecurringBills.value.reduce((s, b) => s + (Number(b.amount) || 0), 0).toFixed(2);
+        });
+
+        function dismissDueTodayRecurringBanner() {
+          recurringDueDismissedDate.value = todayDateStr.value;
+          try {
+            localStorage.setItem('cat_recurring_due_dismissed', todayDateStr.value);
+          } catch (_) {}
+        }
+
+        async function logAllDueTodayRecurring() {
+          if (isLoggingAllDueToday.value) return;
+          const targets = [...dueTodayRecurringBills.value];
+          if (targets.length === 0) return;
+          const selectable = groupedTxAccountSections.value.flatMap(sec => sec.items);
+          const fallbackAccId = selectable.length > 0 ? selectable[0].id : '';
+          if (!fallbackAccId) {
+            showToast('请先添加一个可用账户');
+            return;
+          }
+          isLoggingAllDueToday.value = true;
+          try {
+            const list = loadRecurringBills();
+            let loggedCount = 0;
+            for (const item of targets) {
+              const accId = item.accountId && accounts.value.some(a => String(a.id) === String(item.accountId))
+                ? item.accountId
+                : fallbackAccId;
+              await AssetDB.recordTransaction({
+                type: 'expense',
+                amount: Number(item.amount),
+                category: item.category || '其他支出',
+                accountId: accId,
+                date: AssetDB.formatDate(),
+                notes: `[常付] ${item.name}`,
+                syncAccountBalance: true
+              });
+              const target = list.find(b => b.id === item.id);
+              if (target) {
+                target.lastLoggedPeriod = getCurrentPeriodKey(target.cycle || 'monthly');
+              }
+              loggedCount += 1;
+            }
+            saveRecurringBillsToLS(list);
+            recurringBills.value = list;
+            triggerHaptic('success');
+            showToast(`✅ 已将 ${loggedCount} 笔到期常付全部记入流水`);
+            await refreshAllData();
+            scheduleCloudAutoBackup();
+          } catch (e) {
+            showToast('批量入账失败：' + (e.message || '未知错误'));
+          } finally {
+            isLoggingAllDueToday.value = false;
+          }
+        }
 
         const recurringSummary = computed(() => {
           const active = enrichedRecurringBills.value.filter(b => b.status !== 'paused');
@@ -16315,6 +16423,11 @@
           activeSoftRecurring,
           activeFixedRecurring,
           pausedRecurringBills,
+          dueTodayRecurringBills,
+          dueTodayRecurringTotal,
+          isLoggingAllDueToday,
+          dismissDueTodayRecurringBanner,
+          logAllDueTodayRecurring,
           recurringSummary,
           detectedRecurringBills,
           getAccountLabelById,
