@@ -27,7 +27,7 @@
   <script src="./db.js?v=5"></script>
   <script src="./icloudSync.js"></script>
   <script src="./biometricLock.js"></script>
-  <script src="./components/CatButler.js?v=5.10.3"></script>
+  <script src="./components/CatButler.js?v=5.10.4"></script>
 
   <style>
     /* ================================================= */
@@ -3440,12 +3440,19 @@
         padding: 4px 16px 4px 6px;
         font-size: 11.5px;
         background-position: right 4px center !important;
+        touch-action: manipulation;
       }
       .analytics-footer-note {
         flex-direction: column;
         align-items: flex-start !important;
         gap: 4px;
         font-size: 11px;
+      }
+      input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+      select:not(.pill-select),
+      textarea {
+        font-size: 16px !important;
+        touch-action: manipulation;
       }
     }
   </style>
@@ -9478,6 +9485,7 @@
         const pendingReimbursementCount = computed(() => pendingReimbursementList.value.length);
 
         function openReimbursementModal() {
+          blurActiveInput();
           const selectable = groupedTxAccountSections.value.flatMap(sec => sec.items);
           const fallbackId = selectable.length > 0 ? selectable[0].id : '';
           for (const item of pendingReimbursementList.value) {
@@ -10068,6 +10076,7 @@
         });
 
         function openPhysicalAssetModal(item) {
+          blurActiveInput();
           editingPhysicalAssetId.value = item ? item.id : null;
           physicalAssetForm.name = item ? item.name : '';
           physicalAssetForm.category = item ? item.category : '电子设备';
@@ -10085,7 +10094,9 @@
           editingPhysicalAssetId.value = null;
         }
 
+        let isSubmittingPhysicalAsset = false;
         async function submitPhysicalAssetForm() {
+          if (isSubmittingPhysicalAsset) return;
           const name = (physicalAssetForm.name || '').trim();
           const price = parseFloat(physicalAssetForm.price);
           const purchaseDate = physicalAssetForm.purchaseDate || AssetDB.formatDate();
@@ -10093,6 +10104,7 @@
             showToast('请填写物品名称和有效金额');
             return;
           }
+          isSubmittingPhysicalAsset = true;
           try {
             if (editingPhysicalAssetId.value) {
               const isRetired = Boolean(physicalAssetForm.isRetired);
@@ -10121,6 +10133,8 @@
             physicalAssets.value = await AssetDB.getAllPhysicalAssets();
           } catch (e) {
             showToast('保存失败：' + (e.message || '未知错误'));
+          } finally {
+            isSubmittingPhysicalAsset = false;
           }
         }
 
@@ -12495,6 +12509,7 @@
         const txAutoBanner = ref('');
 
         function openNewTxModal() {
+          blurActiveInput();
           editingTxId.value = '';
           txAutoBanner.value = '';
           txForm.type = 'expense';
@@ -12522,6 +12537,7 @@
 
         function openEditTxModal(tx) {
           if (!tx) return;
+          blurActiveInput();
           showTxDetailModal.value = false;
           editingTxId.value = tx.id;
           txAutoBanner.value = '';
@@ -12665,7 +12681,17 @@
           } catch (_) {}
         }
 
+        function blurActiveInput() {
+          try {
+            const el = document.activeElement;
+            if (el && el !== document.body && typeof el.blur === 'function') {
+              el.blur();
+            }
+          } catch (_) {}
+        }
+
         function switchTab(tab) {
+          blurActiveInput();
           currentTab.value = tab;
           triggerHaptic('light');
           nextTick(() => {
@@ -13677,8 +13703,11 @@
           showAdjustModal.value = true;
         }
 
+        let isSubmittingAdjust = false;
         async function submitAdjustBalance() {
+          if (isSubmittingAdjust) return;
           if (!targetAdjustAccount.value) return;
+          isSubmittingAdjust = true;
           try {
             const finalBalance = adjustForm.mode === 'direct'
               ? (Number(adjustForm.newBalance) || 0)
@@ -13710,6 +13739,8 @@
             scheduleCloudAutoBackup();
           } catch (e) {
             alert('调额失败: ' + e.message);
+          } finally {
+            isSubmittingAdjust = false;
           }
         }
 
@@ -13770,6 +13801,7 @@
         }
 
         function openAddAccountModal(defaultParentId = '') {
+          blurActiveInput();
           isEditAccount.value = false;
           accountNameError.value = '';
           accountForm.id = '';
@@ -14032,13 +14064,16 @@
           focusManualAccountNameInput();
         }
 
+        let isSubmittingAccount = false;
         async function submitAccountForm() {
+          if (isSubmittingAccount) return;
           const trimmedName = accountForm.name.trim();
           if (!trimmedName) {
             showToast('请输入账户名称');
             return;
           }
 
+          isSubmittingAccount = true;
           try {
             const creditLimitVal = accountForm.type === 'credit'
               ? (Number(accountForm.creditLimit) || 0)
@@ -14201,6 +14236,8 @@
             }
           } catch (e) {
             alert('保存失败: ' + e.message);
+          } finally {
+            isSubmittingAccount = false;
           }
         }
 

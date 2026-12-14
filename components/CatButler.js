@@ -1680,7 +1680,7 @@
   .cb-fab-badge{position:absolute;top:-6px;right:-10px;background:var(--primary,#3b82f6);color:#fff;font-size:10px;font-weight:800;
     padding:2px 6px;border-radius:10px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.2);pointer-events:none}
   .cb-mask{position:fixed;inset:0;background:rgba(0,0,0,.42);z-index:1050;display:flex;align-items:flex-end;justify-content:center;animation:cbFade .2s ease}
-  .cb-sheet{width:100%;max-width:720px;height:83vh;background:var(--bg-card,#fff);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
+  .cb-sheet{width:100%;max-width:720px;height:83vh;background:var(--bg-card,#fff);
     border-radius:24px 24px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.25);display:flex;flex-direction:column;color:var(--text-main,#111);
     animation:cbUp .28s cubic-bezier(.2,.8,.2,1);padding-bottom:var(--safe-bottom,16px);position:relative;overflow:hidden}
   @keyframes cbUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
@@ -1714,7 +1714,11 @@
   .cb-edit .cb-full{grid-column:1 / -1}
   .cb-edit input,.cb-edit select{width:100%;height:34px;box-sizing:border-box;padding:0 8px;line-height:normal;border-radius:8px;border:1px solid var(--border-subtle,#ddd);
     background:var(--bg-subtle,#f7f7f7);color:var(--text-main,#111);font-size:13px;touch-action:manipulation}
-  @media (max-width:600px){.cb-edit input,.cb-edit select{font-size:16px}}
+  @media (max-width:600px){
+    .cb-root input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+    .cb-root select,
+    .cb-root textarea{font-size:16px !important;touch-action:manipulation}
+  }
   .cb-seg{display:flex;gap:4px}.cb-seg button{flex:1;padding:6px 0;border-radius:8px;border:1px solid var(--border-subtle,#ddd);
     background:var(--bg-subtle,#f7f7f7);color:var(--text-main,#111);font-size:12px;font-weight:700;cursor:pointer;touch-action:manipulation}
   .cb-seg button.cb-on-exp{background:#ef4444;color:#fff;border-color:#ef4444}.cb-seg button.cb-on-inc{background:#10b981;color:#fff;border-color:#10b981}
@@ -2687,6 +2691,9 @@
       function send() {
         const text = input.value.trim();
         if (!text) return;
+        if (inputEl.value && typeof inputEl.value.blur === 'function') {
+          inputEl.value.blur();
+        }
         messages.value.push({ role: 'user', type: 'text', text });
         input.value = '';
 
@@ -3024,6 +3031,9 @@
       let _fabCaptureHandled = false;
       function openSheet() {
         try {
+          if (document.activeElement && typeof document.activeElement.blur === 'function') {
+            document.activeElement.blur();
+          }
           _lastOpenTime = Date.now();
           open.value = true;
           scrollBottom();
