@@ -27,7 +27,7 @@
   <script src="./db.js?v=5"></script>
   <script src="./icloudSync.js"></script>
   <script src="./biometricLock.js"></script>
-  <script src="./components/CatButler.js?v=5.10.4"></script>
+  <script src="./components/CatButler.js?v=5.10.11"></script>
 
   <style>
     /* ================================================= */
@@ -1827,7 +1827,6 @@
       height: 100dvh;
       overscroll-behavior: contain;
       background: rgba(0, 0, 0, 0.72);
-      backdrop-filter: blur(8px);
       z-index: 100;
       display: flex;
       align-items: flex-end;
@@ -4791,31 +4790,39 @@
       <!-- ============================================== -->
       <div v-if="currentTab === 'analytics'" style="display: flex; flex-direction: column; gap: 14px;">
 
-        <!-- 子页面切换: 图表分析 / 日历账单 -->
+        <!-- 子页面切换: 图表分析 / 日历账单 / 物记 / 常付 -->
         <div class="filter-pills" style="margin-bottom: 2px; display: flex; width: 100%; gap: 6px;">
           <button
             class="pill"
-            style="flex: 1; min-width: 0; padding: 0 8px; font-size: 12.5px; text-align: center; font-weight: 700;"
+            style="flex: 1; min-width: 0; padding: 0 4px; font-size: 12px; text-align: center; font-weight: 700;"
             :class="{ active: analyticsSubView === 'chart' }"
             @click="analyticsSubView = 'chart'"
           >
-            📊 图表分析
+            📊 图表
           </button>
           <button
             class="pill"
-            style="flex: 1; min-width: 0; padding: 0 8px; font-size: 12.5px; text-align: center; font-weight: 700;"
+            style="flex: 1; min-width: 0; padding: 0 4px; font-size: 12px; text-align: center; font-weight: 700;"
             :class="{ active: analyticsSubView === 'calendar' }"
             @click="analyticsSubView = 'calendar'"
           >
-            📅 日历账单
+            📅 日历
           </button>
           <button
             class="pill"
-            style="flex: 1; min-width: 0; padding: 0 8px; font-size: 12.5px; text-align: center; font-weight: 700;"
+            style="flex: 1; min-width: 0; padding: 0 4px; font-size: 12px; text-align: center; font-weight: 700;"
             :class="{ active: analyticsSubView === 'things' }"
             @click="analyticsSubView = 'things'"
           >
             🧱 物记
+          </button>
+          <button
+            class="pill"
+            style="flex: 1; min-width: 0; padding: 0 4px; font-size: 12px; text-align: center; font-weight: 700;"
+            :class="{ active: analyticsSubView === 'recurring' }"
+            @click="analyticsSubView = 'recurring'"
+          >
+            🔁 常付
           </button>
         </div>
 
@@ -5404,6 +5411,197 @@
                   <span style="display: inline-block; margin-top: 4px; padding: 2px 7px; border-radius: 9999px; background: rgba(107, 114, 128, 0.14); color: #6b7280; font-size: 11px; font-weight: 700;">
                     持有 {{ item.usedDays }} 天
                   </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4.4 常付：固定支出与周期账单管理 -->
+        <div v-if="analyticsSubView === 'recurring'" style="display: flex; flex-direction: column; gap: 12px;">
+          <!-- 顶部汇总卡 -->
+          <div class="card">
+            <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;">
+              <div>
+                <div style="font-size: 12px; color: var(--text-muted); font-weight: 600;">
+                  月均固定支出（折合每月保底成本）
+                </div>
+                <div class="things-hero-val">
+                  <span>¥{{ hideAmount ? '•••' : formatNumber(recurringSummary.totalMonthly) }}</span>
+                  <span style="font-size: 13px; font-weight: 700; color: var(--text-secondary);">/ 月</span>
+                </div>
+              </div>
+              <button class="btn-primary" style="height: 32px; padding: 0 12px; border-radius: 9999px; font-size: 12.5px;" @click="openRecurringModal(null)">
+                ＋ 新增一项
+              </button>
+            </div>
+
+            <div class="analytics-summary-grid" style="margin-top: 0;">
+              <div class="analytics-stat-card">
+                <span class="analytics-stat-label">🏠 刚性开支</span>
+                <span class="analytics-stat-val">¥{{ hideAmount ? '•••' : formatNumber(recurringSummary.fixedSum) }}</span>
+              </div>
+              <div class="analytics-stat-card">
+                <span class="analytics-stat-label">📱 会员订阅</span>
+                <span class="analytics-stat-val">¥{{ hideAmount ? '•••' : formatNumber(recurringSummary.softSum) }}</span>
+              </div>
+              <div class="analytics-stat-card">
+                <span class="analytics-stat-label">⚠️ 临近扣费</span>
+                <span class="analytics-stat-val nowrap-stat" :style="{ color: recurringSummary.dueSoonCount > 0 ? '#d97706' : 'var(--text-main)' }">
+                  {{ recurringSummary.dueSoonCount }} 项
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 历史流水自动发现 -->
+          <div v-if="detectedRecurringBills.length > 0" class="card" style="background: linear-gradient(135deg, rgba(239, 246, 255, 0.9), rgba(245, 243, 255, 0.9)); border: 1px solid rgba(59, 130, 246, 0.22);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <span style="font-size: 12.5px; font-weight: 800; color: #1d4ed8;">🔍 检测到周期重复扣款</span>
+              <span style="font-size: 11px; color: var(--text-muted);">可一键纳入常付</span>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 7px;">
+              <div
+                v-for="d in detectedRecurringBills"
+                :key="d.key"
+                style="display: flex; justify-content: space-between; align-items: center; gap: 8px; background: var(--bg-card); padding: 9px 10px; border-radius: 12px; border: 1px solid var(--border-subtle);"
+              >
+                <div style="min-width: 0; flex: 1;">
+                  <div style="font-size: 13px; font-weight: 700; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                    {{ d.name }} · ¥{{ hideAmount ? '•••' : formatNumber(d.amount) }}/月
+                  </div>
+                  <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">
+                    已连续 {{ d.monthsCount }} 个月出现 · 每月 {{ d.day }} 日
+                  </div>
+                </div>
+                <div style="display: flex; gap: 6px; flex-shrink: 0;">
+                  <button type="button" class="btn-primary" style="height: 28px; padding: 0 10px; font-size: 11.5px; border-radius: 8px;" @click="adoptDetectedRecurring(d)">加入</button>
+                  <button type="button" class="btn-secondary" style="height: 28px; padding: 0 9px; font-size: 11.5px; border-radius: 8px;" @click="ignoreDetectedRecurring(d)">忽略</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 空状态 -->
+          <div v-if="activeSoftRecurring.length === 0 && activeFixedRecurring.length === 0 && pausedRecurringBills.length === 0" class="card" style="text-align: center; padding: 28px 16px;">
+            <div style="font-size: 32px; margin-bottom: 8px;">🔁</div>
+            <div style="font-size: 14px; font-weight: 700; color: var(--text-main);">还没有添加常付项目</div>
+            <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px; line-height: 1.5;">
+              支持按月、按季、按年登记房租、话费、年卡/月卡会员等固定支出；也可以直接对「喵管家」说「常付 视频VIP 25 每月17号」。
+            </div>
+            <button class="btn-primary" style="margin-top: 12px; height: 34px; padding: 0 16px; border-radius: 9999px; font-size: 12.5px;" @click="openRecurringModal(null)">
+              ＋ 添加第一项常付
+            </button>
+          </div>
+
+          <!-- 会员与软件订阅 + 刚性固定开支（统一对称卡片结构） -->
+          <template v-for="sec in [
+            { key: 'soft', title: '📱 会员与软件订阅（防忘退订）', icon: '📱', items: activeSoftRecurring },
+            { key: 'fixed', title: '🏠 刚性固定开支（到期一键入账）', icon: '🏠', items: activeFixedRecurring }
+          ]" :key="sec.key">
+            <template v-if="sec.items.length > 0">
+              <div style="display: flex; justify-content: space-between; align-items: center; padding: 0 2px; font-size: 12px; font-weight: 700; color: var(--text-muted);">
+                <span>{{ sec.title }}</span>
+                <span>{{ sec.items.length }} 项</span>
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 9px;">
+                <div
+                  v-for="item in sec.items"
+                  :key="item.id"
+                  class="card"
+                  :style="{
+                    padding: '12px 13px',
+                    borderColor: item.isDueSoon ? 'rgba(245, 158, 11, 0.55)' : undefined,
+                    background: item.isDueSoon ? 'rgba(254, 243, 199, 0.35)' : undefined
+                  }"
+                >
+                  <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                    <div style="display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1;">
+                      <div class="tx-icon-badge" style="width: 38px; height: 38px; flex-shrink: 0;">
+                        <span>{{ sec.icon }}</span>
+                      </div>
+                      <div style="min-width: 0;">
+                        <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                          <span style="font-size: 14px; font-weight: 800; color: var(--text-main);">{{ item.name }}</span>
+                          <span v-if="item.status === 'pending_cancel'" style="font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 6px; background: rgba(245, 158, 11, 0.18); color: #b45309;">待退订</span>
+                          <span v-else-if="item.loggedThisPeriod" style="font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 6px; background: rgba(16, 185, 129, 0.15); color: #059669;">{{ item.loggedBadgeText }}</span>
+                          <span v-else-if="item.isDueSoon" style="font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 6px; background: rgba(245, 158, 11, 0.18); color: #b45309;">{{ item.dueDaysLeft === 0 ? '今日扣费' : item.dueDaysLeft + '天内扣费' }}</span>
+                        </div>
+                        <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">
+                          {{ item.scheduleText }} · {{ item.category || '其他支出' }} · {{ getAccountLabelById(item.accountId) }}
+                        </div>
+                      </div>
+                    </div>
+                    <div style="text-align: right; flex-shrink: 0;">
+                      <div style="font-size: 15.5px; font-weight: 900; color: var(--text-main);">
+                        ¥{{ hideAmount ? '•••' : formatNumber(item.amount) }}<span style="font-size: 10.5px; font-weight: 600; color: var(--text-muted);"> {{ item.unitLabel }}</span>
+                      </div>
+                      <div v-if="item.cycle !== 'monthly'" style="font-size: 10.5px; color: var(--text-muted); margin-top: 1px;">
+                        折合 ¥{{ hideAmount ? '•••' : formatNumber(item.monthlyEq) }}/月
+                      </div>
+                    </div>
+                  </div>
+                  <div style="display: flex; gap: 7px; margin-top: 10px; padding-top: 9px; border-top: 1px dashed var(--border-subtle);">
+                    <button type="button" class="btn-secondary" style="flex: 1.25; height: 30px; justify-content: center; font-size: 11.5px; border-radius: 9px; color: var(--primary);" @click="logRecurringBillNow(item)">
+                      {{ item.loggedThisPeriod ? '再记一笔' : '一键记入流水' }}
+                    </button>
+                    <button
+                      v-if="sec.key === 'soft'"
+                      type="button"
+                      class="btn-secondary"
+                      style="flex: 1; height: 30px; justify-content: center; font-size: 11.5px; border-radius: 9px; color: #b45309;"
+                      @click="toggleRecurringCancel(item)"
+                    >
+                      {{ item.status === 'pending_cancel' ? '确认已退订' : '标记待退订' }}
+                    </button>
+                    <button
+                      v-else
+                      type="button"
+                      class="btn-secondary"
+                      style="flex: 1; height: 30px; justify-content: center; font-size: 11.5px; border-radius: 9px; color: #6b7280;"
+                      @click="pauseRecurringBill(item)"
+                    >
+                      暂停停用
+                    </button>
+                    <button type="button" class="btn-secondary" style="height: 30px; padding: 0 11px; justify-content: center; font-size: 11.5px; border-radius: 9px;" @click="openRecurringModal(item)">
+                      编辑
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </template>
+          </template>
+
+          <!-- 已停用 / 已退订折叠收纳区 -->
+          <div v-if="pausedRecurringBills.length > 0" style="margin-top: 2px;">
+            <button
+              type="button"
+              class="btn-secondary"
+              style="width: 100%; height: 36px; justify-content: space-between; padding: 0 12px; border-style: dashed; border-radius: 12px; font-size: 12px;"
+              @click="showArchivedRecurring = !showArchivedRecurring"
+            >
+              <span>📦 已停用 / 已退订（{{ pausedRecurringBills.length }} 项）</span>
+              <span>{{ showArchivedRecurring ? '收起 ▴' : '展开 ▾' }}</span>
+            </button>
+            <div v-if="showArchivedRecurring" style="display: flex; flex-direction: column; gap: 8px; margin-top: 8px;">
+              <div
+                v-for="item in pausedRecurringBills"
+                :key="item.id"
+                class="card"
+                style="padding: 11px 12px; opacity: 0.72;"
+              >
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                  <div style="min-width: 0;">
+                    <div style="font-size: 13.5px; font-weight: 700; color: var(--text-main);">
+                      {{ item.name }}
+                      <span style="font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 6px; background: rgba(107, 114, 128, 0.16); color: #6b7280; margin-left: 4px;">已停用</span>
+                    </div>
+                    <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">{{ item.scheduleText }} · ¥{{ formatNumber(item.amount) }} {{ item.unitLabel }}</div>
+                  </div>
+                  <div style="display: flex; gap: 6px; flex-shrink: 0;">
+                    <button type="button" class="btn-secondary" style="height: 28px; padding: 0 10px; font-size: 11.5px; border-radius: 8px;" @click="restoreRecurringBill(item)">恢复</button>
+                    <button type="button" class="btn-sm danger" style="height: 28px; padding: 0 10px; font-size: 11.5px; border-radius: 8px;" @click="deleteRecurringBillById(item.id)">删除</button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -7693,6 +7891,120 @@
       </div>
     </div>
 
+    <!-- 常付：新增 / 编辑周期支出弹窗 -->
+    <div v-if="showRecurringModal" class="modal-backdrop" @click.self="closeRecurringModal">
+      <div class="modal-box" style="max-width: 440px; max-height: 88vh; overflow-y: auto;">
+        <div class="modal-header">
+          <div class="modal-title">{{ editingRecurringId ? '✏️ 编辑常付项目' : '🔁 添加常付项目' }}</div>
+          <button class="modal-close" @click="closeRecurringModal">✕</button>
+        </div>
+        <form @submit.prevent="submitRecurringForm">
+          <div class="form-group">
+            <label class="form-label">项目名称</label>
+            <input v-model="recurringForm.name" type="text" class="form-input" placeholder="如：某视频VIP / 房租 / 88VIP年卡" required maxlength="30" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">扣款周期</label>
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;">
+              <button
+                v-for="cy in [{v:'monthly',l:'每月'},{v:'quarterly',l:'每季'},{v:'yearly',l:'每年'}]"
+                :key="cy.v"
+                type="button"
+                class="pill"
+                style="height: 36px; justify-content: center; font-size: 13px; font-weight: 700;"
+                :class="{ active: recurringForm.cycle === cy.v }"
+                @click="recurringForm.cycle = cy.v; recurringForm.month = cy.v === 'quarterly' ? (((Number(recurringForm.month) - 1 + 12) % 3) + 1) : recurringForm.month"
+              >
+                {{ cy.l }}
+              </button>
+            </div>
+          </div>
+          <div style="display: grid; gap: 10px;" :style="{ gridTemplateColumns: (recurringForm.cycle === 'yearly' || recurringForm.cycle === 'quarterly') ? '1fr 1fr 0.8fr' : '1fr 1fr' }">
+            <div class="form-group">
+              <label class="form-label">{{ recurringForm.cycle === 'yearly' ? '每年金额 (元)' : (recurringForm.cycle === 'quarterly' ? '每季金额 (元)' : '每月金额 (元)') }}</label>
+              <input v-model="recurringForm.amount" type="number" step="0.01" min="0.01" class="form-input" placeholder="25" required />
+            </div>
+            <div v-if="recurringForm.cycle === 'yearly'" class="form-group">
+              <label class="form-label">扣费月份</label>
+              <input v-model.number="recurringForm.month" type="number" min="1" max="12" class="form-input" placeholder="6" required />
+            </div>
+            <div v-else-if="recurringForm.cycle === 'quarterly'" class="form-group">
+              <label class="form-label">季度月份</label>
+              <select v-model.number="recurringForm.month" class="form-select">
+                <option :value="1">第1个月 (1/4/7/10月)</option>
+                <option :value="2">第2个月 (2/5/8/11月)</option>
+                <option :value="3">第3个月 (3/6/9/12月)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">扣费日期 (1-31)</label>
+              <input v-model.number="recurringForm.day" type="number" min="1" max="31" class="form-input" placeholder="15" required />
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">支出类型</label>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+              <button type="button" class="pill" style="height: 36px; justify-content: center; font-size: 12.5px; font-weight: 700;" :class="{ active: recurringForm.kind === 'soft' }" @click="recurringForm.kind = 'soft'">
+                📱 会员/软件订阅
+              </button>
+              <button type="button" class="pill" style="height: 36px; justify-content: center; font-size: 12.5px; font-weight: 700;" :class="{ active: recurringForm.kind === 'fixed' }" @click="recurringForm.kind = 'fixed'">
+                🏠 刚性固定开支
+              </button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">入账分类</label>
+            <div style="display: flex; flex-wrap: wrap; gap: 6px; max-height: 112px; overflow-y: auto; padding: 2px 0;">
+              <button
+                v-for="c in expenseCategories"
+                :key="c.name"
+                type="button"
+                class="pill"
+                style="height: 28px; padding: 0 9px; font-size: 11.5px;"
+                :class="{ active: recurringForm.category === c.name }"
+                @click="recurringForm.category = c.name"
+              >
+                {{ c.emoji }} {{ c.name }}
+              </button>
+            </div>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label">扣款账户</label>
+              <select v-model="recurringForm.accountId" class="form-select">
+                <option value="">默认 / 未指定</option>
+                <optgroup v-for="sec in groupedTxAccountSections" :key="sec.key" :label="sec.label">
+                  <option v-for="acc in sec.items" :key="acc.id" :value="acc.id">{{ acc.label }}</option>
+                </optgroup>
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label">备注 (选填)</label>
+              <input v-model="recurringForm.note" type="text" class="form-input" placeholder="如：微信自动扣费" maxlength="40" />
+            </div>
+          </div>
+
+          <div style="display: flex; gap: 10px; margin-top: 16px;">
+            <button
+              v-if="editingRecurringId"
+              type="button"
+              class="btn-sm danger"
+              style="height: 42px; padding: 0 14px; border-radius: 12px; font-size: 13.5px; font-weight: 700;"
+              @click="deleteRecurringFromModal"
+            >
+              删除
+            </button>
+            <button type="button" class="btn-secondary" style="flex: 1; height: 42px; justify-content: center; border-radius: 12px;" @click="closeRecurringModal">
+              取消
+            </button>
+            <button type="submit" class="btn-primary" style="flex: 1.3; height: 42px; justify-content: center; border-radius: 12px;">
+              保存
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
     <!-- 待报销 / 代垫应收款闭环弹窗 -->
     <div v-if="showReimbursementModal" class="modal-backdrop" @click.self="showReimbursementModal = false">
       <div class="modal-box" style="max-width: 480px; max-height: 86vh; display: flex; flex-direction: column;">
@@ -8271,8 +8583,19 @@
             }
           }
         });
-        const currentVersion = ref('v5.10.0');
+        const currentVersion = ref('v5.11.0');
         const versionHistoryList = [
+          {
+            version: 'v5.11.0',
+            date: '2026-12-14',
+            title: '🔁 常付周期账单管理、喵管家常付闭环与全站交互稳定性加固',
+            features: [
+              '「统计 ➔ 🔁 常付」上线：支持每月、每季（指定季度第几个月及日期）、每年（指定月份及日期）多周期固定支出与会员订阅管理，自动折算月均保底成本，支持历史流水重复扣款自动发现、临期扣费提示、一键记入流水、标记待退订及已停用折叠收纳；',
+              '喵管家打通「常付」全流程：支持一句话登记常付（如「常付 视频VIP 25 每月17号」「常付 季卡 68 每季第2个月8号」）、一句话查询常付清单，并在确认/查询卡片内直接点击「一键记入流水 / 入账」；',
+              '全站交互与稳定性加固：排查并消除移动端原生选择器卡死与自动缩放隐患、移除弹窗遮罩 backdrop-filter、补充切换失焦与提交防重入锁，同时完善礼金人情关键词与完整日期解析；',
+              '新手指南扩充至 10 页：新增「🔁 常付：周期固定支出与包月管理」实景图文指南，全量备份纳入常付数据，缓存升级至 CatButler.js?v=5.10.11 与 personal-asset-pwa-v100。'
+            ]
+          },
           {
             version: 'v5.10.0',
             date: '2026-12-04',
@@ -9554,6 +9877,13 @@
             actionType: 'things'
           },
           {
+            title: '🔁 常付：周期固定支出与包月管理',
+            img: 'assets/guide/guide-11.jpg',
+            desc: '在「统计 ➔ 常付」管理房租、话费、连续包月/季付/年卡等固定支出，自动折算月均保底成本；支持历史流水自动发现、到点「一键记入流水」，也可直接对喵管家说「常付 视频VIP 25 每月17号」。',
+            actionLabel: '去看看常付',
+            actionType: 'recurring'
+          },
+          {
             title: '🔖 待报销 / 代垫应收款闭环',
             img: 'assets/guide/guide-7.jpg',
             desc: '记账或对喵管家说「吃饭500待报销」即可标记代垫：账户真实扣款但不计入本月消费饼图；回款时在总览点「待报销」一键核销恢复余额。',
@@ -9626,6 +9956,9 @@
             switchTab('transactions');
           } else if (slide.actionType === 'things') {
             analyticsSubView.value = 'things';
+            switchTab('analytics');
+          } else if (slide.actionType === 'recurring') {
+            analyticsSubView.value = 'recurring';
             switchTab('analytics');
           } else if (slide.actionType === 'reimbursement') {
             switchTab('overview');
@@ -10147,6 +10480,446 @@
             showToast('已删除物记');
           } catch (e) {
             showToast('删除失败：' + (e.message || '未知错误'));
+          }
+        }
+
+        // ==========================================
+        // 1.7 常付：每月固定支出与连续包月管理
+        // ==========================================
+        const LS_RECURRING_BILLS = 'cat_recurring_bills';
+        const LS_RECURRING_IGNORED = 'cat_recurring_ignored';
+
+        function loadRecurringBills() {
+          try {
+            const raw = JSON.parse(localStorage.getItem(LS_RECURRING_BILLS) || '[]');
+            return Array.isArray(raw) ? raw : [];
+          } catch (_) { return []; }
+        }
+        function saveRecurringBillsToLS(list) {
+          try {
+            localStorage.setItem(LS_RECURRING_BILLS, JSON.stringify(Array.isArray(list) ? list : []));
+          } catch (_) {}
+        }
+        function loadRecurringIgnored() {
+          try {
+            const raw = JSON.parse(localStorage.getItem(LS_RECURRING_IGNORED) || '[]');
+            return Array.isArray(raw) ? raw : [];
+          } catch (_) { return []; }
+        }
+        function saveRecurringIgnoredToLS(list) {
+          try {
+            localStorage.setItem(LS_RECURRING_IGNORED, JSON.stringify(Array.isArray(list) ? list : []));
+          } catch (_) {}
+        }
+
+        const recurringBills = ref(loadRecurringBills());
+        const recurringIgnored = ref(loadRecurringIgnored());
+        const showRecurringModal = ref(false);
+        const editingRecurringId = ref('');
+        const showArchivedRecurring = ref(false);
+        const recurringForm = reactive({
+          name: '',
+          amount: '',
+          cycle: 'monthly',
+          month: new Date().getMonth() + 1,
+          day: new Date().getDate(),
+          kind: 'soft',
+          category: '休闲娱乐',
+          accountId: '',
+          note: ''
+        });
+
+        function getCurrentPeriodKey(cycle = 'monthly') {
+          const d = new Date();
+          const y = d.getFullYear();
+          const m = d.getMonth() + 1;
+          if (cycle === 'yearly') return `${y}`;
+          if (cycle === 'quarterly') return `${y}-Q${Math.ceil(m / 3)}`;
+          return `${y}-${String(m).padStart(2, '0')}`;
+        }
+
+        function calcDueDaysLeft(item) {
+          const now = new Date();
+          const y = now.getFullYear();
+          const m = now.getMonth();
+          const todayStart = new Date(y, m, now.getDate()).getTime();
+          const cycle = item.cycle || 'monthly';
+          const day = Math.max(1, Math.min(31, Number(item.day) || 1));
+
+          if (cycle === 'yearly') {
+            const targetMonth = Math.max(1, Math.min(12, Number(item.month) || (m + 1))) - 1;
+            const daysInTarget = new Date(y, targetMonth + 1, 0).getDate();
+            let candidate = new Date(y, targetMonth, Math.min(day, daysInTarget)).getTime();
+            if (candidate < todayStart) {
+              const nextDays = new Date(y + 1, targetMonth + 1, 0).getDate();
+              candidate = new Date(y + 1, targetMonth, Math.min(day, nextDays)).getTime();
+            }
+            return Math.max(0, Math.round((candidate - todayStart) / 86400000));
+          }
+
+          if (cycle === 'quarterly') {
+            const qSlot = ((Math.max(1, Math.min(12, Number(item.month) || (m + 1))) - 1) % 3);
+            let best = Infinity;
+            for (let k = 0; k < 6; k++) {
+              const tm = qSlot + k * 3;
+              const ty = y + Math.floor(tm / 12);
+              const rm = tm % 12;
+              const dim = new Date(ty, rm + 1, 0).getDate();
+              const cand = new Date(ty, rm, Math.min(day, dim)).getTime();
+              if (cand >= todayStart && cand < best) { best = cand; break; }
+            }
+            if (best === Infinity) return 30;
+            return Math.max(0, Math.round((best - todayStart) / 86400000));
+          }
+
+          const daysInMonth = new Date(y, m + 1, 0).getDate();
+          const targetDay = Math.min(day, daysInMonth);
+          if (targetDay >= now.getDate()) return targetDay - now.getDate();
+          const nextDaysInMonth = new Date(y, m + 2, 0).getDate();
+          return (daysInMonth - now.getDate()) + Math.min(day, nextDaysInMonth);
+        }
+
+        function enrichRecurringItem(item) {
+          const cycle = item.cycle === 'quarterly' || item.cycle === 'yearly' ? item.cycle : 'monthly';
+          const periodKey = getCurrentPeriodKey(cycle);
+          const loggedPeriodVal = item.lastLoggedPeriod || item.lastLoggedMonth || '';
+          const loggedThisPeriod = loggedPeriodVal === periodKey;
+          const dueDaysLeft = calcDueDaysLeft({ ...item, cycle });
+          const isDueSoon = item.status !== 'paused' && !loggedThisPeriod && dueDaysLeft <= 3;
+          const amt = Number(item.amount) || 0;
+          const monthlyEq = cycle === 'yearly' ? amt / 12 : (cycle === 'quarterly' ? amt / 3 : amt);
+          const unitLabel = cycle === 'yearly' ? '/ 年' : (cycle === 'quarterly' ? '/ 季' : '/ 月');
+          const loggedBadgeText = cycle === 'yearly' ? '本年已记' : (cycle === 'quarterly' ? '本季已记' : '本月已记');
+          const qMonthIndex = ((Math.max(1, Number(item.month) || 1) - 1) % 3) + 1;
+          const scheduleText = cycle === 'yearly'
+            ? `每年 ${item.month || 1} 月 ${item.day || 1} 日`
+            : (cycle === 'quarterly' ? `每季第${qMonthIndex}个月 ${item.day || 1} 日` : `每月 ${item.day || 1} 日`);
+          return {
+            ...item,
+            cycle,
+            monthlyEq: +monthlyEq.toFixed(2),
+            unitLabel,
+            loggedBadgeText,
+            scheduleText,
+            loggedThisPeriod,
+            dueDaysLeft,
+            isDueSoon
+          };
+        }
+
+        const enrichedRecurringBills = computed(() => {
+          return (recurringBills.value || []).map(enrichRecurringItem);
+        });
+
+        const activeSoftRecurring = computed(() => {
+          return enrichedRecurringBills.value
+            .filter(b => b.status !== 'paused' && b.kind !== 'fixed')
+            .sort((a, b) => (a.isDueSoon === b.isDueSoon ? a.dueDaysLeft - b.dueDaysLeft : (a.isDueSoon ? -1 : 1)));
+        });
+
+        const activeFixedRecurring = computed(() => {
+          return enrichedRecurringBills.value
+            .filter(b => b.status !== 'paused' && b.kind === 'fixed')
+            .sort((a, b) => (a.isDueSoon === b.isDueSoon ? a.dueDaysLeft - b.dueDaysLeft : (a.isDueSoon ? -1 : 1)));
+        });
+
+        const pausedRecurringBills = computed(() => {
+          return enrichedRecurringBills.value.filter(b => b.status === 'paused');
+        });
+
+        const recurringSummary = computed(() => {
+          const active = enrichedRecurringBills.value.filter(b => b.status !== 'paused');
+          const softSum = active.filter(b => b.kind !== 'fixed').reduce((s, b) => s + (Number(b.monthlyEq) || 0), 0);
+          const fixedSum = active.filter(b => b.kind === 'fixed').reduce((s, b) => s + (Number(b.monthlyEq) || 0), 0);
+          const dueSoonCount = active.filter(b => b.isDueSoon).length;
+          return {
+            softSum: +softSum.toFixed(2),
+            fixedSum: +fixedSum.toFixed(2),
+            totalMonthly: +(softSum + fixedSum).toFixed(2),
+            dueSoonCount
+          };
+        });
+
+        // 从历史流水自动扫描疑似按月重复扣费
+        const detectedRecurringBills = computed(() => {
+          const txs = Array.isArray(transactions.value) ? transactions.value : [];
+          if (txs.length < 2) return [];
+          const existingNames = new Set((recurringBills.value || []).map(b => String(b.name || '').trim().toLowerCase()));
+          const ignoredSet = new Set((recurringIgnored.value || []).map(k => String(k).toLowerCase()));
+
+          const groups = new Map();
+          for (const tx of txs) {
+            if (!tx || tx.type !== 'expense' || tx.reimbursementStatus === 'pending') continue;
+            const amt = Number(tx.amount || 0);
+            if (!(amt > 0)) continue;
+            const rawNote = String(tx.notes || '')
+              .replace(/^\[喵咪管家\]\s*/, '')
+              .replace(/^(微信|支付宝|银行卡|招行|工行|建行|农行|中行)\s*/g, '')
+              .trim();
+            const label = rawNote || String(tx.category || '').trim();
+            if (!label || label.length > 24) continue;
+            const normKey = label.toLowerCase();
+            if (existingNames.has(normKey) || ignoredSet.has(normKey)) continue;
+            const dateStr = String(tx.date || '');
+            const ym = dateStr.slice(0, 7);
+            const dayNum = parseInt(dateStr.slice(8, 10), 10) || 15;
+            if (!/^\d{4}-\d{2}$/.test(ym)) continue;
+
+            if (!groups.has(normKey)) {
+              groups.set(normKey, { key: normKey, name: label, category: tx.category || '其他支出', accountId: tx.accountId || '', entries: [] });
+            }
+            groups.get(normKey).entries.push({ ym, day: dayNum, amount: amt, accountId: tx.accountId || '', category: tx.category || '其他支出' });
+          }
+
+          const results = [];
+          for (const g of groups.values()) {
+            const distinctMonths = new Set(g.entries.map(e => e.ym));
+            if (distinctMonths.size < 2) continue;
+            const amounts = g.entries.map(e => e.amount);
+            const avgAmt = amounts.reduce((s, v) => s + v, 0) / amounts.length;
+            const maxDiffRatio = Math.max(...amounts.map(a => Math.abs(a - avgAmt) / Math.max(avgAmt, 1)));
+            const isSubKeyword = /(会员|vip|包月|订阅|icloud|网盘|话费|宽带|房租|物业|保险|车位)/i.test(g.name);
+            if (maxDiffRatio > 0.15 && !isSubKeyword) continue;
+
+            const days = g.entries.map(e => e.day);
+            const avgDay = Math.max(1, Math.min(31, Math.round(days.reduce((s, v) => s + v, 0) / days.length)));
+            const latest = g.entries[0];
+            const kind = /(房租|房贷|物业|话费|宽带|水电|燃气|保险|车位|供暖)/.test(g.name) ? 'fixed' : 'soft';
+            results.push({
+              key: g.key,
+              name: g.name,
+              amount: +avgAmt.toFixed(2),
+              day: avgDay,
+              kind,
+              category: latest.category || g.category,
+              accountId: latest.accountId || g.accountId || '',
+              monthsCount: distinctMonths.size
+            });
+          }
+          return results.sort((a, b) => b.monthsCount - a.monthsCount || b.amount - a.amount).slice(0, 5);
+        });
+
+        function getAccountLabelById(accId) {
+          if (!accId) return '默认账户';
+          const acc = accounts.value.find(a => String(a.id) === String(accId));
+          if (!acc) return '默认账户';
+          if (acc.parentId) {
+            const p = accounts.value.find(a => String(a.id) === String(acc.parentId));
+            return p ? `${p.name} - ${acc.name}` : acc.name;
+          }
+          return acc.name;
+        }
+
+        function openRecurringModal(item) {
+          blurActiveInput();
+          if (item) {
+            editingRecurringId.value = item.id;
+            recurringForm.name = item.name || '';
+            recurringForm.amount = String(item.amount || '');
+            recurringForm.cycle = item.cycle === 'quarterly' || item.cycle === 'yearly' ? item.cycle : 'monthly';
+            const rawMonth = Number(item.month || (new Date().getMonth() + 1));
+            recurringForm.month = recurringForm.cycle === 'quarterly' ? (((rawMonth - 1) % 3) + 1) : rawMonth;
+            recurringForm.day = Number(item.day || 15);
+            recurringForm.kind = item.kind === 'fixed' ? 'fixed' : 'soft';
+            recurringForm.category = item.category || '休闲娱乐';
+            recurringForm.accountId = item.accountId || '';
+            recurringForm.note = item.note || '';
+          } else {
+            editingRecurringId.value = '';
+            recurringForm.name = '';
+            recurringForm.amount = '';
+            recurringForm.cycle = 'monthly';
+            recurringForm.month = new Date().getMonth() + 1;
+            recurringForm.day = new Date().getDate();
+            recurringForm.kind = 'soft';
+            recurringForm.category = '休闲娱乐';
+            const selectable = groupedTxAccountSections.value.flatMap(sec => sec.items);
+            recurringForm.accountId = selectable.length > 0 ? selectable[0].id : '';
+            recurringForm.note = '';
+          }
+          showRecurringModal.value = true;
+        }
+
+        function closeRecurringModal() {
+          showRecurringModal.value = false;
+          editingRecurringId.value = '';
+        }
+
+        let isSubmittingRecurring = false;
+        function submitRecurringForm() {
+          if (isSubmittingRecurring) return;
+          const name = (recurringForm.name || '').trim();
+          const amount = parseFloat(recurringForm.amount);
+          const cycle = recurringForm.cycle === 'quarterly' || recurringForm.cycle === 'yearly' ? recurringForm.cycle : 'monthly';
+          const month = Math.max(1, Math.min(12, parseInt(recurringForm.month, 10) || (new Date().getMonth() + 1)));
+          const day = Math.max(1, Math.min(31, parseInt(recurringForm.day, 10) || 15));
+          if (!name || isNaN(amount) || amount <= 0) {
+            showToast('请填写名称和有效金额');
+            return;
+          }
+          isSubmittingRecurring = true;
+          try {
+            const list = loadRecurringBills();
+            if (editingRecurringId.value) {
+              const idx = list.findIndex(b => b.id === editingRecurringId.value);
+              if (idx !== -1) {
+                list[idx] = {
+                  ...list[idx],
+                  name,
+                  amount: +amount.toFixed(2),
+                  cycle,
+                  month,
+                  day,
+                  kind: recurringForm.kind === 'fixed' ? 'fixed' : 'soft',
+                  category: recurringForm.category || '休闲娱乐',
+                  accountId: recurringForm.accountId || '',
+                  note: (recurringForm.note || '').trim()
+                };
+              }
+              showToast('已更新常付项目');
+            } else {
+              list.unshift({
+                id: 'rec_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+                name,
+                amount: +amount.toFixed(2),
+                cycle,
+                month,
+                day,
+                kind: recurringForm.kind === 'fixed' ? 'fixed' : 'soft',
+                category: recurringForm.category || '休闲娱乐',
+                accountId: recurringForm.accountId || '',
+                note: (recurringForm.note || '').trim(),
+                status: 'active',
+                lastLoggedPeriod: '',
+                createdAt: Date.now()
+              });
+              showToast(`已添加「${name}」到常付`);
+            }
+            saveRecurringBillsToLS(list);
+            recurringBills.value = list;
+            closeRecurringModal();
+            scheduleCloudAutoBackup();
+          } finally {
+            isSubmittingRecurring = false;
+          }
+        }
+
+        function deleteRecurringFromModal() {
+          if (!editingRecurringId.value) return;
+          deleteRecurringBillById(editingRecurringId.value);
+          closeRecurringModal();
+        }
+
+        function deleteRecurringBillById(id) {
+          const list = loadRecurringBills().filter(b => b.id !== id);
+          saveRecurringBillsToLS(list);
+          recurringBills.value = list;
+          showToast('已删除常付项目');
+          scheduleCloudAutoBackup();
+        }
+
+        function pauseRecurringBill(item) {
+          if (!item) return;
+          const list = loadRecurringBills();
+          const target = list.find(b => b.id === item.id);
+          if (!target) return;
+          target.status = 'paused';
+          saveRecurringBillsToLS(list);
+          recurringBills.value = list;
+          showToast('已移入底部「已停用」收纳');
+          scheduleCloudAutoBackup();
+        }
+
+        function toggleRecurringCancel(item) {
+          if (!item) return;
+          const list = loadRecurringBills();
+          const target = list.find(b => b.id === item.id);
+          if (!target) return;
+          target.status = target.status === 'pending_cancel' ? 'paused' : 'pending_cancel';
+          saveRecurringBillsToLS(list);
+          recurringBills.value = list;
+          showToast(target.status === 'pending_cancel' ? '已标记为待退订，记得关闭自动续费' : '已移入底部「已停用」收纳');
+          scheduleCloudAutoBackup();
+        }
+
+        function restoreRecurringBill(item) {
+          if (!item) return;
+          const list = loadRecurringBills();
+          const target = list.find(b => b.id === item.id);
+          if (!target) return;
+          target.status = 'active';
+          saveRecurringBillsToLS(list);
+          recurringBills.value = list;
+          showToast(`已恢复「${target.name}」`);
+          scheduleCloudAutoBackup();
+        }
+
+        function adoptDetectedRecurring(d) {
+          if (!d) return;
+          const list = loadRecurringBills();
+          list.unshift({
+            id: 'rec_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+            name: d.name,
+            amount: Number(d.amount || 0),
+            day: Number(d.day || 15),
+            kind: d.kind === 'fixed' ? 'fixed' : 'soft',
+            category: d.category || '休闲娱乐',
+            accountId: d.accountId || '',
+            note: '自动识别加入',
+            status: 'active',
+            lastLoggedMonth: '',
+            createdAt: Date.now()
+          });
+          saveRecurringBillsToLS(list);
+          recurringBills.value = list;
+          showToast(`已将「${d.name}」加入常付`);
+          scheduleCloudAutoBackup();
+        }
+
+        function ignoreDetectedRecurring(d) {
+          if (!d || !d.key) return;
+          const next = Array.from(new Set([...(recurringIgnored.value || []), d.key]));
+          saveRecurringIgnoredToLS(next);
+          recurringIgnored.value = next;
+        }
+
+        let isLoggingRecurring = false;
+        async function logRecurringBillNow(item) {
+          if (isLoggingRecurring || !item) return;
+          isLoggingRecurring = true;
+          try {
+            const selectable = groupedTxAccountSections.value.flatMap(sec => sec.items);
+            const accId = item.accountId && accounts.value.some(a => String(a.id) === String(item.accountId))
+              ? item.accountId
+              : (selectable.length > 0 ? selectable[0].id : '');
+            if (!accId) {
+              showToast('请先添加一个可用账户');
+              return;
+            }
+            await AssetDB.recordTransaction({
+              type: 'expense',
+              amount: Number(item.amount),
+              category: item.category || '其他支出',
+              accountId: accId,
+              date: AssetDB.formatDate(),
+              notes: `[常付] ${item.name}`,
+              syncAccountBalance: true
+            });
+            const list = loadRecurringBills();
+            const target = list.find(b => b.id === item.id);
+            if (target) {
+              target.lastLoggedPeriod = getCurrentPeriodKey(target.cycle || 'monthly');
+              saveRecurringBillsToLS(list);
+              recurringBills.value = list;
+            }
+            triggerHaptic('success');
+            showToast(`✅ 已记入流水：${item.name} -¥${formatNumber(item.amount)}`);
+            await refreshAllData();
+            scheduleCloudAutoBackup();
+          } catch (e) {
+            showToast('入账失败：' + (e.message || '未知错误'));
+          } finally {
+            isLoggingRecurring = false;
           }
         }
 
@@ -11965,6 +12738,8 @@
             Object.assign(overview, stats);
             trendSnapshots.value = trends;
             physicalAssets.value = pAssets;
+            recurringBills.value = loadRecurringBills();
+            recurringIgnored.value = loadRecurringIgnored();
 
             const comboItems = assetComboChart.value.items;
             if (comboItems.length > 0) {
@@ -15531,7 +16306,29 @@
           calendarMonthSummary,
           selectedDateTransactions,
           selectedDateExpense,
-          selectedDateIncome
+          selectedDateIncome,
+          recurringBills,
+          showRecurringModal,
+          editingRecurringId,
+          showArchivedRecurring,
+          recurringForm,
+          activeSoftRecurring,
+          activeFixedRecurring,
+          pausedRecurringBills,
+          recurringSummary,
+          detectedRecurringBills,
+          getAccountLabelById,
+          openRecurringModal,
+          closeRecurringModal,
+          submitRecurringForm,
+          deleteRecurringFromModal,
+          deleteRecurringBillById,
+          toggleRecurringCancel,
+          pauseRecurringBill,
+          restoreRecurringBill,
+          adoptDetectedRecurring,
+          ignoreDetectedRecurring,
+          logRecurringBillNow
         };
       }
     });

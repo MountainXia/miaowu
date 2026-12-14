@@ -1658,11 +1658,185 @@
     };
   }
 
+  function parseCreateRecurringIntent(text, accounts, defaultAccountId, now = new Date()) {
+    const raw = String(text || '').trim();
+    if (!raw) return null;
+    // 排除纯查询语句
+    if (/多少|有哪些|列表|清单|合计|总计|看看|查一下|查询/.test(raw) && !/新增|添加|记一笔|记常付|设为/.test(raw)) {
+      return null;
+    }
+    const hasTrigger = /(?:常付|连续包月|连续包季|连续包年|包月|包季|包年|自动续费|每月固定|固定支出|年付|季付)/.test(raw)
+      || /(?:每|每个)(?:月|季|年)\s*(?:\d{1,2}\s*[月号日])?/.test(raw);
+    if (!hasTrigger) return null;
+
+    // 1. 提取周期、月份与扣费日（必须先于金额提取，避免把“17号”当成金额17）
+    const curDate = now instanceof Date ? now : new Date();
+    let cycle = 'monthly';
+    let month = curDate.getMonth() + 1;
+    let day = curDate.getDate();
+    let workText = raw;
+
+    const yearlyFullMatch = workText.match(/(?:每年|包年|年付)\s*(\d{1,2})\s*月\s*(\d{1,2})\s*[号日]?/);
+    if (yearlyFullMatch) {
+      cycle = 'yearly';
+      const pm = parseInt(yearlyFullMatch[1], 10);
+      const pd = parseInt(yearlyFullMatch[2], 10);
+      if (pm >= 1 && pm <= 12) month = pm;
+      if (pd >= 1 && pd <= 31) day = pd;
+      workText = workText.replace(yearlyFullMatch[0], ' ');
+    } else if (/(?:每年|包年|年付)/.test(workText)) {
+      cycle = 'yearly';
+      const mdMatch = workText.match(/(\d{1,2})\s*月\s*(\d{1,2})\s*[号日]?/);
+      if (mdMatch) {
+        const pm = parseInt(mdMatch[1], 10);
+        const pd = parseInt(mdMatch[2], 10);
+        if (pm >= 1 && pm <= 12) month = pm;
+        if (pd >= 1 && pd <= 31) day = pd;
+        workText = workText.replace(mdMatch[0], ' ');
+      }
+      workText = workText.replace(/(?:每年|包年|年付)/g, ' ');
+    } else if (/(?:每季|包季|季付)/.test(workText)) {
+      cycle = 'quarterly';
+      const qFullMatch = workText.match(/(?:每季|包季|季付)\s*第?\s*([123])\s*个?月\s*(\d{1,2})\s*[号日]?/);
+      const qdMatch = workText.match(/(?:每季|包季|季付)\s*(\d{1,2})\s*[号日]?/);
+      if (qFullMatch) {
+        month = parseInt(qFullMatch[1], 10);
+        const pd = parseInt(qFullMatch[2], 10);
+        if (pd >= 1 && pd <= 31) day = pd;
+        workText = workText.replace(qFullMatch[0], ' ');
+      } else {
+        month = ((curDate.getMonth()) % 3) + 1;
+        if (qdMatch) {
+          const pd = parseInt(qdMatch[1], 10);
+          if (pd >= 1 && pd <= 31) day = pd;
+          workText = workText.replace(qdMatch[0], ' ');
+        } else {
+          workText = workText.replace(/(?:每季|包季|季付)/g, ' ');
+        }
+      }
+    } else {
+      const dayMatch = workText.match(/(?:每|每个)月\s*(\d{1,2})\s*[号日]?/);
+      if (dayMatch) {
+        const parsedDay = parseInt(dayMatch[1], 10);
+        if (parsedDay >= 1 && parsedDay <= 31) day = parsedDay;
+        workText = workText.replace(dayMatch[0], ' ');
+      }
+    }
+
+    // 2. 匹配账户
+    const matchedAccId = matchAccount(workText, accounts || [], defaultAccountId ? [defaultAccountId] : []);
+    const accountId = (matchedAccId !== undefined && matchedAccId !== null)
+      ? matchedAccId
+      : (defaultAccountId || '');
+    if (matchedAccId !== undefined && matchedAccId !== null) {
+      const accObj = (accounts || []).find(a => a && String(a.id) === String(matchedAccId));
+      if (accObj && accObj.name) {
+        workText = workText.split(accObj.name).join(' ');
+      }
+    }
+    workText = workText.replace(/(?:招行|工行|建行|农行|中行|交行|中信|民生|浦发|兴业|平安|广发|光大|邮储|微信|支付宝|云闪付|现金|储蓄卡|信用卡|银行卡)\s*$/g, ' ');
+
+    // 3. 提取金额
+    let amount = 0;
+    const amtMatch = workText.match(/(\d+(?:\.\d{1,2})?)\s*(?:元|块)?/);
+    if (amtMatch) {
+      amount = Math.round(parseFloat(amtMatch[1]) * 100) / 100;
+      workText = workText.replace(amtMatch[0], ' ');
+    }
+
+    // 4. 清理名称
+    const cleanName = workText
+      .replace(/(?:新增常付|记常付|添加常付|记录常付|设为常付|常付|连续包月|连续包季|连续包年|自动续费|每月固定支出|每月固定|固定支出|包月|包季|包年|年付|季付|每月|每个月|每季|每年|扣费|扣款|元|块)/g, ' ')
+      .replace(/[：:，,。！!]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    const name = cleanName || '周期固定支出';
+
+    // 5. 推断类型（soft 会员订阅 vs fixed 刚性开支）与分类
+    const isSoft = /(?:会员|vip|包月|包季|包年|订阅|icloud|网盘|视频|音乐|爱奇艺|腾讯|优酷|芒果|b站|夸克|百度云|qq音乐|网易云|wps|软件|app)/i.test(raw);
+    const isFixed = /(?:房租|房贷|物业|话费|宽带|水电|燃气|电费|水费|车位|保险|供暖)/.test(raw);
+    const kind = isFixed && !isSoft ? 'fixed' : (isSoft ? 'soft' : (/包月|包季|包年|续费|订阅/.test(raw) ? 'soft' : 'fixed'));
+    const catRes = matchCategoryAndType(name + ' ' + raw);
+    const category = catRes && catRes.type === 'expense' && catRes.category
+      ? catRes.category
+      : (kind === 'soft' ? '休闲娱乐' : '住房物业');
+
+    return {
+      isCreateRecurring: true,
+      name,
+      amount: Number.isFinite(amount) && amount > 0 ? amount : 0,
+      cycle,
+      month,
+      day,
+      kind,
+      category,
+      accountId
+    };
+  }
+
+  function getRecurringPeriodKey(cycle = 'monthly', now = new Date()) {
+    const y = now.getFullYear();
+    const m = now.getMonth() + 1;
+    if (cycle === 'yearly') return `${y}`;
+    if (cycle === 'quarterly') return `${y}-Q${Math.ceil(m / 3)}`;
+    return `${y}-${String(m).padStart(2, '0')}`;
+  }
+
+  function queryRecurringSummary(text) {
+    const raw = String(text || '').trim();
+    if (!/(?:常付|连续包月|固定支出|每月固定)/.test(raw)) return null;
+    if (!/(?:多少|有哪些|列表|清单|合计|总计|看看|查|一共|总共)/.test(raw)) return null;
+    let list = [];
+    try {
+      const parsed = JSON.parse(localStorage.getItem('cat_recurring_bills') || '[]');
+      if (Array.isArray(parsed)) list = parsed;
+    } catch (_) {}
+    const active = list.filter(b => b && b.status !== 'paused');
+    const total = active.reduce((s, b) => {
+      const amt = Number(b.amount) || 0;
+      if (b.cycle === 'yearly') return s + amt / 12;
+      if (b.cycle === 'quarterly') return s + amt / 3;
+      return s + amt;
+    }, 0);
+    const previewItems = active.slice(0, 8).map(b => {
+      const cycle = b.cycle === 'yearly' || b.cycle === 'quarterly' ? b.cycle : 'monthly';
+      const qm = ((Math.max(1, Number(b.month) || 1) - 1) % 3) + 1;
+      const scheduleText = cycle === 'yearly'
+        ? `每年${b.month || 1}月${b.day || 1}日`
+        : (cycle === 'quarterly' ? `每季第${qm}个月${b.day || 1}日` : `每月${b.day || 1}日`);
+      const periodKey = getRecurringPeriodKey(cycle);
+      const loggedThisPeriod = (b.lastLoggedPeriod || b.lastLoggedMonth || '') === periodKey;
+      return {
+        id: b.id,
+        name: b.name,
+        cycle,
+        scheduleText,
+        category: b.category || (b.kind === 'fixed' ? '住房物业' : '休闲娱乐'),
+        kindLabel: b.kind === 'fixed' ? '🏠' : '📱',
+        accountId: b.accountId || '',
+        type: 'expense',
+        amount: Number(b.amount) || 0,
+        loggedThisPeriod,
+        logging: false
+      };
+    });
+    return {
+      isQuery: true,
+      queryType: 'summary',
+      querySubType: 'recurring_list',
+      title: '🔁 常付固定支出清单',
+      badge: `${active.length} 项`,
+      mainValue: `¥${total.toFixed(2)}`,
+      subLabel: active.length > 0 ? `共 ${active.length} 项生效中（已折合月均，可点右侧直接入账）` : '暂未登记常付项目，可直接说「常付 视频VIP 25 每月17号」',
+      items: previewItems
+    };
+  }
+
   const parserApi = {
     EXPENSE_CATEGORIES, INCOME_CATEGORIES, expenseKeywordMap, incomeKeywordMap,
     singleCharExpenseMap, singleCharIncomeMap, INTRINSIC_INCOME_CATEGORIES,
     ACCOUNT_TYPE_OPTIONS, DEFAULT_ACCOUNT_ICON_LIST, BANK_NAME_KEYWORDS, ACCOUNT_TYPE_KEYWORD_RULES,
-    matchCategoryAndType, parseMultiMessage, parseOcrBillText, parseCreateAccountIntent, inferAccountTypeByKeywords,
+    matchCategoryAndType, parseMultiMessage, parseOcrBillText, parseCreateAccountIntent, parseCreateRecurringIntent, inferAccountTypeByKeywords,
     parseLocalQueryIntent
   };
 
@@ -1781,7 +1955,7 @@
   .cb-type-pills{display:flex;flex-wrap:wrap;gap:6px}
   .cb-type-pill{display:inline-flex;align-items:center;gap:4px;padding:6px 9px;border-radius:10px;border:1.5px solid var(--border-subtle,#ddd);background:var(--bg-subtle,#f7f7f7);color:var(--text-main,#111);font-size:12px;font-weight:700;cursor:pointer;transition:all .15s ease}
   .cb-type-pill.cb-selected{border-color:var(--primary,#3b82f6);background:rgba(59,130,246,.14);color:var(--primary,#3b82f6)}
-  .cb-acc-form input,.cb-acc-form select{width:100%;height:38px;box-sizing:border-box;padding:0 9px;line-height:normal;border-radius:9px;border:1px solid var(--border-subtle,#ddd);background:var(--bg-subtle,#f7f7f7);color:var(--text-main,#111);font-size:13px;font-family:inherit}
+  .cb-acc-form input,.cb-acc-form select{width:100%;height:38px;box-sizing:border-box;padding:0 9px;line-height:normal;border-radius:9px;border:1px solid var(--border-subtle,#ddd);background:var(--bg-subtle,#f7f7f7);color:var(--text-main,#111);font-size:13px;font-family:inherit;cursor:pointer}
   .cb-acc-form input.cb-input-err{border-color:#ea580c}
   .cb-acc-err{font-size:11.5px;font-weight:700;color:#ea580c;padding:4px 8px;border-radius:8px;background:rgba(249,115,22,.1)}
   .cb-radio-card{border:1.5px solid var(--border-subtle,#ddd);background:var(--bg-subtle,#f7f7f7);border-radius:12px;padding:10px 12px;cursor:pointer;transition:all .15s ease;margin-bottom:9px}
@@ -1924,7 +2098,7 @@
 
       const messages = ref([{
         role: 'cat', type: 'text',
-        text: '喵~ 我是你的喵管家 🐾\n• 一句话记账：「昨天早饭10，晚饭30」「收到工资8000 农行」\n• 一句话查账：「上个月餐饮花了多少」「今年在瑞幸花了多少」「今年最贵的一笔」「余粮够吃几天」\n• 一句话创建账户：「新建招行储蓄卡 余额5000」「在工行下新建理财 10000」'
+        text: '喵~ 我是你的喵管家 🐾\n• 一句话记账：「昨天早饭10，晚饭30」「收到工资8000 农行」\n• 一句话记常付：「常付 视频VIP 25 每月17号」「每月1号房租2900 招行」\n• 一句话查账：「上个月餐饮花了多少」「今年在瑞幸花了多少」「余粮够吃几天」「常付有哪些」\n• 一句话创建账户：「新建招行储蓄卡 余额5000」「在工行下新建理财 10000」'
       }]);
 
       // ---------- 账户快捷栏（仅展示与选中叶子账户，严格隔离母账户） ----------
@@ -2645,6 +2819,126 @@
         catSay('已取消创建账户');
       }
 
+      function confirmRecurringCard(msg) {
+        if (!msg || msg.status !== 'pending' || msg.saving) return;
+        const d = msg.draftRecurring || {};
+        const name = String(d.name || '').trim();
+        const amount = Number(d.amount);
+        const day = Math.max(1, Math.min(31, parseInt(d.day, 10) || 15));
+        if (!name) {
+          msg.validationError = '请输入常付项目名称';
+          return;
+        }
+        if (!Number.isFinite(amount) || amount <= 0) {
+          msg.validationError = '请输入大于 0 的每月金额';
+          return;
+        }
+        msg.validationError = '';
+        msg.saving = true;
+        try {
+          let list = [];
+          try {
+            const raw = JSON.parse(localStorage.getItem('cat_recurring_bills') || '[]');
+            if (Array.isArray(raw)) list = raw;
+          } catch (_) {}
+          const cycle = d.cycle === 'quarterly' || d.cycle === 'yearly' ? d.cycle : 'monthly';
+          const month = Math.max(1, Math.min(12, parseInt(d.month, 10) || (new Date().getMonth() + 1)));
+          const newItem = {
+            id: 'rec_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+            name,
+            amount: Math.round(amount * 100) / 100,
+            cycle,
+            month,
+            day,
+            kind: d.kind === 'fixed' ? 'fixed' : 'soft',
+            category: d.category || (d.kind === 'fixed' ? '住房物业' : '休闲娱乐'),
+            accountId: d.accountId || '',
+            note: '喵管家记录',
+            status: 'active',
+            lastLoggedPeriod: '',
+            createdAt: Date.now()
+          };
+          list.unshift(newItem);
+          localStorage.setItem('cat_recurring_bills', JSON.stringify(list));
+          msg.resultRecurring = newItem;
+          msg.status = 'confirmed';
+          emit('saved');
+          scrollBottom();
+        } catch (err) {
+          msg.validationError = '保存失败：' + ((err && err.message) || '未知错误');
+        } finally {
+          msg.saving = false;
+        }
+      }
+
+      function cancelRecurringCard(msg) {
+        if (!msg || msg.status !== 'pending' || msg.saving) return;
+        msg.status = 'cancelled';
+        msg.validationError = '';
+        catSay('已取消添加常付项目');
+      }
+
+      async function executeRecurringTransaction(item) {
+        const db = global.AssetDB;
+        if (!db || typeof db.recordTransaction !== 'function') {
+          throw new Error('数据模块未就绪');
+        }
+        const leaves = leafAccounts.value || [];
+        const matchedAcc = item.accountId && leaves.find(a => sameId(a.id, item.accountId));
+        const accId = matchedAcc ? matchedAcc.id : (leaves[0] ? leaves[0].id : '');
+        if (!accId) {
+          throw new Error('请先添加一个可用账户');
+        }
+        await db.recordTransaction({
+          type: 'expense',
+          amount: Number(item.amount),
+          category: item.category || '其他支出',
+          accountId: accId,
+          date: typeof db.formatDate === 'function' ? db.formatDate() : new Date().toISOString().slice(0, 10),
+          notes: `[常付] ${item.name}`,
+          syncAccountBalance: true
+        });
+        let list = [];
+        try {
+          const raw = JSON.parse(localStorage.getItem('cat_recurring_bills') || '[]');
+          if (Array.isArray(raw)) list = raw;
+        } catch (_) {}
+        const target = list.find(b => b && b.id === item.id);
+        if (target) {
+          target.lastLoggedPeriod = getRecurringPeriodKey(target.cycle || 'monthly');
+          localStorage.setItem('cat_recurring_bills', JSON.stringify(list));
+        }
+        emit('saved');
+      }
+
+      async function logRecurringFromButler(msg) {
+        if (!msg || !msg.resultRecurring || msg.logging || msg.loggedThisPeriod) return;
+        msg.logging = true;
+        try {
+          await executeRecurringTransaction(msg.resultRecurring);
+          msg.loggedThisPeriod = true;
+          catSay(`已记入流水：${msg.resultRecurring.name} -¥${fmtMoney(msg.resultRecurring.amount)} ✅`);
+        } catch (err) {
+          catSay('入账失败：' + ((err && err.message) || '未知错误'));
+        } finally {
+          msg.logging = false;
+        }
+      }
+
+      async function logQueryRecurringItem(msg, item) {
+        if (!item || item.logging || item.loggedThisPeriod) return;
+        item.logging = true;
+        try {
+          await executeRecurringTransaction(item);
+          item.loggedThisPeriod = true;
+          catSay(`已记入流水：${item.name} -¥${fmtMoney(item.amount)} ✅`);
+        } catch (err) {
+          catSay('入账失败：' + ((err && err.message) || '未知错误'));
+        } finally {
+          item.logging = false;
+        }
+      }
+
       async function resolveMigrationConfirm() {
         const msg = migrationConfirmModal.msgRef;
         if (!msg || migrationConfirmModal.saving) return;
@@ -2728,7 +3022,43 @@
           return;
         }
 
-        // 1.5 检测是否为“本地自然语言查账/生存跑道”只读提问
+        // 1.2 检测是否为“一句话记常付”指令
+        const defaultIdForRec = activeAccountId.value === undefined ? null : activeAccountId.value;
+        const recIntent = parseCreateRecurringIntent(text, props.accounts || [], defaultIdForRec, new Date());
+        if (recIntent && recIntent.isCreateRecurring) {
+          messages.value.push({
+            role: 'cat',
+            type: 'recurring_confirm_card',
+            status: 'pending',
+            saving: false,
+            validationError: '',
+            draftRecurring: {
+              name: recIntent.name,
+              amount: recIntent.amount > 0 ? recIntent.amount : '',
+              cycle: recIntent.cycle || 'monthly',
+              month: recIntent.month || (new Date().getMonth() + 1),
+              day: recIntent.day,
+              kind: recIntent.kind,
+              category: recIntent.category,
+              accountId: recIntent.accountId || ''
+            },
+            resultRecurring: null
+          });
+          scrollBottom();
+          return;
+        }
+
+        // 1.5 检测是否为“本地自然语言查账/生存跑道/常付查询”只读提问
+        const recQuery = queryRecurringSummary(text);
+        if (recQuery && recQuery.isQuery) {
+          messages.value.push({
+            role: 'cat',
+            type: 'query_result_card',
+            ...recQuery
+          });
+          scrollBottom();
+          return;
+        }
         const queryResult = parseLocalQueryIntent(text, props.transactions || [], props.accounts || [], props.survivalRunway || null, new Date());
         if (queryResult && queryResult.isQuery) {
           messages.value.push({
@@ -3229,6 +3559,7 @@
         getParentNameById, getPositiveChildAccounts, getSelectedDeductChild, onDraftParentChange,
         canCarveMigration, migrationCarveRemainder,
         selectDraftAccountType, selectDraftAccountIcon, confirmAccountCard, cancelAccountCard,
+        confirmRecurringCard, cancelRecurringCard, logRecurringFromButler, logQueryRecurringItem,
         resolveDuplicateMerge, resolveA1CreateSubAccount, resolveA1MergeExistingChild, resolveA2ConvertToSubAccount,
         dismissDuplicateModalForRename, resolveMigrationConfirm, dismissMigrationModal,
         accountHierarchyName, accountName, accIcon, catImg, catEmoji, fmtMoney, workHoursHint,
@@ -3285,12 +3616,29 @@
                 <div class="cb-q-main">{{ msg.mainValue }}</div>
                 <div class="cb-q-sub">{{ msg.subLabel }}</div>
                 <div v-if="msg.items && msg.items.length" class="cb-q-list">
-                  <div v-for="it in msg.items" :key="it.id" class="cb-q-item">
-                    <span class="cb-q-item-left">{{ it.date.slice(5) }} {{ it.category }}{{ it.notes ? ' · ' + it.notes : '' }}</span>
-                    <span class="cb-q-item-amt" :style="{ color: it.type === 'income' ? '#10b981' : '#ef4444' }">
-                      {{ it.type === 'income' ? '+' : '-' }}¥{{ Number(it.amount).toFixed(2) }}
-                    </span>
-                  </div>
+                  <template v-if="msg.querySubType === 'recurring_list'">
+                    <div v-for="it in msg.items" :key="it.id" class="cb-q-item" style="gap:6px">
+                      <span class="cb-q-item-left" style="flex:1">{{ it.kindLabel }} {{ it.name }} · {{ it.scheduleText }}</span>
+                      <span class="cb-q-item-amt" style="color:#ef4444">-¥{{ Number(it.amount).toFixed(2) }}</span>
+                      <button
+                        type="button"
+                        class="cb-btn"
+                        :disabled="it.logging || it.loggedThisPeriod"
+                        style="flex:none;padding:2px 8px;font-size:10.5px;border-radius:7px;background:rgba(59,130,246,.12);color:var(--primary,#3b82f6);border:1px solid rgba(59,130,246,.25)"
+                        @click="logQueryRecurringItem(msg, it)"
+                      >
+                        {{ it.loggedThisPeriod ? '已记' : (it.logging ? '…' : '入账') }}
+                      </button>
+                    </div>
+                  </template>
+                  <template v-else>
+                    <div v-for="it in msg.items" :key="it.id" class="cb-q-item">
+                      <span class="cb-q-item-left">{{ it.date.slice(5) }} {{ it.category }}{{ it.notes ? ' · ' + it.notes : '' }}</span>
+                      <span class="cb-q-item-amt" :style="{ color: it.type === 'income' ? '#10b981' : '#ef4444' }">
+                        {{ it.type === 'income' ? '+' : '-' }}¥{{ Number(it.amount).toFixed(2) }}
+                      </span>
+                    </div>
+                  </template>
                 </div>
               </div>
             </div>
@@ -3499,6 +3847,114 @@
               </template>
 
               <!-- 已取消 -->
+              <div v-else class="cb-card-foot">
+                <button type="button" class="cb-btn" disabled>已取消</button>
+              </div>
+            </div>
+          </div>
+
+          <div v-else-if="msg.type === 'recurring_confirm_card'" class="cb-row cb-cat">
+            <img class="cb-ava" :src="AVATAR" alt="">
+            <div class="cb-card">
+              <div class="cb-card-title" style="display:flex;align-items:center;gap:6px">
+                <span>{{ msg.status === 'confirmed' ? '✅ 已加入「统计 → 常付」' : (msg.status === 'cancelled' ? '已取消添加常付' : '🔁 确认记录常付项目') }}</span>
+              </div>
+
+              <template v-if="msg.status === 'pending'">
+                <div class="cb-acc-form" @click.stop>
+                  <div>
+                    <div class="cb-acc-label-row"><span>项目名称</span></div>
+                    <input type="text" v-model="msg.draftRecurring.name" placeholder="如：某视频VIP / 房租 / 88VIP年卡" />
+                  </div>
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                    <div>
+                      <div class="cb-acc-label-row"><span>扣款周期</span></div>
+                      <select v-model="msg.draftRecurring.cycle" @change="msg.draftRecurring.month = msg.draftRecurring.cycle === 'quarterly' ? (((Number(msg.draftRecurring.month) - 1 + 12) % 3) + 1) : msg.draftRecurring.month">
+                        <option value="monthly">每月</option>
+                        <option value="quarterly">每季</option>
+                        <option value="yearly">每年</option>
+                      </select>
+                    </div>
+                    <div>
+                      <div class="cb-acc-label-row"><span>支出类型</span></div>
+                      <select v-model="msg.draftRecurring.kind">
+                        <option value="soft">📱 会员订阅</option>
+                        <option value="fixed">🏠 刚性开支</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div style="display:grid;gap:8px" :style="{ gridTemplateColumns: (msg.draftRecurring.cycle === 'yearly' || msg.draftRecurring.cycle === 'quarterly') ? '1fr 1fr 0.8fr' : '1fr 1fr' }">
+                    <div>
+                      <div class="cb-acc-label-row"><span>{{ msg.draftRecurring.cycle === 'yearly' ? '每年金额 (¥)' : (msg.draftRecurring.cycle === 'quarterly' ? '每季金额 (¥)' : '每月金额 (¥)') }}</span></div>
+                      <input type="number" step="0.01" inputmode="decimal" v-model.number="msg.draftRecurring.amount" placeholder="25.00" />
+                    </div>
+                    <div v-if="msg.draftRecurring.cycle === 'yearly'">
+                      <div class="cb-acc-label-row"><span>月份</span></div>
+                      <input type="number" min="1" max="12" v-model.number="msg.draftRecurring.month" placeholder="6" />
+                    </div>
+                    <div v-else-if="msg.draftRecurring.cycle === 'quarterly'">
+                      <div class="cb-acc-label-row"><span>季度月份</span></div>
+                      <select v-model.number="msg.draftRecurring.month">
+                        <option :value="1">第1月 (1/4/7/10)</option>
+                        <option :value="2">第2月 (2/5/8/11)</option>
+                        <option :value="3">第3月 (3/6/9/12)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <div class="cb-acc-label-row"><span>扣费日</span></div>
+                      <input type="number" min="1" max="31" v-model.number="msg.draftRecurring.day" placeholder="15" />
+                    </div>
+                  </div>
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                    <div>
+                      <div class="cb-acc-label-row"><span>入账分类</span></div>
+                      <select v-model="msg.draftRecurring.category">
+                        <option v-for="c in EXP" :key="c" :value="c">{{ c }}</option>
+                      </select>
+                    </div>
+                    <div>
+                      <div class="cb-acc-label-row"><span>扣款账户</span></div>
+                      <select v-model="msg.draftRecurring.accountId">
+                        <option value="">默认账户</option>
+                        <optgroup v-for="sec in groupedAccountSections" :key="sec.key" :label="sec.label || '独立账户'">
+                          <option v-for="item in sec.items" :key="item.id" :value="item.id">{{ item.label }}</option>
+                        </optgroup>
+                      </select>
+                    </div>
+                  </div>
+                  <div v-if="msg.validationError" class="cb-acc-err">⚠️ {{ msg.validationError }}</div>
+                </div>
+                <div class="cb-card-foot">
+                  <button type="button" class="cb-btn cb-btn-ghost" :disabled="msg.saving" @click="cancelRecurringCard(msg)">取消</button>
+                  <button type="button" class="cb-btn cb-btn-primary" :disabled="msg.saving" @click="confirmRecurringCard(msg)">
+                    {{ msg.saving ? '保存中…' : '确认加入常付' }}
+                  </button>
+                </div>
+              </template>
+
+              <template v-else-if="msg.status === 'confirmed' && msg.resultRecurring">
+                <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px 4px">
+                  <div>
+                    <div style="font-size:14px;font-weight:800">{{ msg.resultRecurring.name }}</div>
+                    <div style="font-size:11.5px;color:var(--text-muted,#888);margin-top:2px">
+                      {{ msg.resultRecurring.cycle === 'yearly' ? ('每年 ' + (msg.resultRecurring.month || 1) + ' 月 ' + msg.resultRecurring.day + ' 日') : (msg.resultRecurring.cycle === 'quarterly' ? ('每季第' + (((Math.max(1, Number(msg.resultRecurring.month) || 1) - 1) % 3) + 1) + '个月 ' + msg.resultRecurring.day + ' 日') : ('每月 ' + msg.resultRecurring.day + ' 日')) }} · {{ msg.resultRecurring.category }} · {{ msg.resultRecurring.kind === 'fixed' ? '🏠 刚性开支' : '📱 会员订阅' }}
+                    </div>
+                  </div>
+                  <div style="font-size:15px;font-weight:800;color:var(--primary,#3b82f6)">¥{{ fmtMoney(msg.resultRecurring.amount) }}{{ msg.resultRecurring.cycle === 'yearly' ? '/年' : (msg.resultRecurring.cycle === 'quarterly' ? '/季' : '/月') }}</div>
+                </div>
+                <div class="cb-card-foot">
+                  <button
+                    type="button"
+                    class="cb-btn"
+                    :class="msg.loggedThisPeriod ? 'cb-btn-ghost' : 'cb-btn-primary'"
+                    :disabled="msg.logging || msg.loggedThisPeriod"
+                    @click="logRecurringFromButler(msg)"
+                  >
+                    {{ msg.loggedThisPeriod ? '✅ 本期已记入流水' : (msg.logging ? '入账中…' : '一键记入流水') }}
+                  </button>
+                </div>
+              </template>
+
               <div v-else class="cb-card-foot">
                 <button type="button" class="cb-btn" disabled>已取消</button>
               </div>

@@ -1583,6 +1583,8 @@
     'cat_show_moyu_board',
     'cat_moyu_records',
     'cat_moyu_active',
+    'cat_recurring_bills',
+    'cat_recurring_ignored',
     'cat_butler_fav_accounts',
     'cat_butler_fab_pos',
     'cat_book_keywords',
