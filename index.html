@@ -27,7 +27,7 @@
   <script src="./db.js?v=5"></script>
   <script src="./icloudSync.js"></script>
   <script src="./biometricLock.js"></script>
-  <script src="./components/CatButler.js?v=5.11.6"></script>
+  <script src="./components/CatButler.js?v=6.0.3"></script>
 
   <style>
     /* ================================================= */
@@ -4514,7 +4514,7 @@
                       <span>{{ group.allChildren.length }} 个子账户</span>
                     </button>
                   </div>
-                  <div class="acc-type-text">{{ getAccountTypeLabel(group.parent.type) }} <span v-if="group.parent.notes">· {{ group.parent.notes }}</span></div>
+                  <div class="acc-type-text">{{ getAccountTypeLabel(group.parent.type) }} <span v-if="group.parent.type === 'receivable' && group.parent.counterparty" style="color: #0284c7; font-weight: 700;">· 对象:{{ group.parent.counterparty }}</span> <span v-if="group.parent.notes">· {{ group.parent.notes }}</span></div>
                 </div>
               </div>
             </div>
@@ -4590,6 +4590,7 @@
                       <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
                         <span style="font-size: 13.5px; font-weight: 700; color: var(--text-main); line-height: 1.3; display: inline-flex; align-items: center;">{{ sub.name }}</span>
                         <span class="sub-type-badge">{{ getAccountTypeLabel(sub.type) }}</span>
+                        <span v-if="sub.type === 'receivable' && sub.counterparty" style="font-size: 10.5px; color: #0284c7; font-weight: 700;">对象:{{ sub.counterparty }}</span>
                       </div>
                       <div v-if="sub.notes" style="font-size: 11px; color: var(--text-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
                         {{ sub.notes }}
@@ -7261,8 +7262,27 @@
             <option value="cash">活期零钱 / 电子钱包</option>
             <option value="investment">基金 / 股票 / 理财投资</option>
             <option value="credit">信用卡 / 消费借贷 (计入负债)</option>
+            <option value="receivable">借出 / 应收款 (仅此类型可填借款对象)</option>
             <option value="other">其他资产</option>
           </select>
+        </div>
+
+        <!-- 借出应收专属：借款对象（仅 receivable 类型显示） -->
+        <div v-if="accountForm.type === 'receivable'" class="form-group" style="background: rgba(14, 165, 233, 0.06); border: 1px solid rgba(14, 165, 233, 0.25); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+            <label class="form-label" style="margin-bottom: 0; color: var(--text-main); font-weight: 700;">🤝 借款对象 (选填)</label>
+            <span style="font-size: 11px; color: var(--text-muted);">仅借出应收账户显示</span>
+          </div>
+          <input
+            type="text"
+            v-model="accountForm.counterparty"
+            class="form-input"
+            placeholder="如：朋友小王、老李、公司"
+            maxlength="24"
+          />
+          <div style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">
+            计入总净资产，不计入「活期可用」余粮；问喵管家「谁欠我钱」可自动查到。
+          </div>
         </div>
 
         <!-- 信用卡专属：设置信用总额度 (创建或编辑时均可设置与修改) -->
@@ -11446,7 +11466,8 @@
           creditLimit: '',
           icon: '💳',
           color: '#2563eb',
-          notes: ''
+          notes: '',
+          counterparty: ''
         });
 
         const collapsedParentIds = ref({});
@@ -12367,6 +12388,7 @@
             { type: 'bank', label: '银行储蓄', color: '#f97316' },
             { type: 'investment', label: '投资理财', color: '#8b5cf6' },
             { type: 'credit', label: '信用卡负债', color: '#ea580c' },
+            { type: 'receivable', label: '借出应收', color: '#0ea5e9' },
             { type: 'other', label: '其他资产', color: '#10b981' }
           ];
 
@@ -12724,6 +12746,7 @@
             case 'cash': return '零钱活期';
             case 'investment': return '投资理财';
             case 'credit': return '信用卡/借贷';
+            case 'receivable': return '借出应收';
             default: return '其他资产';
           }
         }
@@ -14803,6 +14826,7 @@
           accountForm.icon = '💳';
           accountForm.color = '#f97316';
           accountForm.notes = '';
+          accountForm.counterparty = '';
           onAccountFormParentChange();
           showAccountModal.value = true;
         }
@@ -14832,6 +14856,7 @@
           accountForm.icon = acc.icon || '💳';
           accountForm.color = acc.color || '#f97316';
           accountForm.notes = acc.notes || '';
+          accountForm.counterparty = acc.counterparty || '';
           showAccountModal.value = true;
         }
 
@@ -15121,7 +15146,8 @@
                 creditLimit: creditLimitVal,
                 icon: accountForm.icon,
                 color: accountForm.color,
-                notes: accountForm.notes.trim()
+                notes: accountForm.notes.trim(),
+                counterparty: accountForm.type === 'receivable' ? String(accountForm.counterparty || '').trim() : ''
               });
               showAccountModal.value = false;
               showToast('账户信息及金额已更正 ✨');
@@ -15135,7 +15161,8 @@
                 creditLimit: creditLimitVal,
                 icon: accountForm.icon,
                 color: accountForm.color,
-                notes: accountForm.notes.trim()
+                notes: accountForm.notes.trim(),
+                counterparty: accountForm.type === 'receivable' ? String(accountForm.counterparty || '').trim() : ''
               };
 
               // 全场景重名冲突防重检测（A1 / A2 / B）

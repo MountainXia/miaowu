@@ -280,6 +280,7 @@
       color: accountData.color || '#3b82f6',
       icon: accountData.icon || '💳',
       notes: accountData.notes || '',
+      counterparty: accountData.counterparty ? String(accountData.counterparty).trim() : '',
       creditLimit: accountData.creditLimit !== undefined ? Number(accountData.creditLimit) : 0,
       updatedAt: new Date().toISOString()
     };

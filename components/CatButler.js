@@ -1079,6 +1079,7 @@
     { value: 'cash', label: '活期/零钱', icon: '👛', color: '#0284c7' },
     { value: 'investment', label: '投资理财', icon: '📈', color: '#7c3aed' },
     { value: 'credit', label: '信用/负债', icon: '🛍️', color: '#ea580c' },
+    { value: 'receivable', label: '借出应收', icon: '🤝', color: '#0ea5e9' },
     { value: 'other', label: '其他资产', icon: '📦', color: '#10b981' }
   ];
 
@@ -1127,6 +1128,12 @@
 
   // 严格优先级顺序：1.信用/负债 2.投资理财 3.活期/零钱 4.其他资产 5.储蓄/银行卡（含全量银行词库）
   const ACCOUNT_TYPE_KEYWORD_RULES = [
+    {
+      type: 'receivable',
+      keywords: [
+        '借出款', '借出', '外借', '应收款', '应收', '欠条', '欠我'
+      ]
+    },
     {
       type: 'credit',
       keywords: [
@@ -2109,7 +2116,7 @@
     };
   }
 
-  function queryReimbursementSummary(text, transactions = []) {
+  function queryReimbursementSummary(text, transactions = [], accounts = []) {
     const raw = String(text || '').trim();
     if (!/(?:待报销|代垫|报销款|待回款|借出|谁欠我|欠我多少钱|欠我多少)/.test(raw)) return null;
     if (!/(?:多少|有哪些|列表|清单|查|看看|核销|一共|还有|谁)/.test(raw) && /\d/.test(raw)) return null;
@@ -2117,6 +2124,37 @@
     const allPending = (Array.isArray(transactions) ? transactions : []).filter(
       t => t && t.type === 'expense' && t.reimbursementStatus === 'pending'
     );
+
+    // 同步识别「借出 / 外借 / 应收 / 代垫」类账户的现有正余额（无需迁移重录即可直接问“谁欠我钱”）
+    const accs = Array.isArray(accounts) ? accounts : [];
+    const parentSet = buildParentIdSet(accs);
+    const accMap = new Map(accs.filter(a => a && a.id !== undefined).map(a => [String(a.id), a]));
+    const lendAccounts = accs.filter((a) => {
+      if (!a || parentSet.has(String(a.id))) return false;
+      const bal = Number(a.balance || 0);
+      if (!(bal > 0)) return false;
+      if (a.type === 'receivable') return true;
+      const p = a.parentId ? accMap.get(String(a.parentId)) : null;
+      const fullName = p ? `${p.name} ${a.name}` : String(a.name || '');
+      return /(?:借出|外借|应收|欠我|代垫)/.test(fullName);
+    }).map((a) => {
+      const p = a.parentId ? accMap.get(String(a.parentId)) : null;
+      const displayName = p ? `${p.name} - ${a.name}` : a.name;
+      const targetPerson = a.counterparty ? String(a.counterparty).trim() : '';
+      return {
+        id: 'acc_' + a.id,
+        isLendAccount: true,
+        accountId: a.id,
+        counterparty: targetPerson,
+        date: '借出账户',
+        category: displayName,
+        notes: targetPerson ? `对象:${targetPerson}` : '借出款账户余额',
+        type: 'expense',
+        amount: Number(a.balance || 0),
+        settled: false,
+        settling: false
+      };
+    });
 
     // 支持按人/对象查询：如 "小王欠我多少钱" / "老李待报销多少"
     let personFilter = '';
@@ -2128,28 +2166,39 @@
     const pending = personFilter
       ? allPending.filter(t => String(t.reimbursementTarget || '').includes(personFilter) || String(t.notes || '').includes(personFilter))
       : allPending;
-    const total = pending.reduce((s, t) => s + (Number(t.amount) || 0), 0);
+    const matchedLendAccs = personFilter
+      ? lendAccounts.filter(a => String(a.counterparty || '').includes(personFilter) || String(a.category || '').includes(personFilter))
+      : lendAccounts;
+
+    const txTotal = pending.reduce((s, t) => s + (Number(t.amount) || 0), 0);
+    const accTotal = matchedLendAccs.reduce((s, a) => s + (Number(a.amount) || 0), 0);
+    const total = txTotal + accTotal;
+    const totalCount = pending.length + matchedLendAccs.length;
+
+    const txItems = pending.slice(0, 6).map(t => ({
+      id: t.id,
+      isLendAccount: false,
+      date: t.date,
+      category: t.category || '待报销',
+      notes: t.reimbursementTarget ? `对象:${t.reimbursementTarget}${t.notes ? ' · ' + t.notes : ''}` : (t.notes || ''),
+      accountId: t.accountId || '',
+      type: 'expense',
+      amount: Number(t.amount || 0),
+      settled: false,
+      settling: false
+    }));
+
     return {
       isQuery: true,
       queryType: 'reimbursement',
       querySubType: 'reimbursement_list',
       title: personFilter ? `🔖 ${personFilter} · 待报销 / 借出` : '🔖 待报销 / 借出应收款',
-      badge: `${pending.length} 笔`,
+      badge: `${totalCount} 项`,
       mainValue: `¥${total.toFixed(2)}`,
-      subLabel: pending.length > 0
-        ? `共 ${pending.length} 笔待回款，点击右侧可一键核销`
+      subLabel: totalCount > 0
+        ? `待报销流水 ¥${txTotal.toFixed(2)} (${pending.length}笔) · 借出账户 ¥${accTotal.toFixed(2)} (${matchedLendAccs.length}个)`
         : (personFilter ? `暂未查到「${personFilter}」的待报销/借出记录` : '太棒了，当前没有待报销/借出款项 🎉'),
-      items: pending.slice(0, 8).map(t => ({
-        id: t.id,
-        date: t.date,
-        category: t.category || '待报销',
-        notes: t.reimbursementTarget ? `对象:${t.reimbursementTarget}${t.notes ? ' · ' + t.notes : ''}` : (t.notes || ''),
-        accountId: t.accountId || '',
-        type: 'expense',
-        amount: Number(t.amount || 0),
-        settled: false,
-        settling: false
-      }))
+      items: [...matchedLendAccs, ...txItems].slice(0, 8)
     };
   }
 
@@ -2946,7 +2995,8 @@
               parentId,
               icon: finalIcon,
               color: finalColor,
-              notes: finalNotes
+              notes: finalNotes,
+              counterparty: finalType === 'receivable' ? String(d.counterparty || '').trim() : ''
             });
             if (newAcc && newAcc.id) {
               createdIds.push(newAcc.id);
@@ -3584,6 +3634,15 @@
         canNativeShare: typeof navigator !== 'undefined' && typeof navigator.share === 'function'
       });
 
+      let cachedShareLogoImg = null;
+      if (typeof Image !== 'undefined') {
+        cachedShareLogoImg = new Image();
+        cachedShareLogoImg.onload = () => {
+          if (sharePreview.visible) redrawShareCard();
+        };
+        cachedShareLogoImg.src = AVATAR;
+      }
+
       function renderQueryShareCanvas(msg, hideAmt) {
         if (typeof document === 'undefined' || !msg) return '';
         const canvas = document.createElement('canvas');
@@ -3623,14 +3682,18 @@
         ctx.fill();
         ctx.restore();
 
-        // 顶部品牌
-        ctx.fillStyle = '#60a5fa';
+        // 顶部品牌主图标
+        ctx.save();
         rRect(pad + 30, pad + 30, 52, 52, 14);
-        ctx.fill();
-        ctx.font = '30px sans-serif';
-        ctx.textAlign = 'center';
+        ctx.clip();
+        if (cachedShareLogoImg && cachedShareLogoImg.complete && cachedShareLogoImg.naturalWidth > 0) {
+          ctx.drawImage(cachedShareLogoImg, pad + 30, pad + 30, 52, 52);
+        } else {
+          ctx.fillStyle = '#eff6ff';
+          ctx.fillRect(pad + 30, pad + 30, 52, 52);
+        }
+        ctx.restore();
         ctx.textBaseline = 'middle';
-        ctx.fillText('🐱', pad + 56, pad + 58);
 
         ctx.textAlign = 'left';
         ctx.fillStyle = '#1f1b18';
@@ -3848,7 +3911,8 @@
               balance: Number.isFinite(Number(accIntent.balance)) ? Number(accIntent.balance) : 0,
               fundingSource: 'external',
               deductFromChildId: pickPreferredSourceChildId(posChildren),
-              notes: accIntent.notes || ''
+              notes: accIntent.notes || '',
+              counterparty: ''
             },
             resultAccount: null
           });
@@ -4051,7 +4115,7 @@
           scrollBottom();
           return;
         }
-        const reimbQuery = queryReimbursementSummary(text, props.transactions || []);
+        const reimbQuery = queryReimbursementSummary(text, props.transactions || [], props.accounts || []);
         if (reimbQuery && reimbQuery.isQuery) {
           messages.value.push({ role: 'cat', type: 'query_result_card', ...reimbQuery });
           scrollBottom();
@@ -4640,9 +4704,10 @@
                   </template>
                   <template v-else-if="msg.querySubType === 'reimbursement_list'">
                     <div v-for="it in msg.items" :key="it.id" class="cb-q-item" style="gap:6px">
-                      <span class="cb-q-item-left" style="flex:1">{{ it.date.slice(5) }} {{ it.category }}{{ it.notes ? ' · ' + it.notes : '' }}</span>
+                      <span class="cb-q-item-left" style="flex:1">{{ it.isLendAccount ? '💳' : it.date.slice(5) }} {{ it.category }}{{ it.notes ? ' · ' + it.notes : '' }}</span>
                       <span class="cb-q-item-amt" style="color:#d97706">¥{{ Number(it.amount).toFixed(2) }}</span>
                       <button
+                        v-if="!it.isLendAccount"
                         type="button"
                         class="cb-btn"
                         :disabled="it.settling || it.settled"
@@ -4651,6 +4716,7 @@
                       >
                         {{ it.settled ? '已核销' : (it.settling ? '…' : '核销') }}
                       </button>
+                      <span v-else style="font-size:10.5px;color:var(--text-muted,#888);flex-shrink:0">账户</span>
                     </div>
                   </template>
                   <template v-else>
@@ -4959,6 +5025,15 @@
                       inputmode="decimal"
                       v-model.number="msg.draftAccount.balance"
                       placeholder="0.00"
+                    />
+                  </div>
+
+                  <div v-if="msg.draftAccount.type === 'receivable'">
+                    <div class="cb-acc-label-row"><span>🤝 借款对象 (选填)</span></div>
+                    <input
+                      type="text"
+                      v-model="msg.draftAccount.counterparty"
+                      placeholder="如：朋友小王、老李、公司"
                     />
                   </div>
 
