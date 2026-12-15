@@ -3,7 +3,7 @@
  * 实现网络优先(页面) + 缓存优先(静态资源) 的智能离线策略
  */
 
-const CACHE_NAME = 'personal-asset-pwa-v104'; // upgraded from personal-asset-pwa-v41
+const CACHE_NAME = 'personal-asset-pwa-v113'; // upgraded from personal-asset-pwa-v41
 const OCR_CACHE_NAME = 'ocr-cache-v1';
 
 const STATIC_ASSETS = [
@@ -14,7 +14,7 @@ const STATIC_ASSETS = [
   './icloudSync.js',
   './biometricLock.js',
   './components/CatButler.js',
-  './components/CatButler.js?v=5.10.11',
+  './components/CatButler.js?v=5.11.6',
   './manifest.json',
   './public/icon-192.png',
   './public/icon-512.png',

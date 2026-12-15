@@ -27,7 +27,7 @@
   <script src="./db.js?v=5"></script>
   <script src="./icloudSync.js"></script>
   <script src="./biometricLock.js"></script>
-  <script src="./components/CatButler.js?v=5.10.11"></script>
+  <script src="./components/CatButler.js?v=5.11.6"></script>
 
   <style>
     /* ================================================= */
@@ -5323,12 +5323,12 @@
 
         <!-- 物记（实体资产每日费用）子视图 -->
         <div v-if="analyticsSubView === 'things'" style="display: flex; flex-direction: column; gap: 12px;">
-          <!-- 汇总卡（仅统计服役中） -->
+          <!-- 汇总卡（仅统计陪伴中） -->
           <div class="card">
             <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;">
               <div>
                 <div style="font-size: 12px; color: var(--text-muted); font-weight: 600;">
-                  服役中物品每日总支出 · {{ todayDateStr }}
+                  陪伴中物品每日总支出 · {{ todayDateStr }}
                 </div>
                 <div class="things-hero-val">
                   <span>¥{{ hideAmount ? '•••' : formatNumber(thingsSummary.totalDaily) }}</span>
@@ -5346,7 +5346,7 @@
                 <span class="analytics-stat-val">¥{{ hideAmount ? '•••' : formatNumber(thingsSummary.totalPrice) }}</span>
               </div>
               <div class="analytics-stat-card">
-                <span class="analytics-stat-label">服役件数</span>
+                <span class="analytics-stat-label">陪伴件数</span>
                 <span class="analytics-stat-val nowrap-stat" style="color: var(--primary);">{{ thingsSummary.activeCount }} 件</span>
               </div>
               <div class="analytics-stat-card">
@@ -5374,7 +5374,7 @@
             <div style="display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--text-muted); padding: 0 2px;">
               <span>
                 {{ thingsCategoryFilter === '全部'
-                  ? `共 ${filteredActivePhysicalAssets.length} 件服役中`
+                  ? `共 ${filteredActivePhysicalAssets.length} 件陪伴中`
                   : `${thingsCategoryFilter} ${filteredActivePhysicalAssets.length} 件 · 小计 ¥${hideAmount ? '•••' : formatNumber(thingsSummary.filteredDaily)}/天` }}
               </span>
               <select
@@ -5391,10 +5391,10 @@
             </div>
           </div>
 
-          <!-- 服役中列表 -->
+          <!-- 陪伴中列表 -->
           <div v-if="filteredActivePhysicalAssets.length === 0" class="card empty-state" style="padding: 36px 20px;">
             <div class="empty-icon">🧱</div>
-            <div>当前暂无服役中物品记录，点击右上角「＋ 新增」记录你的第一件实体资产吧</div>
+            <div>当前暂无陪伴中物品记录，点击右上角「＋ 新增」记录你的第一件实体资产吧</div>
           </div>
 
           <div v-else style="display: flex; flex-direction: column; gap: 10px;">
@@ -5433,10 +5433,10 @@
             </div>
           </div>
 
-          <!-- 历史已退役折叠区 -->
+          <!-- 历史已告别折叠区 -->
           <div v-if="retiredPhysicalAssets.length > 0" style="margin-top: 4px;">
             <button type="button" class="things-retired-toggle" @click="thingsRetiredExpanded = !thingsRetiredExpanded">
-              <span>📦 历史已退役物品 ({{ retiredPhysicalAssets.length }} 件 · 不计入当前每日支出)</span>
+              <span>📦 历史已告别物品 ({{ retiredPhysicalAssets.length }} 件 · 不计入当前每日支出)</span>
               <span>{{ thingsRetiredExpanded ? '收起 ▴' : '展开 ▾' }}</span>
             </button>
             <div v-if="thingsRetiredExpanded" style="display: flex; flex-direction: column; gap: 10px; margin-top: 10px;">
@@ -5453,7 +5453,7 @@
                 <div style="flex: 1; min-width: 0;">
                   <div style="display: flex; align-items: center; gap: 6px;">
                     <span style="font-size: 14.5px; font-weight: 800; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ item.name }}</span>
-                    <span style="font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 6px; background: rgba(107, 114, 128, 0.14); color: #6b7280; flex-shrink: 0;">已退役</span>
+                    <span style="font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 6px; background: rgba(107, 114, 128, 0.14); color: #6b7280; flex-shrink: 0;">已告别</span>
                     <span style="font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 6px; background: var(--bg-subtle); color: var(--text-secondary); flex-shrink: 0;">{{ item.category }}</span>
                   </div>
                   <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 4px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
@@ -5715,8 +5715,10 @@
       v-if="!isLocked"
       :accounts="accounts"
       :transactions="transactions"
+      :physical-assets="physicalAssets"
       :survival-runway="survivalRunway"
       :hourly-wage="hourlyWage"
+      :current-theme="currentTheme"
       :books="availableBooks"
       :book-keywords="bookKeywordsMap"
       :account-icon-list="accountIconList"
@@ -5724,6 +5726,7 @@
       :get-category-emoji="getCategoryEmoji"
       :get-account-icon-img="getAccountIconImg"
       @saved="onCatButlerSaved"
+      @action="onCatButlerAction"
     ></cat-butler>
 
     <!-- ============================================== -->
@@ -6581,9 +6584,9 @@
                 style="margin-top: 2px; accent-color: #d97706; width: 15px; height: 15px; flex-shrink: 0;"
               />
               <span style="font-size: 12px; color: var(--text-main); line-height: 1.45;">
-                <b style="color: #b45309;">🔖 标记为待报销 / 帮人代垫</b>
+                <b style="color: #b45309;">🔖 标记为待报销 / 借出</b>
                 <span style="display: block; font-size: 11px; color: var(--text-muted); margin-top: 2px;">
-                  账户会真实扣款，但不计入本月消费饼图与日均花销；到账后可在首页「待报销」一键核销回款。
+                  账户会真实扣款，但不计入本月消费饼图与日均花销；到账后可在首页「待报销 / 借出」一键核销回款。
                 </span>
               </span>
             </label>
@@ -6592,7 +6595,7 @@
                 type="text"
                 v-model="txForm.reimbursementTarget"
                 class="form-input"
-                placeholder="报销对象 / 垫付方（如：公司差旅、朋友小王）"
+                placeholder="对象（如：公司、朋友小王、老李）"
                 style="height: 34px; font-size: 12.5px;"
               />
             </div>
@@ -7906,7 +7909,7 @@
           <div v-if="editingPhysicalAssetId" class="things-retire-panel">
             <label style="display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer;">
               <div>
-                <div style="font-size: 12.5px; font-weight: 700; color: var(--text-main);">标记为已退役 / 已售出</div>
+                <div style="font-size: 12.5px; font-weight: 700; color: var(--text-main);">标记为已告别 / 已售出</div>
                 <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">开启后停止累计天数，且不计入当前每日总支出</div>
               </div>
               <input v-model="physicalAssetForm.isRetired" type="checkbox" style="width: 18px; height: 18px; accent-color: var(--primary); cursor: pointer;" />
@@ -7920,6 +7923,25 @@
                 <label class="form-label">二手回血 (选填)</label>
                 <input v-model="physicalAssetForm.resalePrice" type="number" step="0.01" min="0" class="form-input" placeholder="0.00" />
               </div>
+            </div>
+          </div>
+
+          <!-- 新增物记时可选同步记入支出流水 -->
+          <div v-if="!editingPhysicalAssetId" class="things-retire-panel" style="margin-top: 12px;">
+            <label style="display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer;">
+              <div>
+                <div style="font-size: 12.5px; font-weight: 700; color: var(--text-main);">同时记入支出流水</div>
+                <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">勾选后将按购买日期记一笔支出并扣减账户余额</div>
+              </div>
+              <input v-model="physicalAssetForm.recordAsTx" type="checkbox" style="width: 18px; height: 18px; accent-color: var(--primary); cursor: pointer;" />
+            </label>
+            <div v-if="physicalAssetForm.recordAsTx" style="margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border-subtle);">
+              <label class="form-label">扣款账户</label>
+              <select v-model="physicalAssetForm.accountId" class="form-select">
+                <optgroup v-for="sec in groupedTxAccountSections" :key="sec.key" :label="sec.label">
+                  <option v-for="acc in sec.items" :key="acc.id" :value="acc.id">{{ acc.label }}</option>
+                </optgroup>
+              </select>
             </div>
           </div>
 
@@ -8071,7 +8093,7 @@
         <div class="modal-header" style="margin-bottom: 10px;">
           <div class="modal-title" style="display: flex; align-items: center; gap: 6px;">
             <span>🔖</span>
-            <span>待报销 / 代垫小账本</span>
+            <span>待报销 / 借出小账本</span>
           </div>
           <button class="btn-close" @click="showReimbursementModal = false">✕</button>
         </div>
@@ -8643,8 +8665,19 @@
             }
           }
         });
-        const currentVersion = ref('v5.11.0');
+        const currentVersion = ref('v5.12.0');
         const versionHistoryList = [
+          {
+            version: 'v5.12.0',
+            date: '2026-12-15',
+            title: '🐾 喵管家全能升级、📸 查账战报分享图与 iPhone 13 触控兼容修复',
+            features: [
+              '喵管家全业务打通与联动：支持一句话内部转账（如「微信转账中信200」「招行转5000到微信」）、物记新增与多笔同名汇总查询（支持「单车500记入物记」及勾选同步记入支出流水）、摸鱼计时与类型点选/结算时长回本卡片、待报销/借出按人查询与核销（如「吃饭299待报销 老李」「小王欠我多少钱」）、净资产/负债独立查询，以及「新手指南」「换皮肤」「设置密码」指令直达；',
+              '查账战报生成分享图：管家查账结果卡片新增「📸 生成分享图」，本地 Canvas 实时绘制高清战报（支持一键脱敏隐藏金额），手机端可直连系统分享菜单发给微信好友；',
+              'iPhone 13 / 老版本 iOS PWA 触控与文件选择器修复：将 OCR 识图、凭据上传、JSON 备份导入与 CSV 导入全部升级为原生 <label> 直连激活（移除 display: none 拦截），弹窗层级提升至 z-index: 1200（OCR 遮罩 1300），并在触控端屏蔽 sticky :hover 位移；',
+              '细节与文案打磨：「物记」状态文案优化为「陪伴中 / 已告别」，「待报销」升级为「待报销 / 借出」，修正「常付/订阅」纯查询触发与「今年买单车多少钱」动词剥离匹配，缓存升级至 CatButler.js?v=5.11.6 与 personal-asset-pwa-v113。'
+            ]
+          },
           {
             version: 'v5.11.0',
             date: '2026-12-14',
@@ -9944,9 +9977,9 @@
             actionType: 'recurring'
           },
           {
-            title: '🔖 待报销 / 代垫应收款闭环',
+            title: '🔖 待报销 / 借出闭环',
             img: 'assets/guide/guide-7.jpg',
-            desc: '记账或对喵管家说「吃饭500待报销」即可标记代垫：账户真实扣款但不计入本月消费饼图；回款时在总览点「待报销」一键核销恢复余额。',
+            desc: '记账或对喵管家说「吃饭299待报销 老李」「借给小王500」即可标记：账户真实扣款但不计入本月消费饼图；回款时可直接在总览或问管家一键核销恢复余额。',
             actionLabel: '查看待报销',
             actionType: 'reimbursement'
           },
@@ -10459,7 +10492,7 @@
           }
           const days = AssetDB.calcPhysicalAssetDays(purchaseDate, endDate);
           const daysLabel = isRetired
-            ? `已退役 · 共持有 ${days} 天`
+            ? `已告别 · 共持有 ${days} 天`
             : `购买当天算第 1 天 · 已用 ${days} 天`;
           if (!isNaN(price) && price > 0) {
             const net = Math.max(0, price - resale);
@@ -10479,6 +10512,9 @@
           physicalAssetForm.isRetired = item ? Boolean(item.isRetired) : false;
           physicalAssetForm.retiredDate = item && item.retiredDate ? item.retiredDate : AssetDB.formatDate();
           physicalAssetForm.resalePrice = item && item.resalePrice ? String(item.resalePrice) : '';
+          physicalAssetForm.recordAsTx = false;
+          const selectableAccs = groupedTxAccountSections.value.flatMap(sec => sec.items);
+          physicalAssetForm.accountId = selectableAccs.length > 0 ? selectableAccs[0].id : '';
           showPhysicalAssetModal.value = true;
         }
 
@@ -10520,7 +10556,29 @@
                 purchaseDate,
                 note: (physicalAssetForm.note || '').trim()
               });
-              showToast('已记录到物记');
+              if (physicalAssetForm.recordAsTx && physicalAssetForm.accountId) {
+                const catMap = {
+                  '电子设备': '电子设备',
+                  '交通工具': '交通出行',
+                  '家居生活': '日用百货',
+                  '穿戴饰品': '服装服饰',
+                  '兴趣爱好': '休闲娱乐'
+                };
+                await AssetDB.recordTransaction({
+                  type: 'expense',
+                  amount: price,
+                  category: catMap[physicalAssetForm.category] || '其他支出',
+                  accountId: physicalAssetForm.accountId,
+                  date: purchaseDate,
+                  notes: `[物记] ${name}`,
+                  syncAccountBalance: true
+                });
+                await refreshAllData();
+                scheduleCloudAutoBackup();
+                showToast('已记录到物记并同步记入流水');
+              } else {
+                showToast('已记录到物记');
+              }
             }
             closePhysicalAssetModal();
             physicalAssets.value = await AssetDB.getAllPhysicalAssets();
@@ -12868,6 +12926,9 @@
             physicalAssets.value = pAssets;
             recurringBills.value = loadRecurringBills();
             recurringIgnored.value = loadRecurringIgnored();
+            moyuRecords.value = loadMoyuRecords();
+            moyuActive.value = loadMoyuActive();
+            startMoyuIntervalIfNeeded();
 
             const comboItems = assetComboChart.value.items;
             if (comboItems.length > 0) {
@@ -13618,6 +13679,30 @@
           triggerHaptic('success');
           await refreshAllData();
           scheduleCloudAutoBackup();
+        }
+
+        function onCatButlerAction(payload) {
+          if (!payload || !payload.type) return;
+          if (payload.type === 'open_guide') {
+            openGuideModal(0);
+          } else if (payload.type === 'open_settings') {
+            openSettingsModal(payload.tab || 'security');
+          } else if (payload.type === 'set_theme' && payload.theme) {
+            selectTheme(payload.theme);
+            const names = { orange: '大橘为重', cow: '小小神金', business: '我很成熟' };
+            showToast(`🎨 已切换主题：${names[payload.theme] || payload.theme}`);
+          } else if (payload.type === 'start_moyu') {
+            const matchedMoyuTag = payload.tag ? moyuTags.find(t => t.includes(payload.tag)) : '';
+            if (matchedMoyuTag) {
+              selectedMoyuTag.value = matchedMoyuTag;
+            }
+            startMoyu(null);
+            if (moyuHourlyWage.value > 0) {
+              showToast(`🐟 已开始「${selectedMoyuTag.value}」摸鱼计时`);
+            }
+          } else if (payload.type === 'stop_moyu') {
+            stopAndSaveMoyu();
+          }
         }
 
         // 共用自动识别文本填单函数（供 URL 参数与剪贴板识别复用）
@@ -16195,6 +16280,7 @@
           toggleIcloudAutoBackup,
           triggerCloudBackup,
           onCatButlerSaved,
+          onCatButlerAction,
           assetTypeSummaries,
           chartSegments,
           dominantCategoryName,

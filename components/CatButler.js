@@ -829,25 +829,34 @@
 
   function extractReimbursementInfo(text) {
     const s = toHalf(text || '');
-    // 若明确表示“收到报销/报销到账/已回款”，属于收入而非待报销支出
+    // 若明确表示“收到报销/报销到账/已回款/还钱”，属于收入而非待报销支出
     if (/(收到报销|报销到账|报销入账|已报销|报销回款|核销回款)/.test(s)) {
       return { isReimbursement: false, target: '', cleaned: text };
     }
-    const pendingRe = /(待报销|要报销|可报销|申请报销|走报销|记报销|报销款|帮人?代垫|替人?代垫|帮人?垫付|替人?垫付|代垫|垫付)/;
+    const pendingRe = /(待报销|要报销|可报销|申请报销|走报销|记报销|报销款|帮人?代垫|替人?代垫|帮人?垫付|替人?垫付|代垫|垫付|借出|借给)/;
     if (!pendingRe.test(s)) {
       return { isReimbursement: false, target: '', cleaned: text };
     }
     let target = '';
-    const targetMatch = s.match(/(?:帮|替|给)([^\s,，。；;、\d]{1,8}?)(?:代垫|垫付|报销)/);
-    if (targetMatch && targetMatch[1] && !/^(人|别人)$/.test(targetMatch[1])) {
-      target = targetMatch[1];
+    const isAccToken = (t) => /^(?:微信|支付宝|现金|银行卡|信用卡|招行|工行|建行|农行|中行|交行|花呗|白条|元|块|钱|人|别人|自己)$/.test(String(t || '').trim());
+    // 1) 前置对象：帮小王代垫 / 借给老李 / 给张三垫付
+    const targetBefore = s.match(/(?:帮|替|给|借给|借)([^\s,，。；;、\d]{1,8}?)(?:代垫|垫付|报销|借出)?(?=\s|\d|$)/);
+    // 2) 后置对象：吃饭299待报销 老李 / 借出500 小王 / 对象:老李
+    const targetAfter = s.match(/(?:待报销|要报销|可报销|申请报销|走报销|记报销|报销款|代垫|垫付|借出|对象[:：]?)\s*[:：]?\s*([^\s,，。；;、\d]{1,8})/);
+    if (targetBefore && targetBefore[1] && !isAccToken(targetBefore[1])) {
+      target = targetBefore[1].trim();
+    } else if (targetAfter && targetAfter[1] && !isAccToken(targetAfter[1])) {
+      target = targetAfter[1].trim();
     } else if (/公司|差旅|出差/.test(s)) {
       target = '公司';
     }
-    const cleaned = s
-      .replace(/(待报销|要报销|可报销|申请报销|走报销|记报销|报销款|代垫|垫付)/g, ' ')
+    let cleaned = s
+      .replace(/(待报销|要报销|可报销|申请报销|走报销|记报销|报销款|代垫|垫付|借出|借给)/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();
+    if (target && target !== '公司') {
+      cleaned = cleaned.replace(new RegExp(target.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), ' ').replace(/\s+/g, ' ').trim();
+    }
     return { isReimbursement: true, target, cleaned: cleaned || text };
   }
 
@@ -1495,16 +1504,18 @@
     let matchedCat = allCats.find(c => rawText.includes(c)) || '';
 
     const keyword = s.replace(/\s+/g, '');
+    const strippedVerbKw = keyword.replace(/^(?:购买|买|喝|吃|点|充|交|付)/, '');
+    const altKeyword = (strippedVerbKw && strippedVerbKw !== keyword && strippedVerbKw.length >= 1) ? strippedVerbKw : '';
     // 仅当关键词本身是明确的大类名称或大类简称（至少2字，如“餐饮”“交通”“购物”“医疗”“工资”）时按大类汇总；
     // 其余具体消费词（如“食堂”“奶茶”“买菜”“瑞幸”“打车”）一律按备注关键词精准匹配，不笼统返回大类总花费
     if (!matchedCat && keyword && keyword.length >= 2) {
-      const catMatch = allCats.find(c => c.includes(keyword));
+      const catMatch = allCats.find(c => c.includes(keyword) || (altKeyword && altKeyword.length >= 2 && c.includes(altKeyword)));
       if (catMatch) {
         matchedCat = catMatch;
       }
     }
 
-    return { txType, matchedCat, keyword };
+    return { txType, matchedCat, keyword, altKeyword };
   }
 
   function filterTransactionsForQuery(transactions, range, filter) {
@@ -1519,8 +1530,9 @@
       }
       if (filter.keyword) {
         const kw = filter.keyword.toLowerCase();
+        const altKw = filter.altKeyword ? filter.altKeyword.toLowerCase() : '';
         const note = String(t.notes || '').toLowerCase();
-        return note.includes(kw);
+        return note.includes(kw) || (altKw && note.includes(altKw));
       }
       return true;
     });
@@ -1743,6 +1755,10 @@
       amount = Math.round(parseFloat(amtMatch[1]) * 100) / 100;
       workText = workText.replace(amtMatch[0], ' ');
     }
+    const hasExplicitCreateVerb = /(?:新增|添加|记常付|设为常付|记录常付)/.test(raw);
+    if ((!Number.isFinite(amount) || amount <= 0) && !hasExplicitCreateVerb) {
+      return null;
+    }
 
     // 4. 清理名称
     const cleanName = workText
@@ -1784,14 +1800,17 @@
 
   function queryRecurringSummary(text) {
     const raw = String(text || '').trim();
-    if (!/(?:常付|连续包月|固定支出|每月固定)/.test(raw)) return null;
-    if (!/(?:多少|有哪些|列表|清单|合计|总计|看看|查|一共|总共)/.test(raw)) return null;
+    if (!/(?:常付|连续包月|固定支出|每月固定|订阅|包月|会员订阅|刚性开支|保底支出)/.test(raw)) return null;
+    if (/(?:新增|添加|记常付|设为常付|记录常付)/.test(raw) || /\d+(?:\.\d{1,2})?/.test(raw)) return null;
+    const isDirectWord = /^(?:我的)?(?:常付|常付金额|常付总资产|常付汇总|常付统计|常付明细|订阅|包月|固定支出)$/.test(raw);
+    if (!isDirectWord && !/(?:多少|有哪些|列表|清单|合计|总计|看看|查|一共|总共|什么|金额|总资产|明细|情况)/.test(raw)) return null;
     let list = [];
     try {
       const parsed = JSON.parse(localStorage.getItem('cat_recurring_bills') || '[]');
       if (Array.isArray(parsed)) list = parsed;
     } catch (_) {}
-    const active = list.filter(b => b && b.status !== 'paused');
+    const onlySoft = /(?:订阅|包月|会员)/.test(raw) && !/(?:常付|固定|刚性|保底)/.test(raw);
+    const active = list.filter(b => b && b.status !== 'paused' && (!onlySoft || b.kind !== 'fixed'));
     const total = active.reduce((s, b) => {
       const amt = Number(b.amount) || 0;
       if (b.cycle === 'yearly') return s + amt / 12;
@@ -1824,11 +1843,416 @@
       isQuery: true,
       queryType: 'summary',
       querySubType: 'recurring_list',
-      title: '🔁 常付固定支出清单',
+      title: onlySoft ? '📱 会员与订阅清单' : '🔁 常付固定支出清单',
       badge: `${active.length} 项`,
       mainValue: `¥${total.toFixed(2)}`,
-      subLabel: active.length > 0 ? `共 ${active.length} 项生效中（已折合月均，可点右侧直接入账）` : '暂未登记常付项目，可直接说「常付 视频VIP 25 每月17号」',
+      subLabel: active.length > 0
+        ? `共 ${active.length} 项生效中（已折合月均，可点右侧直接入账）`
+        : (onlySoft ? '暂未登记会员订阅，可直接说「常付 视频VIP 25 每月17号」' : '暂未登记常付项目，可直接说「常付 视频VIP 25 每月17号」'),
       items: previewItems
+    };
+  }
+
+  function parseActionShortcutIntent(text) {
+    const raw = String(text || '').trim();
+    if (!raw) return null;
+    if (/(?:新手指南|使用说明|使用指南|怎么用|功能介绍|教程)/.test(raw) && !/\d{2,}/.test(raw)) {
+      return { isShortcut: true, actionType: 'guide' };
+    }
+    if (/(?:设置密码|改密码|修改密码|暗号设置|开启锁屏|锁屏密码|隐私密码|改暗号|设暗号|锁屏设置)/.test(raw)) {
+      return { isShortcut: true, actionType: 'security' };
+    }
+    if (/(?:换皮肤|切换皮肤|换主题|切换主题|皮肤设置|主题设置|深色模式|暗夜|大橘为重|小小神金|奶牛猫|商务风|我很成熟)/.test(raw)) {
+      let targetTheme = '';
+      if (/大橘|橘猫|暖色|默认主题/.test(raw)) targetTheme = 'orange';
+      else if (/奶牛|小小神金|极简|浅色|白/.test(raw)) targetTheme = 'cow';
+      else if (/商务|深色|暗夜|黑|成熟/.test(raw)) targetTheme = 'business';
+      return { isShortcut: true, actionType: 'theme', targetTheme };
+    }
+    return null;
+  }
+
+  function parseMoyuIntent(text, hourlyWage = 0, now = new Date()) {
+    const raw = String(text || '').trim();
+    if (!raw) return null;
+    const MOYU_TAGS = ['蹲坑放空', '续命发呆', '刷刷手机', '闲聊摸鱼', '零食补给', '活动活动'];
+    const hasMoyuWord = /摸鱼|蹲坑放空|续命发呆|刷刷手机|闲聊摸鱼|零食补给|活动活动/.test(raw);
+    if (!hasMoyuWord) return null;
+
+    // 1. 开始/结束摸鱼计时
+    if (/^(?:开始摸鱼|我要摸鱼|摸鱼打卡)$/.test(raw)) {
+      return { isMoyu: true, mode: 'start' };
+    }
+    if (/^(?:结束摸鱼|摸鱼结束|停止摸鱼)$/.test(raw)) {
+      return { isMoyu: true, mode: 'stop' };
+    }
+
+    // 2. 快捷记录摸鱼时长（如：摸鱼15分钟、蹲坑放空20分钟、摸鱼1小时）
+    const durMatch = raw.match(/(\d+(?:\.\d+)?)\s*(分钟|分|小时|h)/i);
+    if (durMatch && !/(?:多少|查询|看看|统计)/.test(raw)) {
+      const val = parseFloat(durMatch[1]);
+      const unit = durMatch[2].toLowerCase();
+      const minutes = unit === '小时' || unit === 'h' ? Math.round(val * 60) : Math.round(val);
+      const validMins = Math.max(1, Math.min(480, minutes));
+      const matchedTag = MOYU_TAGS.find(t => raw.includes(t)) || '闲聊摸鱼';
+      return { isMoyu: true, mode: 'log', minutes: validMins, tag: matchedTag };
+    }
+
+    // 3. 查询摸鱼战绩（今日/本月/本年）
+    if (/(?:多少|赚了|回本|统计|看看|查|合计|汇总|记录|战绩)/.test(raw)) {
+      let records = [];
+      try {
+        const parsed = JSON.parse(localStorage.getItem('cat_moyu_records') || '[]');
+        if (Array.isArray(parsed)) records = parsed;
+      } catch (_) {}
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      const todayStr = `${y}-${m}-${d}`;
+      const monthPrefix = `${y}-${m}`;
+      const yearPrefix = `${y}`;
+
+      let todaySum = 0, monthSum = 0, yearSum = 0, todayMin = 0, monthMin = 0, yearMin = 0;
+      for (const r of records) {
+        if (!r || !r.date) continue;
+        const amt = Number(r.amount || 0);
+        const mins = Number(r.minutes || (Number(r.seconds || 0) / 60));
+        if (r.date === todayStr) { todaySum += amt; todayMin += mins; }
+        if (r.date.startsWith(monthPrefix)) { monthSum += amt; monthMin += mins; }
+        if (r.date.startsWith(yearPrefix)) { yearSum += amt; yearMin += mins; }
+      }
+      const askToday = /今天|今日/.test(raw);
+      const askYear = /今年|本年|年度/.test(raw);
+      const mainVal = askToday ? todaySum : (askYear ? yearSum : monthSum);
+      const titleScope = askToday ? '今日' : (askYear ? '本年' : '本月');
+      return {
+        isMoyu: true,
+        mode: 'query',
+        queryResult: {
+          isQuery: true,
+          queryType: 'moyu',
+          title: `🐟 ${titleScope}带薪摸鱼战报`,
+          badge: `共 ${records.length} 次`,
+          mainValue: `¥${mainVal.toFixed(2)}`,
+          subLabel: `今日 ¥${todaySum.toFixed(2)} (${Math.round(todayMin)}分) · 本月 ¥${monthSum.toFixed(2)} · 本年 ¥${yearSum.toFixed(2)}`,
+          items: records.slice(0, 5).map(r => ({
+            id: r.id,
+            date: r.date,
+            category: r.tag || '摸鱼',
+            notes: `${Math.round(Number(r.minutes || 0))}分钟`,
+            type: 'income',
+            amount: Number(r.amount || 0)
+          }))
+        }
+      };
+    }
+
+    return null;
+  }
+
+  function formatLocalToday(now = new Date()) {
+    const d = now instanceof Date ? now : new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  function parsePhysicalAssetIntent(text, physicalAssets = [], now = new Date()) {
+    const raw = String(text || '').trim();
+    if (!raw) return null;
+    const assets = Array.isArray(physicalAssets) ? physicalAssets : [];
+    const PHYSICAL_CATS = ['电子设备', '交通工具', '家居生活', '穿戴饰品', '兴趣爱好', '其他物品'];
+
+    // 1. 新增物记：如 "买了个Switch 2000 记到物记" / "单车500记入物记" / "物记 耳机 599"
+    if (/(?:记到物记|记入物记|加到物记|加入物记|存入物记|记物记|新增物记|入物记)/.test(raw) || (/^物记\s+/.test(raw) && /\d/.test(raw))) {
+      const dateInfo = extractDate(raw, now);
+      let work = dateInfo.text;
+      const amtInfo = extractAmount(work);
+      if (amtInfo && amtInfo.amount > 0) {
+        work = work.replace(amtInfo.token, ' ');
+        const cleanName = work
+          .replace(/(?:记到物记|记入物记|加到物记|加入物记|存入物记|记物记|新增物记|入物记|物记|买了个|买了|买了一台|买了一部|购入|元|块)/g, ' ')
+          .replace(/[：:，,。！!]/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim() || '新购物品';
+        let cat = '其他物品';
+        if (/手机|电脑|笔记本|ipad|耳机|相机|switch|键盘|鼠标|显示器|手表|音响/i.test(cleanName)) cat = '电子设备';
+        else if (/车|单车|自行车|电瓶车|摩托|头盔/.test(cleanName)) cat = '交通工具';
+        else if (/沙发|床|桌|椅|家电|空调|冰箱|洗衣机|咖啡机|杯|锅/.test(cleanName)) cat = '家居生活';
+        else if (/鞋|包|衣|外套|眼镜|项链|戒指|羽绒服/.test(cleanName)) cat = '穿戴饰品';
+        else if (/乐高|吉他|球拍|帐篷|鱼竿|游戏|手办/.test(cleanName)) cat = '兴趣爱好';
+        return {
+          isPhysicalCreate: true,
+          name: cleanName,
+          price: amtInfo.amount,
+          category: cat,
+          purchaseDate: dateInfo.date || formatLocalToday(now),
+          categories: PHYSICAL_CATS
+        };
+      }
+    }
+
+    // 2. 查询物记：仅当明确提及“物记/摊销/每天/日均/用了几天”，或未含“花了/消费/支出”且匹配物品+“投入/总价”时才走物记
+    const hasExplicitThingWord = /(?:物记|实物资产|摊销|服役|陪伴|每天|日均|用了几天)/.test(raw);
+    const hasTxSpendWord = /(?:花了|花掉|消费|支出|今年|去年|本月|这个月|上月|上个月|今天|今日|昨天|前天|本周|这周|上周|最近|近\d+天|\d+月)/.test(raw);
+    if (hasTxSpendWord && !hasExplicitThingWord) return null;
+
+    const matchedAssetsFilter = assets.some(a => a && !a.isRetired && a.name && raw.includes(a.name));
+    const hasThingTrigger = hasExplicitThingWord
+      || (matchedAssetsFilter && /(?:投入|总价|值多少)/.test(raw));
+    if (!hasThingTrigger) return null;
+
+    const todayMs = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const enriched = assets.filter(a => a && !a.isRetired).map(a => {
+      const pDate = a.purchaseDate ? new Date(a.purchaseDate + 'T00:00:00').getTime() : todayMs;
+      const usedDays = Math.max(1, Math.floor((todayMs - pDate) / 86400000) + 1);
+      const price = Number(a.price || 0);
+      const dailyCost = +(price / usedDays).toFixed(2);
+      return { ...a, usedDays, dailyCost, price };
+    });
+
+    const specificList = enriched.filter(a => a.name && raw.includes(a.name));
+    if (specificList.length > 0) {
+      const sumPrice = specificList.reduce((s, a) => s + a.price, 0);
+      const sumDaily = specificList.reduce((s, a) => s + a.dailyCost, 0);
+      if (specificList.length === 1) {
+        const specific = specificList[0];
+        return {
+          isQuery: true,
+          queryType: 'things',
+          title: `🧱 物记 · ${specific.name}`,
+          badge: `已用 ${specific.usedDays} 天`,
+          mainValue: `¥${specific.dailyCost.toFixed(2)}/天`,
+          subLabel: `购入 ¥${specific.price.toFixed(2)} · ${specific.purchaseDate} · ${specific.category || '其他物品'}`,
+          items: []
+        };
+      }
+      return {
+        isQuery: true,
+        queryType: 'things',
+        title: `🧱 物记 · ${specificList[0].name}等 ${specificList.length} 笔`,
+        badge: `${specificList.length} 件`,
+        mainValue: `¥${sumPrice.toFixed(2)}`,
+        subLabel: `共 ${specificList.length} 件 · 每日合计摊销 ¥${sumDaily.toFixed(2)}/天`,
+        items: specificList.map(a => ({
+          id: a.id,
+          date: a.purchaseDate,
+          category: a.category || '物记',
+          notes: `${a.name} (¥${a.dailyCost}/天 · 已用${a.usedDays}天)`,
+          type: 'expense',
+          amount: a.price
+        }))
+      };
+    }
+
+    const totalPrice = enriched.reduce((s, a) => s + a.price, 0);
+    const totalDaily = enriched.reduce((s, a) => s + a.dailyCost, 0);
+    return {
+      isQuery: true,
+      queryType: 'things',
+      title: '🧱 物记资产总览（陪伴中）',
+      badge: `${enriched.length} 件`,
+      mainValue: `¥${totalPrice.toFixed(2)}`,
+      subLabel: enriched.length > 0
+        ? `当前共 ${enriched.length} 件陪伴中 · 每日总摊销 ¥${totalDaily.toFixed(2)}/天`
+        : '暂无陪伴中物记，可以说「买了个Switch 2000 记到物记」',
+      items: enriched.slice(0, 5).map(a => ({
+        id: a.id,
+        date: a.purchaseDate,
+        category: a.category || '物记',
+        notes: `${a.name} (¥${a.dailyCost}/天)`,
+        type: 'expense',
+        amount: a.price
+      }))
+    };
+  }
+
+  function parseTransferIntent(text, accounts = [], defaultAccountId = null, now = new Date()) {
+    const raw = toHalf(String(text || '')).trim();
+    if (!raw) return null;
+    // 支持：
+    // 1) 从招行转5000到微信 / 支付宝还款2000到招行信用卡
+    // 2) 微信转账中信200 / 微信还款中信200 / 招行转到微信 5000
+    // 3) 微信转200中信 / 微信转200 中信
+    const m1 = raw.match(/^(?:从)?(.+?)(?:转账|转出|转入|转|还款)\s*(\d+(?:\.\d{1,2})?)\s*(?:元|块)?\s*(?:到|给|至)\s*([^\d].*)$/);
+    const m2 = !m1 && raw.match(/^(?:从)?(.+?)(?:转账|转出|转入|转|还款)\s*(?:到|给|至)?\s*([^\d\s]+(?:\s+[^\d\s]+)*?)\s*(\d+(?:\.\d{1,2})?)\s*(?:元|块)?$/);
+    const m3 = !m1 && !m2 && raw.match(/^(?:从)?(.+?)(?:转账|转出|转入|转|还款)\s*(\d+(?:\.\d{1,2})?)\s*(?:元|块)?\s*([^\d\s].*)$/);
+    let fromText = '', toText = '', amount = 0;
+    if (m1) {
+      fromText = m1[1].trim();
+      amount = parseFloat(m1[2]);
+      toText = m1[3].trim();
+    } else if (m2) {
+      fromText = m2[1].trim();
+      toText = m2[2].trim();
+      amount = parseFloat(m2[3]);
+    } else if (m3) {
+      fromText = m3[1].trim();
+      amount = parseFloat(m3[2]);
+      toText = m3[3].trim();
+    } else {
+      return null;
+    }
+    if (!fromText || !toText || !Number.isFinite(amount) || amount <= 0) return null;
+    const fromId = matchAccount(fromText, accounts, []);
+    const toId = matchAccount(toText, accounts, []);
+    // 若未明确写“转账/转出/转入/还款”且仅有“转”字，必须两端都命中真实账户（避免“买转接头20”误判）
+    const explicitKw = /(?:转账|转出|转入|还款|到|给|至)/.test(raw);
+    if (!explicitKw && (!fromId || !toId)) return null;
+    if (!fromId && !toId) return null;
+    const dateInfo = extractDate(raw, now);
+    return {
+      isTransfer: true,
+      fromAccountId: fromId || defaultAccountId || '',
+      toAccountId: toId || '',
+      amount: Math.round(amount * 100) / 100,
+      date: dateInfo.date || formatLocalToday(now),
+      notes: raw
+    };
+  }
+
+  function queryReimbursementSummary(text, transactions = []) {
+    const raw = String(text || '').trim();
+    if (!/(?:待报销|代垫|报销款|待回款|借出|谁欠我|欠我多少钱|欠我多少)/.test(raw)) return null;
+    if (!/(?:多少|有哪些|列表|清单|查|看看|核销|一共|还有|谁)/.test(raw) && /\d/.test(raw)) return null;
+
+    const allPending = (Array.isArray(transactions) ? transactions : []).filter(
+      t => t && t.type === 'expense' && t.reimbursementStatus === 'pending'
+    );
+
+    // 支持按人/对象查询：如 "小王欠我多少钱" / "老李待报销多少"
+    let personFilter = '';
+    const pm1 = raw.match(/^([^\s,，。？?]{1,8}?)(?:欠我|的?待报销|的?借出)/);
+    if (pm1 && pm1[1] && !/^(?:谁|还有|一共|总共|请问|查|查一下|帮我|到底|目前|当前|我)/.test(pm1[1])) {
+      personFilter = pm1[1].replace(/^(?:请问|帮我查|查一下|查|看下|看看)/, '').trim();
+    }
+
+    const pending = personFilter
+      ? allPending.filter(t => String(t.reimbursementTarget || '').includes(personFilter) || String(t.notes || '').includes(personFilter))
+      : allPending;
+    const total = pending.reduce((s, t) => s + (Number(t.amount) || 0), 0);
+    return {
+      isQuery: true,
+      queryType: 'reimbursement',
+      querySubType: 'reimbursement_list',
+      title: personFilter ? `🔖 ${personFilter} · 待报销 / 借出` : '🔖 待报销 / 借出应收款',
+      badge: `${pending.length} 笔`,
+      mainValue: `¥${total.toFixed(2)}`,
+      subLabel: pending.length > 0
+        ? `共 ${pending.length} 笔待回款，点击右侧可一键核销`
+        : (personFilter ? `暂未查到「${personFilter}」的待报销/借出记录` : '太棒了，当前没有待报销/借出款项 🎉'),
+      items: pending.slice(0, 8).map(t => ({
+        id: t.id,
+        date: t.date,
+        category: t.category || '待报销',
+        notes: t.reimbursementTarget ? `对象:${t.reimbursementTarget}${t.notes ? ' · ' + t.notes : ''}` : (t.notes || ''),
+        accountId: t.accountId || '',
+        type: 'expense',
+        amount: Number(t.amount || 0),
+        settled: false,
+        settling: false
+      }))
+    };
+  }
+
+  function queryNetWorthOrAccountBalance(text, accounts = []) {
+    const raw = String(text || '').trim();
+    if (!raw || /花了多少|消费|支出|收入|挣了|赚了|余粮|摸鱼|物记|常付|报销/.test(raw)) return null;
+    if (!/(?:净资产|总资产|总负债|负债|欠款|我欠|余额|还有多少钱|多少钱)/.test(raw)) return null;
+    // 若包含时间词或日常消费词（如“今年吃饭多少钱”、“本月奶茶多少钱”），交给流水查账处理
+    const hasExplicitAssetWord = /(?:净资产|总资产|总负债|负债|欠款|我欠|余额)/.test(raw);
+    if (!hasExplicitAssetWord && (/(?:今年|去年|本月|这个月|上月|上个月|今天|今日|昨天|前天|本周|这周|上周|最近|近\d+天|\d+月)/.test(raw) || /(?:吃|喝|买|花|用|打车|外卖|咖啡|奶茶|吃饭|早饭|午饭|晚饭|零食|水果|房租|购物|餐饮|交通)/.test(raw))) {
+      return null;
+    }
+
+    const accs = Array.isArray(accounts) ? accounts : [];
+    const parentSet = buildParentIdSet(accs);
+    const leaves = accs.filter(a => a && !parentSet.has(String(a.id)));
+
+    // 1. 检查是否询问特定账户余额（如 "微信还有多少钱"、"招行余额"）
+    const matchedId = matchAccount(raw, accs, []);
+    if (matchedId && !/(?:总净资产|总资产|总负债|全部账户|欠款|我欠)/.test(raw)) {
+      const target = accs.find(a => a && String(a.id) === String(matchedId));
+      if (target) {
+        const children = accs.filter(a => a && String(a.parentId) === String(target.id));
+        const bal = children.length > 0
+          ? children.reduce((s, c) => s + (Number(c.balance) || 0), 0)
+          : (Number(target.balance) || 0);
+        return {
+          isQuery: true,
+          queryType: 'networth',
+          title: `💳 ${target.name} · 账户余额`,
+          badge: children.length > 0 ? `${children.length} 个子账户` : '实时余额',
+          mainValue: `¥${bal.toFixed(2)}`,
+          subLabel: children.length > 0 ? `母账户下 ${children.length} 个子账户合计` : '当前账面可用余额',
+          items: children.map(c => ({
+            id: c.id,
+            date: '子账户',
+            category: c.name,
+            notes: '',
+            type: Number(c.balance || 0) >= 0 ? 'income' : 'expense',
+            amount: Math.abs(Number(c.balance || 0))
+          }))
+        };
+      }
+    }
+
+    // 2. 专门查询负债 / 我欠谁钱（只展示负债账户，不展示总资产）
+    const askDebt = /(?:负债|欠款|我欠)/.test(raw) && !/净资产/.test(raw);
+    if (askDebt) {
+      const debtLeaves = leaves.filter(a => a.type === 'credit' || Number(a.balance || 0) < 0);
+      const totalDebt = debtLeaves.reduce((s, a) => s + Math.abs(Number(a.balance || 0)), 0);
+      return {
+        isQuery: true,
+        queryType: 'networth',
+        title: '📉 当前待还负债 / 欠款',
+        badge: `${debtLeaves.length} 个账户`,
+        mainValue: `¥${totalDebt.toFixed(2)}`,
+        subLabel: debtLeaves.length > 0 ? `共 ${debtLeaves.length} 个信用/欠款账户待还` : '太棒了，当前没有任何待还负债 🎉',
+        items: debtLeaves
+          .slice()
+          .sort((a, b) => Math.abs(Number(b.balance || 0)) - Math.abs(Number(a.balance || 0)))
+          .slice(0, 6)
+          .map(a => ({
+            id: a.id,
+            date: '待还',
+            category: a.name,
+            notes: '',
+            type: 'expense',
+            amount: Math.abs(Number(a.balance || 0))
+          }))
+      };
+    }
+
+    // 3. 全局净资产
+    let totalAssets = 0;
+    let totalDebt = 0;
+    for (const a of leaves) {
+      const bal = Number(a.balance || 0);
+      if (a.type === 'credit' || bal < 0) {
+        totalDebt += Math.abs(bal);
+      } else {
+        totalAssets += bal;
+      }
+    }
+    const netWorth = totalAssets - totalDebt;
+    return {
+      isQuery: true,
+      queryType: 'networth',
+      title: '💰 粮仓总净资产',
+      badge: `${leaves.length} 个账户`,
+      mainValue: `¥${netWorth.toFixed(2)}`,
+      subLabel: `储备总资产 ¥${totalAssets.toFixed(2)} · 待还负债 ¥${totalDebt.toFixed(2)}`,
+      items: leaves
+        .slice()
+        .sort((a, b) => Math.abs(Number(b.balance || 0)) - Math.abs(Number(a.balance || 0)))
+        .slice(0, 5)
+        .map(a => ({
+          id: a.id,
+          date: a.type === 'credit' ? '负债' : '资产',
+          category: a.name,
+          notes: '',
+          type: (a.type === 'credit' || Number(a.balance || 0) < 0) ? 'expense' : 'income',
+          amount: Math.abs(Number(a.balance || 0))
+        }))
     };
   }
 
@@ -1836,7 +2260,8 @@
     EXPENSE_CATEGORIES, INCOME_CATEGORIES, expenseKeywordMap, incomeKeywordMap,
     singleCharExpenseMap, singleCharIncomeMap, INTRINSIC_INCOME_CATEGORIES,
     ACCOUNT_TYPE_OPTIONS, DEFAULT_ACCOUNT_ICON_LIST, BANK_NAME_KEYWORDS, ACCOUNT_TYPE_KEYWORD_RULES,
-    matchCategoryAndType, parseMultiMessage, parseOcrBillText, parseCreateAccountIntent, parseCreateRecurringIntent, inferAccountTypeByKeywords,
+    matchCategoryAndType, parseMultiMessage, parseOcrBillText, parseCreateAccountIntent, parseCreateRecurringIntent,
+    parseActionShortcutIntent, parseMoyuIntent, parsePhysicalAssetIntent, parseTransferIntent, inferAccountTypeByKeywords,
     parseLocalQueryIntent
   };
 
@@ -2006,8 +2431,10 @@
     props: {
       accounts: { type: Array, default: () => [] },
       transactions: { type: Array, default: () => [] },
+      physicalAssets: { type: Array, default: () => [] },
       survivalRunway: { type: Object, default: () => ({}) },
       hourlyWage: { type: Number, default: 0 },
+      currentTheme: { type: String, default: 'orange' },
       books: { type: Array, default: () => [] },
       bookKeywords: { type: Object, default: () => ({}) },
       accountIconList: { type: Array, default: () => [] },
@@ -2015,7 +2442,7 @@
       getCategoryEmoji: { type: Function, default: null },
       getAccountIconImg: { type: Function, default: null }
     },
-    emits: ['saved'],
+    emits: ['saved', 'action'],
     setup(props, { emit }) {
       try {
         injectStyle();
@@ -2098,7 +2525,7 @@
 
       const messages = ref([{
         role: 'cat', type: 'text',
-        text: '喵~ 我是你的喵管家 🐾\n• 一句话记账：「昨天早饭10，晚饭30」「收到工资8000 农行」\n• 一句话记常付：「常付 视频VIP 25 每月17号」「每月1号房租2900 招行」\n• 一句话查账：「上个月餐饮花了多少」「今年在瑞幸花了多少」「余粮够吃几天」「常付有哪些」\n• 一句话创建账户：「新建招行储蓄卡 余额5000」「在工行下新建理财 10000」'
+        text: '喵~ 我是你的喵管家 🐾\n• 一句话记账：「昨天早饭10，晚饭30」「招行转5000到微信」「常付 视频VIP 25 每月17号」「买了个Switch 2000 记到物记」\n• 一句话查账：「今年奶茶花了多少」「总净资产多少」「还有多少待报销」「今天摸鱼赚了多少」「物记总金额」\n• 快捷指令：「开始摸鱼」「摸鱼15分钟」「新手指南」「换皮肤」「设置密码」'
       }]);
 
       // ---------- 账户快捷栏（仅展示与选中叶子账户，严格隔离母账户） ----------
@@ -2939,6 +3366,413 @@
         }
       }
 
+      async function confirmPhysicalCard(msg) {
+        if (!msg || msg.status !== 'pending' || msg.saving) return;
+        const d = msg.draftPhysical || {};
+        const name = String(d.name || '').trim();
+        const price = Number(d.price);
+        if (!name) { msg.validationError = '请输入物品名称'; return; }
+        if (!Number.isFinite(price) || price <= 0) { msg.validationError = '请输入大于 0 的购入价格'; return; }
+        const db = global.AssetDB;
+        if (!db || typeof db.addPhysicalAsset !== 'function') {
+          msg.validationError = '物记数据模块未就绪';
+          return;
+        }
+        msg.validationError = '';
+        msg.saving = true;
+        try {
+          const pDate = d.purchaseDate || (typeof db.formatDate === 'function' ? db.formatDate() : formatLocalToday());
+          const cleanPrice = Math.round(price * 100) / 100;
+          await db.addPhysicalAsset({
+            name,
+            category: d.category || '其他物品',
+            price: cleanPrice,
+            purchaseDate: pDate,
+            note: '喵管家记录'
+          });
+          if (d.recordAsTx) {
+            const leaves = leafAccounts.value || [];
+            const accId = d.accountId && leaves.some(a => sameId(a.id, d.accountId))
+              ? d.accountId
+              : (leaves[0] ? leaves[0].id : '');
+            if (accId && typeof db.recordTransaction === 'function') {
+              const catMap = {
+                '电子设备': '电子设备',
+                '交通工具': '交通出行',
+                '家居生活': '日用百货',
+                '穿戴饰品': '服装服饰',
+                '兴趣爱好': '休闲娱乐'
+              };
+              await db.recordTransaction({
+                type: 'expense',
+                amount: cleanPrice,
+                category: catMap[d.category] || '其他支出',
+                accountId: accId,
+                date: pDate,
+                notes: `[物记] ${name}`,
+                syncAccountBalance: true
+              });
+            }
+          }
+          msg.resultPhysical = { ...d, name, price: cleanPrice, purchaseDate: pDate };
+          msg.status = 'confirmed';
+          emit('saved');
+          scrollBottom();
+        } catch (err) {
+          msg.validationError = '保存失败：' + ((err && err.message) || '未知错误');
+        } finally {
+          msg.saving = false;
+        }
+      }
+
+      function cancelPhysicalCard(msg) {
+        if (!msg || msg.status !== 'pending' || msg.saving) return;
+        msg.status = 'cancelled';
+        msg.validationError = '';
+        catSay('已取消记录物记');
+      }
+
+      async function confirmTransferCard(msg) {
+        if (!msg || msg.status !== 'pending' || msg.saving) return;
+        const d = msg.draftTransfer || {};
+        const amount = Number(d.amount);
+        if (!d.fromAccountId || !d.toAccountId) {
+          msg.validationError = '请选择转出账户和转入账户';
+          return;
+        }
+        if (String(d.fromAccountId) === String(d.toAccountId)) {
+          msg.validationError = '转出与转入账户不能相同';
+          return;
+        }
+        if (!Number.isFinite(amount) || amount <= 0) {
+          msg.validationError = '请输入大于 0 的转账金额';
+          return;
+        }
+        const db = global.AssetDB;
+        if (!db || typeof db.recordTransaction !== 'function') {
+          msg.validationError = '数据模块未就绪';
+          return;
+        }
+        msg.validationError = '';
+        msg.saving = true;
+        try {
+          await db.recordTransaction({
+            type: 'transfer',
+            amount: Math.round(amount * 100) / 100,
+            category: '内部转账',
+            accountId: d.fromAccountId,
+            toAccountId: d.toAccountId,
+            date: d.date || (typeof db.formatDate === 'function' ? db.formatDate() : new Date().toISOString().slice(0, 10)),
+            notes: d.notes || '[喵管家] 内部转账',
+            syncAccountBalance: true
+          });
+          msg.status = 'confirmed';
+          emit('saved');
+          scrollBottom();
+        } catch (err) {
+          msg.validationError = '转账失败：' + ((err && err.message) || '未知错误');
+        } finally {
+          msg.saving = false;
+        }
+      }
+
+      function cancelTransferCard(msg) {
+        if (!msg || msg.status !== 'pending' || msg.saving) return;
+        msg.status = 'cancelled';
+        msg.validationError = '';
+        catSay('已取消内部转账');
+      }
+
+      async function settleReimbursementFromButler(msg, item) {
+        if (!item || item.settling || item.settled) return;
+        const db = global.AssetDB;
+        if (!db || typeof db.settleReimbursement !== 'function') {
+          catSay('核销接口未就绪');
+          return;
+        }
+        item.settling = true;
+        try {
+          await db.settleReimbursement(item.id, item.accountId || null);
+          item.settled = true;
+          emit('saved');
+          catSay(`✅ 已核销待报销款 ¥${fmtMoney(item.amount)}，对应账户余额已恢复`);
+        } catch (err) {
+          catSay('核销失败：' + ((err && err.message) || '未知错误'));
+        } finally {
+          item.settling = false;
+        }
+      }
+
+      function triggerButlerAction(type, extra = {}) {
+        if (type === 'open_guide' || type === 'open_settings') {
+          open.value = false;
+        }
+        emit('action', { type, ...extra });
+      }
+
+      function selectMoyuTagInButler(msg, tag) {
+        if (!msg || msg.status !== 'running') return;
+        msg.selectedTag = tag;
+        try {
+          const raw = localStorage.getItem('cat_moyu_active');
+          if (raw) {
+            const active = JSON.parse(raw);
+            active.tag = tag;
+            localStorage.setItem('cat_moyu_active', JSON.stringify(active));
+            emit('saved');
+          }
+        } catch (_) {}
+      }
+
+      function formatMoyuDurLabel(rec) {
+        if (!rec) return '';
+        const sec = Number(rec.seconds || 0);
+        if (sec > 0) {
+          if (sec < 60) return `${sec} 秒`;
+          const m = Math.floor(sec / 60);
+          const s = sec % 60;
+          return s > 0 ? `${m} 分 ${s} 秒` : `${m} 分钟`;
+        }
+        return `${Math.round(Number(rec.minutes || 0))} 分钟`;
+      }
+
+      function pushSettledMoyuResult(fallbackTag = '') {
+        let latest = null;
+        try {
+          const parsed = JSON.parse(localStorage.getItem('cat_moyu_records') || '[]');
+          if (Array.isArray(parsed) && parsed.length > 0) latest = parsed[0];
+        } catch (_) {}
+        if (latest) {
+          const dur = formatMoyuDurLabel(latest);
+          const amt = Number(latest.amount || 0);
+          messages.value.push({
+            role: 'cat',
+            type: 'query_result_card',
+            isQuery: true,
+            queryType: 'moyu',
+            title: `🐟 本次摸鱼已结算 · ${latest.tag || fallbackTag || '摸鱼'}`,
+            badge: dur,
+            mainValue: `+¥${amt.toFixed(2)}`,
+            subLabel: `本次摸鱼时长 ${dur} · 按时薪 ¥${Number(latest.hourlyWage || props.hourlyWage || 0).toFixed(2)} 结算`,
+            items: []
+          });
+          scrollBottom();
+        } else {
+          catSay('🐟 已为你结算本次带薪摸鱼，回本金额已入账！');
+        }
+      }
+
+      function stopMoyuFromButler(msg) {
+        if (!msg || msg.status !== 'running') return;
+        let hasActive = false;
+        try { hasActive = Boolean(localStorage.getItem('cat_moyu_active')); } catch (_) {}
+        if (!hasActive) {
+          msg.status = 'stopped';
+          catSay('当前摸鱼计时已结算或未开启。');
+          return;
+        }
+        emit('action', { type: 'stop_moyu' });
+        msg.status = 'stopped';
+        nextTick(() => pushSettledMoyuResult(msg.selectedTag));
+      }
+
+      const sharePreview = reactive({
+        visible: false,
+        msgRef: null,
+        hideAmount: false,
+        dataUrl: '',
+        canNativeShare: typeof navigator !== 'undefined' && typeof navigator.share === 'function'
+      });
+
+      function renderQueryShareCanvas(msg, hideAmt) {
+        if (typeof document === 'undefined' || !msg) return '';
+        const canvas = document.createElement('canvas');
+        const W = 750;
+        const items = Array.isArray(msg.items) ? msg.items.slice(0, 3) : [];
+        const H = items.length > 0 ? 840 : 620;
+        canvas.width = W;
+        canvas.height = H;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return '';
+
+        const rRect = (x, y, w, h, r) => {
+          ctx.beginPath();
+          ctx.moveTo(x + r, y);
+          ctx.arcTo(x + w, y, x + w, y + h, r);
+          ctx.arcTo(x + w, y + h, x, y + h, r);
+          ctx.arcTo(x, y + h, x, y, r);
+          ctx.arcTo(x, y, x + w, y, r);
+          ctx.closePath();
+        };
+
+        const grad = ctx.createLinearGradient(0, 0, W, H);
+        grad.addColorStop(0, '#fff1f2');
+        grad.addColorStop(1, '#fff7ed');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+
+        const pad = 38;
+        const cw = W - pad * 2;
+        const ch = H - pad * 2;
+        ctx.save();
+        ctx.shadowColor = 'rgba(31,27,24,0.10)';
+        ctx.shadowBlur = 30;
+        ctx.shadowOffsetY = 10;
+        rRect(pad, pad, cw, ch, 30);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.restore();
+
+        // 顶部品牌
+        ctx.fillStyle = '#60a5fa';
+        rRect(pad + 30, pad + 30, 52, 52, 14);
+        ctx.fill();
+        ctx.font = '30px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('🐱', pad + 56, pad + 58);
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#1f1b18';
+        ctx.font = 'bold 24px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+        ctx.fillText('喵的粮仓', pad + 96, pad + 46);
+        ctx.fillStyle = '#8b7e75';
+        ctx.font = '18px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+        ctx.fillText('喵管家 · 账单战报', pad + 96, pad + 74);
+
+        if (msg.badge) {
+          ctx.font = 'bold 18px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+          const bw = ctx.measureText(msg.badge).width + 28;
+          rRect(pad + cw - 30 - bw, pad + 38, bw, 36, 18);
+          ctx.fillStyle = '#fff1f2';
+          ctx.fill();
+          ctx.fillStyle = '#e11d48';
+          ctx.textAlign = 'center';
+          ctx.fillText(msg.badge, pad + cw - 30 - bw / 2, pad + 57);
+        }
+
+        ctx.strokeStyle = '#f2ece6';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(pad + 30, pad + 104);
+        ctx.lineTo(pad + cw - 30, pad + 104);
+        ctx.stroke();
+
+        // 标题与主数值
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#7a6f68';
+        ctx.font = '600 24px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+        ctx.fillText(String(msg.title || '账单统计').slice(0, 26), pad + 30, pad + 152);
+
+        const rawMain = String(msg.mainValue || '¥0.00');
+        const displayMain = hideAmt ? rawMain.replace(/[0-9.,]+/g, '•••') : rawMain;
+        ctx.fillStyle = '#1f1b18';
+        ctx.font = '900 66px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+        ctx.fillText(displayMain, pad + 30, pad + 228);
+
+        const rawSub = String(msg.subLabel || '');
+        const displaySub = hideAmt ? rawSub.replace(/¥[0-9.,]+/g, '¥•••') : rawSub;
+        ctx.fillStyle = '#7a6f68';
+        ctx.font = '500 20px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+        ctx.fillText(displaySub.slice(0, 36), pad + 30, pad + 284);
+
+        // 工时换算条
+        const numMatch = rawMain.match(/[\d,.]+/);
+        const numVal = numMatch ? parseFloat(numMatch[0].replace(/,/g, '')) : 0;
+        const wh = (rawMain.includes('¥') && numVal > 0 && props.hourlyWage > 0) ? workHoursHint(numVal) : '';
+        let curY = pad + 322;
+        if (wh) {
+          const whText = `💼 相当于 ${wh}`;
+          ctx.font = 'bold 20px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+          const ww = ctx.measureText(whText).width + 30;
+          rRect(pad + 30, curY, ww, 44, 14);
+          ctx.fillStyle = '#fff7ed';
+          ctx.fill();
+          ctx.fillStyle = '#b45309';
+          ctx.textAlign = 'center';
+          ctx.fillText(whText, pad + 30 + ww / 2, curY + 23);
+          curY += 66;
+        }
+
+        // 脱敏明细
+        if (items.length > 0) {
+          ctx.textAlign = 'left';
+          ctx.fillStyle = '#8b7e75';
+          ctx.font = 'bold 19px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+          ctx.fillText('精选记录（已隐藏账户隐私）', pad + 30, curY + 14);
+          let iy = curY + 38;
+          for (const it of items) {
+            rRect(pad + 30, iy, cw - 60, 56, 12);
+            ctx.fillStyle = '#faf7f5';
+            ctx.fill();
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#4a413b';
+            ctx.font = '600 20px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+            const leftTxt = `${it.scheduleText || (it.date ? String(it.date).slice(5) : '')} ${it.name || it.category || ''}${it.notes ? ' · ' + it.notes : ''}`.trim();
+            ctx.fillText(leftTxt.slice(0, 22), pad + 48, iy + 29);
+            ctx.textAlign = 'right';
+            ctx.fillStyle = it.type === 'income' ? '#059669' : '#e11d48';
+            ctx.font = 'bold 20px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+            const amtTxt = hideAmt ? '¥•••' : `${it.type === 'income' ? '+' : '-'}¥${Number(it.amount || 0).toFixed(2)}`;
+            ctx.fillText(amtTxt, pad + cw - 48, iy + 29);
+            iy += 66;
+          }
+        }
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#a3978e';
+        ctx.font = '18px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+        ctx.fillText('纯本地记账 · 不上传云端', pad + 30, pad + ch - 32);
+        ctx.textAlign = 'right';
+        ctx.fillText('生成于 喵的粮仓 🐾', pad + cw - 30, pad + ch - 32);
+
+        return canvas.toDataURL('image/png');
+      }
+
+      function openShareCardPreview(msg) {
+        sharePreview.msgRef = msg;
+        sharePreview.dataUrl = renderQueryShareCanvas(msg, sharePreview.hideAmount);
+        sharePreview.visible = true;
+      }
+
+      function redrawShareCard() {
+        if (sharePreview.msgRef) {
+          sharePreview.dataUrl = renderQueryShareCanvas(sharePreview.msgRef, sharePreview.hideAmount);
+        }
+      }
+
+      function closeShareCard() {
+        sharePreview.visible = false;
+        sharePreview.msgRef = null;
+      }
+
+      function downloadShareCard() {
+        if (!sharePreview.dataUrl) return;
+        const a = document.createElement('a');
+        a.href = sharePreview.dataUrl;
+        a.download = `miaowu-share-${Date.now()}.png`;
+        a.click();
+      }
+
+      async function shareCardToSystem() {
+        if (!sharePreview.dataUrl) return;
+        try {
+          if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+            const resp = await fetch(sharePreview.dataUrl);
+            const blob = await resp.blob();
+            const file = new File([blob], 'miaowu-bill.png', { type: 'image/png' });
+            if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+              await navigator.share({ files: [file], title: '喵的粮仓 · 账单战报' });
+              return;
+            }
+          }
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+        downloadShareCard();
+        catSay('图片已保存，打开微信选择相册即可发给好友 🐾');
+      }
+
       async function resolveMigrationConfirm() {
         const msg = migrationConfirmModal.msgRef;
         if (!msg || migrationConfirmModal.saving) return;
@@ -3022,6 +3856,114 @@
           return;
         }
 
+        // 1.1 检测是否为“快捷功能跳转/皮肤/密码/指南”指令
+        const shortcut = parseActionShortcutIntent(text);
+        if (shortcut && shortcut.isShortcut) {
+          if (shortcut.actionType === 'theme' && shortcut.targetTheme) {
+            emit('action', { type: 'set_theme', theme: shortcut.targetTheme });
+          }
+          messages.value.push({
+            role: 'cat',
+            type: 'action_card',
+            actionType: shortcut.actionType,
+            targetTheme: shortcut.targetTheme || ''
+          });
+          scrollBottom();
+          return;
+        }
+
+        // 1.15 检测是否为“摸鱼回本”指令或查询
+        const moyuIntent = parseMoyuIntent(text, props.hourlyWage || 0, new Date());
+        if (moyuIntent && moyuIntent.isMoyu) {
+          if (moyuIntent.mode === 'start') {
+            const wage = Number(props.hourlyWage || 0);
+            if (!wage || wage <= 0) {
+              messages.value.push({ role: 'cat', type: 'action_card', actionType: 'work_hours_tip' });
+              scrollBottom();
+              return;
+            }
+            const MOYU_TAGS = ['蹲坑放空', '续命发呆', '刷刷手机', '闲聊摸鱼', '零食补给', '活动活动'];
+            const matchedTag = MOYU_TAGS.find(t => text.includes(t)) || '闲聊摸鱼';
+            emit('action', { type: 'start_moyu', tag: matchedTag });
+            messages.value.push({
+              role: 'cat',
+              type: 'moyu_control_card',
+              tags: MOYU_TAGS,
+              selectedTag: matchedTag,
+              status: 'running'
+            });
+            scrollBottom();
+            return;
+          }
+          if (moyuIntent.mode === 'stop') {
+            let hasActive = false;
+            try { hasActive = Boolean(localStorage.getItem('cat_moyu_active')); } catch (_) {}
+            if (!hasActive) {
+              catSay('当前没有正在进行的摸鱼计时哦~ 可以说「开始摸鱼」或「摸鱼15分钟」。');
+            } else {
+              emit('action', { type: 'stop_moyu' });
+              nextTick(() => pushSettledMoyuResult());
+            }
+            return;
+          }
+          if (moyuIntent.mode === 'log') {
+            const wage = Number(props.hourlyWage || 0);
+            if (!wage || wage <= 0) {
+              messages.value.push({
+                role: 'cat',
+                type: 'action_card',
+                actionType: 'work_hours_tip'
+              });
+              scrollBottom();
+              return;
+            }
+            const seconds = moyuIntent.minutes * 60;
+            const amount = +((seconds / 3600) * wage).toFixed(2);
+            const now = new Date();
+            const newRec = {
+              id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+              date: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`,
+              time: `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`,
+              tag: moyuIntent.tag || '闲聊摸鱼',
+              seconds,
+              minutes: moyuIntent.minutes,
+              hourlyWage: +wage.toFixed(2),
+              amount
+            };
+            let list = [];
+            try {
+              const parsed = JSON.parse(localStorage.getItem('cat_moyu_records') || '[]');
+              if (Array.isArray(parsed)) list = parsed;
+            } catch (_) {}
+            list.unshift(newRec);
+            if (list.length > 500) list = list.slice(0, 500);
+            localStorage.setItem('cat_moyu_records', JSON.stringify(list));
+            emit('saved');
+            messages.value.push({
+              role: 'cat',
+              type: 'query_result_card',
+              isQuery: true,
+              queryType: 'moyu',
+              title: `🐟 摸鱼回血记录 · ${newRec.tag}`,
+              badge: `${moyuIntent.minutes} 分钟`,
+              mainValue: `+¥${amount.toFixed(2)}`,
+              subLabel: `按时薪 ¥${wage.toFixed(2)} 结算（仅供娱乐统计，不影响真实余额）`,
+              items: []
+            });
+            scrollBottom();
+            return;
+          }
+          if (moyuIntent.mode === 'query' && moyuIntent.queryResult) {
+            messages.value.push({
+              role: 'cat',
+              type: 'query_result_card',
+              ...moyuIntent.queryResult
+            });
+            scrollBottom();
+            return;
+          }
+        }
+
         // 1.2 检测是否为“一句话记常付”指令
         const defaultIdForRec = activeAccountId.value === undefined ? null : activeAccountId.value;
         const recIntent = parseCreateRecurringIntent(text, props.accounts || [], defaultIdForRec, new Date());
@@ -3048,14 +3990,76 @@
           return;
         }
 
-        // 1.5 检测是否为“本地自然语言查账/生存跑道/常付查询”只读提问
-        const recQuery = queryRecurringSummary(text);
-        if (recQuery && recQuery.isQuery) {
+        // 1.25 检测是否为“物记新增/查询”指令
+        const physicalIntent = parsePhysicalAssetIntent(text, props.physicalAssets || [], new Date());
+        if (physicalIntent && physicalIntent.isPhysicalCreate) {
+          messages.value.push({
+            role: 'cat',
+            type: 'physical_confirm_card',
+            status: 'pending',
+            saving: false,
+            validationError: '',
+            categories: physicalIntent.categories,
+            draftPhysical: {
+              name: physicalIntent.name,
+              price: physicalIntent.price,
+              category: physicalIntent.category,
+              purchaseDate: physicalIntent.purchaseDate,
+              recordAsTx: false,
+              accountId: defaultIdForRec || ''
+            },
+            resultPhysical: null
+          });
+          scrollBottom();
+          return;
+        }
+        if (physicalIntent && physicalIntent.isQuery) {
           messages.value.push({
             role: 'cat',
             type: 'query_result_card',
-            ...recQuery
+            ...physicalIntent
           });
+          scrollBottom();
+          return;
+        }
+
+        // 1.3 检测是否为“一句话内部转账”指令
+        const transferIntent = parseTransferIntent(text, props.accounts || [], defaultIdForRec, new Date());
+        if (transferIntent && transferIntent.isTransfer) {
+          messages.value.push({
+            role: 'cat',
+            type: 'transfer_confirm_card',
+            status: 'pending',
+            saving: false,
+            validationError: '',
+            draftTransfer: {
+              fromAccountId: transferIntent.fromAccountId,
+              toAccountId: transferIntent.toAccountId,
+              amount: transferIntent.amount,
+              date: transferIntent.date,
+              notes: transferIntent.notes
+            }
+          });
+          scrollBottom();
+          return;
+        }
+
+        // 1.5 检测是否为“本地自然语言查账/生存跑道/常付/待报销/净资产查询”只读提问
+        const recQuery = queryRecurringSummary(text);
+        if (recQuery && recQuery.isQuery) {
+          messages.value.push({ role: 'cat', type: 'query_result_card', ...recQuery });
+          scrollBottom();
+          return;
+        }
+        const reimbQuery = queryReimbursementSummary(text, props.transactions || []);
+        if (reimbQuery && reimbQuery.isQuery) {
+          messages.value.push({ role: 'cat', type: 'query_result_card', ...reimbQuery });
+          scrollBottom();
+          return;
+        }
+        const nwQuery = queryNetWorthOrAccountBalance(text, props.accounts || []);
+        if (nwQuery && nwQuery.isQuery) {
+          messages.value.push({ role: 'cat', type: 'query_result_card', ...nwQuery });
           scrollBottom();
           return;
         }
@@ -3560,6 +4564,9 @@
         canCarveMigration, migrationCarveRemainder,
         selectDraftAccountType, selectDraftAccountIcon, confirmAccountCard, cancelAccountCard,
         confirmRecurringCard, cancelRecurringCard, logRecurringFromButler, logQueryRecurringItem,
+        confirmPhysicalCard, cancelPhysicalCard, confirmTransferCard, cancelTransferCard,
+        settleReimbursementFromButler, triggerButlerAction, selectMoyuTagInButler, stopMoyuFromButler,
+        sharePreview, openShareCardPreview, redrawShareCard, closeShareCard, downloadShareCard, shareCardToSystem,
         resolveDuplicateMerge, resolveA1CreateSubAccount, resolveA1MergeExistingChild, resolveA2ConvertToSubAccount,
         dismissDuplicateModalForRename, resolveMigrationConfirm, dismissMigrationModal,
         accountHierarchyName, accountName, accIcon, catImg, catEmoji, fmtMoney, workHoursHint,
@@ -3631,6 +4638,21 @@
                       </button>
                     </div>
                   </template>
+                  <template v-else-if="msg.querySubType === 'reimbursement_list'">
+                    <div v-for="it in msg.items" :key="it.id" class="cb-q-item" style="gap:6px">
+                      <span class="cb-q-item-left" style="flex:1">{{ it.date.slice(5) }} {{ it.category }}{{ it.notes ? ' · ' + it.notes : '' }}</span>
+                      <span class="cb-q-item-amt" style="color:#d97706">¥{{ Number(it.amount).toFixed(2) }}</span>
+                      <button
+                        type="button"
+                        class="cb-btn"
+                        :disabled="it.settling || it.settled"
+                        style="flex:none;padding:2px 8px;font-size:10.5px;border-radius:7px;background:rgba(245,158,11,.14);color:#b45309;border:1px solid rgba(245,158,11,.3)"
+                        @click="settleReimbursementFromButler(msg, it)"
+                      >
+                        {{ it.settled ? '已核销' : (it.settling ? '…' : '核销') }}
+                      </button>
+                    </div>
+                  </template>
                   <template v-else>
                     <div v-for="it in msg.items" :key="it.id" class="cb-q-item">
                       <span class="cb-q-item-left">{{ it.date.slice(5) }} {{ it.category }}{{ it.notes ? ' · ' + it.notes : '' }}</span>
@@ -3640,6 +4662,213 @@
                     </div>
                   </template>
                 </div>
+                <div style="margin-top:9px;padding-top:8px;border-top:1px dashed var(--border-subtle,#ececec);display:flex;justify-content:flex-end">
+                  <button
+                    type="button"
+                    class="cb-btn"
+                    style="flex:none;padding:4px 10px;font-size:11px;border-radius:8px;background:rgba(225,29,72,.1);color:#e11d48;border:1px solid rgba(225,29,72,.24)"
+                    @click="openShareCardPreview(msg)"
+                  >
+                    📸 生成分享图
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div v-else-if="msg.type === 'action_card'" class="cb-row cb-cat">
+            <img class="cb-ava" :src="AVATAR" alt="">
+            <div class="cb-card">
+              <div class="cb-card-title">
+                <span v-if="msg.actionType === 'guide'">📖 新手图文指南</span>
+                <span v-else-if="msg.actionType === 'security'">🔒 隐私暗号与锁屏设置</span>
+                <span v-else-if="msg.actionType === 'theme'">🎨 切换软件皮肤主题</span>
+                <span v-else>💼 需要先设置生命工时</span>
+              </div>
+              <div class="cb-q-body" style="padding-top:10px">
+                <div v-if="msg.actionType === 'guide'">
+                  <div class="cb-q-sub">包含 10 页全功能实景图文说明：余粮测算、喵管家、物记、待报销、摸鱼回本、常付、专题账本与备份迁移。</div>
+                  <button type="button" class="cb-btn cb-btn-primary" style="width:100%;margin-top:10px" @click="triggerButlerAction('open_guide')">
+                    📖 打开新手图文指南
+                  </button>
+                </div>
+                <div v-else-if="msg.actionType === 'security'">
+                  <div class="cb-q-sub">为保护隐私安全，密码与密保问题需在加密设置面板中配置或修改。</div>
+                  <button type="button" class="cb-btn cb-btn-primary" style="width:100%;margin-top:10px" @click="triggerButlerAction('open_settings', { tab: 'security' })">
+                    🔒 前往暗号与锁屏设置
+                  </button>
+                </div>
+                <div v-else-if="msg.actionType === 'theme'">
+                  <div class="cb-q-sub" style="margin-bottom:8px">点击下方按钮即可秒切当前主题皮肤：</div>
+                  <div class="cb-type-pills">
+                    <button type="button" class="cb-type-pill" :class="{ 'cb-selected': currentTheme === 'orange' }" @click="triggerButlerAction('set_theme', { theme: 'orange' })">🍊 大橘为重</button>
+                    <button type="button" class="cb-type-pill" :class="{ 'cb-selected': currentTheme === 'cow' }" @click="triggerButlerAction('set_theme', { theme: 'cow' })">🐮 小小神金</button>
+                    <button type="button" class="cb-type-pill" :class="{ 'cb-selected': currentTheme === 'business' }" @click="triggerButlerAction('set_theme', { theme: 'business' })">💼 我很成熟</button>
+                  </div>
+                </div>
+                <div v-else>
+                  <div class="cb-q-sub">摸鱼回本与生命工时折算需要先填入「月到手收入」和「月工作时长」哦~</div>
+                  <button type="button" class="cb-btn cb-btn-primary" style="width:100%;margin-top:10px" @click="triggerButlerAction('open_settings', { tab: 'market' })">
+                    💼 去设置工作时薪
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div v-else-if="msg.type === 'moyu_control_card'" class="cb-row cb-cat">
+            <img class="cb-ava" :src="AVATAR" alt="">
+            <div class="cb-card">
+              <div class="cb-card-title">
+                <span>{{ msg.status === 'running' ? '🐟 正在带薪摸鱼计时中…' : '✅ 本次摸鱼已结算' }}</span>
+              </div>
+              <div class="cb-q-body" style="padding-top:10px">
+                <div class="cb-acc-label-row"><span>选择摸鱼类型</span></div>
+                <div class="cb-type-pills" style="margin-bottom:10px">
+                  <button
+                    v-for="tg in msg.tags"
+                    :key="tg"
+                    type="button"
+                    class="cb-type-pill"
+                    style="padding:5px 9px;font-size:11.5px"
+                    :class="{ 'cb-selected': msg.selectedTag === tg }"
+                    :disabled="msg.status !== 'running'"
+                    @click="selectMoyuTagInButler(msg, tg)"
+                  >
+                    {{ tg }}
+                  </button>
+                </div>
+                <button
+                  v-if="msg.status === 'running'"
+                  type="button"
+                  class="cb-btn cb-btn-primary"
+                  style="width:100%"
+                  @click="stopMoyuFromButler(msg)"
+                >
+                  🏁 结束摸鱼并结算回本
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div v-else-if="msg.type === 'physical_confirm_card'" class="cb-row cb-cat">
+            <img class="cb-ava" :src="AVATAR" alt="">
+            <div class="cb-card">
+              <div class="cb-card-title">
+                <span>{{ msg.status === 'confirmed' ? '✅ 已存入「统计 → 物记」' : (msg.status === 'cancelled' ? '已取消记录物记' : '🧱 确认加入物记资产') }}</span>
+              </div>
+              <template v-if="msg.status === 'pending'">
+                <div class="cb-acc-form" @click.stop>
+                  <div>
+                    <div class="cb-acc-label-row"><span>物品名称</span></div>
+                    <input type="text" v-model="msg.draftPhysical.name" placeholder="如：Switch / 笔记本电脑" />
+                  </div>
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                    <div>
+                      <div class="cb-acc-label-row"><span>购入总价 (¥)</span></div>
+                      <input type="number" step="0.01" inputmode="decimal" v-model.number="msg.draftPhysical.price" />
+                    </div>
+                    <div>
+                      <div class="cb-acc-label-row"><span>物品分类</span></div>
+                      <select v-model="msg.draftPhysical.category">
+                        <option v-for="c in msg.categories" :key="c" :value="c">{{ c }}</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div>
+                    <div class="cb-acc-label-row"><span>购买日期</span></div>
+                    <input type="date" v-model="msg.draftPhysical.purchaseDate" />
+                  </div>
+                  <div style="padding:7px 9px;border-radius:8px;background:rgba(249,115,22,.07);border:1px solid rgba(249,115,22,.22);display:flex;flex-direction:column;gap:6px">
+                    <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;font-size:11.5px;font-weight:700;color:var(--text-main,#111)">
+                      <input type="checkbox" v-model="msg.draftPhysical.recordAsTx" style="width:14px;height:14px;accent-color:#ea580c;margin:0" />
+                      <span>同时记入支出流水（扣减账户余额）</span>
+                    </label>
+                    <select v-if="msg.draftPhysical.recordAsTx" v-model="msg.draftPhysical.accountId">
+                      <option value="">默认账户</option>
+                      <optgroup v-for="sec in groupedAccountSections" :key="sec.key" :label="sec.label || '独立账户'">
+                        <option v-for="item in sec.items" :key="item.id" :value="item.id">{{ item.label }}</option>
+                      </optgroup>
+                    </select>
+                  </div>
+                  <div v-if="msg.validationError" class="cb-acc-err">⚠️ {{ msg.validationError }}</div>
+                </div>
+                <div class="cb-card-foot">
+                  <button type="button" class="cb-btn cb-btn-ghost" :disabled="msg.saving" @click="cancelPhysicalCard(msg)">取消</button>
+                  <button type="button" class="cb-btn cb-btn-primary" :disabled="msg.saving" @click="confirmPhysicalCard(msg)">
+                    {{ msg.saving ? '保存中…' : '确认存入物记' }}
+                  </button>
+                </div>
+              </template>
+              <template v-else-if="msg.status === 'confirmed' && msg.resultPhysical">
+                <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px 10px">
+                  <div>
+                    <div style="font-size:14px;font-weight:800">{{ msg.resultPhysical.name }}</div>
+                    <div style="font-size:11.5px;color:var(--text-muted,#888);margin-top:2px">{{ msg.resultPhysical.category }} · {{ msg.resultPhysical.purchaseDate }}</div>
+                  </div>
+                  <div style="font-size:15px;font-weight:800;color:var(--primary,#3b82f6)">¥{{ fmtMoney(msg.resultPhysical.price) }}</div>
+                </div>
+              </template>
+              <div v-else class="cb-card-foot">
+                <button type="button" class="cb-btn" disabled>已取消</button>
+              </div>
+            </div>
+          </div>
+
+          <div v-else-if="msg.type === 'transfer_confirm_card'" class="cb-row cb-cat">
+            <img class="cb-ava" :src="AVATAR" alt="">
+            <div class="cb-card">
+              <div class="cb-card-title">
+                <span>{{ msg.status === 'confirmed' ? '✅ 内部转账已入账' : (msg.status === 'cancelled' ? '已取消内部转账' : '🔄 确认内部转账') }}</span>
+              </div>
+              <template v-if="msg.status === 'pending'">
+                <div class="cb-acc-form" @click.stop>
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                    <div>
+                      <div class="cb-acc-label-row"><span>转出账户</span></div>
+                      <select v-model="msg.draftTransfer.fromAccountId">
+                        <optgroup v-for="sec in groupedAccountSections" :key="sec.key" :label="sec.label || '独立账户'">
+                          <option v-for="item in sec.items" :key="item.id" :value="item.id">{{ item.label }}</option>
+                        </optgroup>
+                      </select>
+                    </div>
+                    <div>
+                      <div class="cb-acc-label-row"><span>转入账户</span></div>
+                      <select v-model="msg.draftTransfer.toAccountId">
+                        <option value="">请选择转入账户</option>
+                        <optgroup v-for="sec in groupedAccountSections" :key="sec.key" :label="sec.label || '独立账户'">
+                          <option v-for="item in sec.items" :key="item.id" :value="item.id">{{ item.label }}</option>
+                        </optgroup>
+                      </select>
+                    </div>
+                  </div>
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                    <div>
+                      <div class="cb-acc-label-row"><span>转账金额 (¥)</span></div>
+                      <input type="number" step="0.01" inputmode="decimal" v-model.number="msg.draftTransfer.amount" />
+                    </div>
+                    <div>
+                      <div class="cb-acc-label-row"><span>日期</span></div>
+                      <input type="date" v-model="msg.draftTransfer.date" />
+                    </div>
+                  </div>
+                  <div v-if="msg.validationError" class="cb-acc-err">⚠️ {{ msg.validationError }}</div>
+                </div>
+                <div class="cb-card-foot">
+                  <button type="button" class="cb-btn cb-btn-ghost" :disabled="msg.saving" @click="cancelTransferCard(msg)">取消</button>
+                  <button type="button" class="cb-btn cb-btn-primary" :disabled="msg.saving" @click="confirmTransferCard(msg)">
+                    {{ msg.saving ? '转账中…' : '确认转账' }}
+                  </button>
+                </div>
+              </template>
+              <template v-else-if="msg.status === 'confirmed'">
+                <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px 10px">
+                  <div style="font-size:13px;font-weight:700">{{ accountName(msg.draftTransfer.fromAccountId) }} ➔ {{ accountName(msg.draftTransfer.toAccountId) }}</div>
+                  <div style="font-size:15px;font-weight:800;color:var(--primary,#3b82f6)">¥{{ fmtMoney(msg.draftTransfer.amount) }}</div>
+                </div>
+              </template>
+              <div v-else class="cb-card-foot">
+                <button type="button" class="cb-btn" disabled>已取消</button>
               </div>
             </div>
           </div>
@@ -4025,9 +5254,9 @@
                   <div v-if="bill.type === 'expense'" class="cb-full" style="display:flex;flex-direction:column;gap:6px;padding:7px 9px;border-radius:8px;background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.24);">
                     <label style="display:flex;flex-direction:row;align-items:center;gap:6px;margin:0;cursor:pointer;font-size:11.5px;font-weight:700;color:#b45309;">
                       <input type="checkbox" v-model="bill.isReimbursement" style="width:14px;height:14px;accent-color:#d97706;margin:0;">
-                      <span>🔖 标记为待报销 / 代垫（不计入消费统计）</span>
+                      <span>🔖 标记为待报销 / 借出（不计入消费统计）</span>
                     </label>
-                    <input v-if="bill.isReimbursement" type="text" v-model="bill.reimbursementTarget" placeholder="报销对象 / 垫付方（如：公司、朋友，可选）" style="font-size:11.5px;">
+                    <input v-if="bill.isReimbursement" type="text" v-model="bill.reimbursementTarget" placeholder="对象（如：公司、小王、老李）" style="font-size:11.5px;">
                   </div>
                 </div>
               </div>
@@ -4265,6 +5494,26 @@
             <button type="button" class="cb-btn cb-btn-primary" :disabled="migrationConfirmModal.saving" @click="resolveMigrationConfirm">
               {{ migrationConfirmModal.saving ? '处理中…' : '确认' }}
             </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 查账分享图生成预览浮层 -->
+      <div v-if="sharePreview.visible" class="cb-acc-modal-mask" @click.self="closeShareCard">
+        <div class="cb-acc-modal" style="max-width:360px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <div style="font-size:14px;font-weight:800">📸 分享账单战报</div>
+            <button type="button" @click="closeShareCard" style="border:none;background:none;font-size:17px;cursor:pointer;color:var(--text-muted,#888)">✕</button>
+          </div>
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;margin-bottom:8px;cursor:pointer">
+            <input type="checkbox" v-model="sharePreview.hideAmount" @change="redrawShareCard" style="accent-color:#e11d48" />
+            <span>🔒 脱敏隐藏具体金额</span>
+          </label>
+          <img :src="sharePreview.dataUrl" alt="分享战报" style="width:100%;border-radius:12px;border:1px solid var(--border-subtle,#eee);display:block" />
+          <div style="font-size:11px;color:var(--text-muted,#888);text-align:center;margin:6px 0 8px">手机端可直接长按图片保存，或点击下方分享</div>
+          <div style="display:flex;gap:8px">
+            <button type="button" class="cb-btn cb-btn-ghost" @click="downloadShareCard">⬇️ 保存图片</button>
+            <button type="button" class="cb-btn cb-btn-primary" @click="shareCardToSystem">📤 分享给好友</button>
           </div>
         </div>
       </div>
