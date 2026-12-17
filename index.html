@@ -3815,6 +3815,9 @@
               <span>🐟 粮仓总净资产</span>
             </div>
             <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
+              <button type="button" class="btn-sm" style="padding: 2px 8px; font-size: 11px; border-radius: 999px;" @click="toggleOverviewMinimalMode" :title="overviewMinimalMode ? '切换到全能模式（显示余粮/摸鱼/行情）' : '切换到极简模式（只看核心资产与流水）'">
+                {{ overviewMinimalMode ? '🍃 极简' : '✨ 全能' }}
+              </button>
               <span v-if="!isEditingOverviewOrder" style="font-size: 11px; color: var(--text-muted);">实时汇总</span>
               <div v-if="isEditingOverviewOrder" class="overview-sort-controls">
                 <button type="button" class="btn-sm overview-sort-btn" :disabled="!canMoveOverviewModule('netWorth', -1)" @click.stop="moveOverviewModule('netWorth', -1)" title="上移">⬆️</button>
@@ -3873,7 +3876,7 @@
         </section>
 
         <!-- 1.2 粮仓余粮卡片 (可开关控制) -->
-        <section v-if="showRunwayBoard" class="card" :style="{ order: getOverviewModuleOrder('runway') }" style="padding: 14px 16px;">
+        <section v-if="showRunwayBoard && !overviewMinimalMode" class="card" :style="{ order: getOverviewModuleOrder('runway') }" style="padding: 14px 16px;">
           <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px;">
             <div style="display: flex; align-items: center; gap: 6px;">
               <span style="font-size: 16px;">🐟</span>
@@ -3931,7 +3934,7 @@
         </section>
 
         <!-- 1.4 带薪摸鱼回本卡片 (可配置开关，不计入真实资产余额) -->
-        <section v-if="showMoyuBoard" class="card" :style="{ order: getOverviewModuleOrder('moyu') }" style="padding: 14px 16px;">
+        <section v-if="showMoyuBoard && !overviewMinimalMode" class="card" :style="{ order: getOverviewModuleOrder('moyu') }" style="padding: 14px 16px;">
           <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px;">
             <div style="display: flex; align-items: center; gap: 6px; min-width: 0;">
               <span style="font-size: 16px;">🐟</span>
@@ -4036,7 +4039,7 @@
         </section>
 
         <!-- 1.5 自选行情看板 (股票/黄金) 模块 (可配置开关) -->
-        <section v-if="showMarketBoard" class="market-board-card" :style="{ order: getOverviewModuleOrder('market') }">
+        <section v-if="showMarketBoard && !overviewMinimalMode" class="market-board-card" :style="{ order: getOverviewModuleOrder('market') }">
           <div class="market-board-header">
             <div class="market-board-title">
               <span>📈 自选行情看板</span>
@@ -4713,6 +4716,22 @@
             <button class="btn-primary" @click="openNewTxModal" style="white-space: nowrap; flex-shrink: 0;">
               <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
               记一笔
+            </button>
+          </div>
+        </div>
+
+        <!-- 最近一次 CSV 导入撤销条 -->
+        <div v-if="lastCsvImportBatch && lastCsvImportBatch.count > 0" style="padding: 9px 12px; border-radius: 10px; background: rgba(239, 68, 68, 0.06); border: 1px solid rgba(239, 68, 68, 0.24); display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+          <div style="font-size: 12px; color: var(--text-main); min-width: 0; flex: 1;">
+            📥 本次导入「<b>{{ lastCsvImportBatch.fileName }}</b>」（共 <b>{{ lastCsvImportBatch.count }}</b> 笔流水）
+            <span v-if="csvImportBatches.length > 1" style="font-size: 11px; color: var(--text-muted); margin-left: 4px;">· 24h 内共 {{ csvImportBatches.length }} 批可撤（设置→数据管理）</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
+            <button type="button" class="btn-sm danger" style="padding: 4px 10px; font-size: 11.5px; font-weight: 700;" @click="undoCsvImportBatch(lastCsvImportBatch.batchId)">
+              ↩️ 删除本次导入 (共 {{ lastCsvImportBatch.count }} 笔)
+            </button>
+            <button type="button" class="btn-sm" style="padding: 4px 8px; font-size: 11px;" @click="dismissLastCsvImportBanner(lastCsvImportBatch.batchId)">
+              收起
             </button>
           </div>
         </div>
@@ -5824,9 +5843,9 @@
             :class="{ active: settingsTab === 'reset' }"
             @click="settingsTab = 'reset'"
           >
-            <img v-if="getCategoryImg('重置设置')" :src="getCategoryImg('重置设置')" class="w-10 h-10 object-contain" alt="重置设置" />
-            <span v-else class="settings-tab-icon">🧹</span>
-            <span class="settings-tab-text">重置设置</span>
+            <img v-if="getCategoryImg('重置设置')" :src="getCategoryImg('重置设置')" class="w-10 h-10 object-contain" alt="数据管理" />
+            <span v-else class="settings-tab-icon">💾</span>
+            <span class="settings-tab-text">数据管理</span>
           </button>
           <button
             type="button"
@@ -6003,15 +6022,15 @@
         <div v-if="settingsTab === 'reset'" class="settings-module-body">
           <div class="settings-module-header">
             <div class="settings-module-title" style="display: flex; align-items: center; gap: 6px;">
-              <img v-if="getCategoryImg('重置设置')" :src="getCategoryImg('重置设置')" class="w-10 h-10 object-contain" style="width: 18px; height: 18px;" alt="重置设置" />
-              <span v-else>🧹</span>
-              <span>数据备份、重置与缓存维护</span>
+              <img v-if="getCategoryImg('重置设置')" :src="getCategoryImg('重置设置')" class="w-10 h-10 object-contain" style="width: 18px; height: 18px;" alt="数据管理" />
+              <span v-else>💾</span>
+              <span>数据导入、备份与重置</span>
             </div>
             <div class="settings-module-desc">点击下方标签展开对应的数据迁移、备份与维护操作：</div>
           </div>
 
           <input id="backup-file-input" type="file" ref="backupFileInputRef" accept=".json,application/json" style="position: fixed; left: -9999px; top: -9999px; width: 1px; height: 1px; opacity: 0.001; pointer-events: none;" @change="handleImportBackupFile" />
-          <input id="csv-file-input" type="file" ref="csvFileInputRef" accept=".csv,text/csv" style="position: fixed; left: -9999px; top: -9999px; width: 1px; height: 1px; opacity: 0.001; pointer-events: none;" @change="handleCsvFileSelected" />
+          <input id="csv-file-input" type="file" ref="csvFileInputRef" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="position: fixed; left: -9999px; top: -9999px; width: 1px; height: 1px; opacity: 0.001; pointer-events: none;" @change="handleCsvFileSelected" />
 
           <!-- 维护选项 0: 全量数据导出备份与导入恢复 -->
           <div class="settings-card-box" style="margin-bottom: 10px;">
@@ -6042,12 +6061,23 @@
             </div>
             <div v-if="settingsExpanded.reset_csv" style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border-subtle);">
               <div style="font-size: 11px; color: var(--text-muted); line-height: 1.45;">
-                支持从第三方账本导出的 CSV 账单批量迁移（自动识别「账本」列并归入专题账本）；也支持按指定账本单独导出标准 CSV。
+                支持微信支付（.xlsx / .csv）、支付宝电子回单及第三方账本一键导入（自动识别编码、订单号去重、商户记忆库与待确认聚合点选）；也支持按指定账本单独导出标准 CSV。
               </div>
-              <div style="margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap;">
+              <div style="margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
                 <label for="csv-file-input" class="btn-sm" @click="csvFileInputRef && (csvFileInputRef.value = '')" style="font-size: 12px; padding: 7px 14px; border-radius: 8px; border-color: var(--primary); color: var(--primary); font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; touch-action: manipulation;">
-                  📄 选择 CSV 账单文件导入
+                  📄 选择账单文件导入 (CSV / XLSX)
                 </label>
+              </div>
+              <div v-if="csvImportBatches.length > 0" style="margin-top: 10px; padding: 8px 10px; border-radius: 10px; background: rgba(239, 68, 68, 0.05); border: 1px solid rgba(239, 68, 68, 0.2); display: flex; flex-direction: column; gap: 6px;">
+                <div style="font-size: 11.5px; font-weight: 700; color: #b91c1c;">↩️ 24 小时内可撤销的导入记录 ({{ csvImportBatches.length }} 批)</div>
+                <div v-for="b in csvImportBatches" :key="b.batchId" style="display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11.5px;">
+                  <span style="min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-main);">
+                    📄 {{ b.fileName }} · <b>{{ b.count }} 笔</b> · {{ formatTime(b.importedAt) }}
+                  </span>
+                  <button type="button" class="btn-sm danger" @click="undoCsvImportBatch(b.batchId)" style="padding: 3px 9px; font-size: 11px; flex-shrink: 0; font-weight: 700;">
+                    撤销此批
+                  </button>
+                </div>
               </div>
               <div style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border-subtle); display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                 <select v-model="csvExportTargetBook" class="form-select" style="flex: 1; min-width: 140px; height: 34px; min-height: 34px; font-size: 12px; padding: 0 24px 0 8px;">
@@ -6200,6 +6230,18 @@
               <span>总览设置</span>
             </div>
             <div class="settings-module-desc">点击下方标签展开配置首页「总览」卡片与生命工时视角：</div>
+          </div>
+
+          <!-- 折叠项 0：总览极简模式 -->
+          <div class="settings-card-box" style="margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+            <div>
+              <div style="font-weight: 700; font-size: 13.5px; color: var(--text-main);">🍃 总览极简模式</div>
+              <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">隐藏余粮跑道、摸鱼回本、行情看板，首屏仅留净资产与流水</div>
+            </div>
+            <label class="switch-toggle" style="flex-shrink: 0;">
+              <input type="checkbox" :checked="overviewMinimalMode" @change="toggleOverviewMinimalMode" />
+              <span class="slider round"></span>
+            </label>
           </div>
 
           <!-- 折叠项 1：粮仓余粮 -->
@@ -6786,6 +6828,18 @@
             <div v-if="selectedTx.book" style="display: flex; justify-content: space-between;">
               <span style="color: var(--text-muted);">所属账本:</span>
               <span style="font-weight: 700; color: #4f46e5;">📖 {{ selectedTx.book }}</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+              <span style="color: var(--text-muted); flex-shrink: 0;">流水编号:</span>
+              <span style="font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ selectedTx.id }}</span>
+            </div>
+            <div v-if="selectedTx.externalOrderId" style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+              <span style="color: var(--text-muted); flex-shrink: 0;">官方单号:</span>
+              <span style="font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ selectedTx.externalOrderId }}</span>
+            </div>
+            <div v-if="selectedTx.importBatchId" style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+              <span style="color: var(--text-muted); flex-shrink: 0;">导入批次:</span>
+              <span style="font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ selectedTx.importBatchId }}</span>
             </div>
           </div>
 
@@ -7936,6 +7990,14 @@
       </div>
     </div>
 
+    <!-- iOS 剪贴板权限受限顶部快捷读取浮条 -->
+    <div v-if="showClipboardPromptBar && !isLocked && !clipboardConfirmModal.visible" style="position: fixed; top: calc(10px + var(--safe-top)); left: 50%; transform: translateX(-50%); z-index: 1250; display: flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 999px; background: var(--modal-bg); border: 1px solid var(--primary); box-shadow: 0 8px 24px rgba(0,0,0,0.16); max-width: calc(100vw - 24px);">
+      <button type="button" @click="triggerClipboardPromptBar" style="border: none; background: transparent; color: var(--primary); font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap;">
+        📋 点此读取刚复制的截图 / 账单
+      </button>
+      <button type="button" @click="dismissClipboardPromptBar" style="border: none; background: transparent; color: var(--text-muted); font-size: 13px; cursor: pointer; padding: 0 4px;">✕</button>
+    </div>
+
     <!-- 淘宝/京东式剪贴板账单粘贴确认弹框 -->
     <div v-if="clipboardConfirmModal.visible && !isLocked" class="clipboard-confirm-backdrop" @click.self="cancelClipboardPrompt">
       <div class="clipboard-confirm-card">
@@ -8286,7 +8348,7 @@
         <div class="modal-header" style="margin-bottom: 10px;">
           <div class="modal-title" style="display: flex; align-items: center; gap: 6px;">
             <span>📥</span>
-            <span>导入第三方账单 (CSV)</span>
+            <span>{{ csvImportState.sourceType === 'wechat' ? '导入微信支付账单 (CSV)' : (csvImportState.sourceType === 'alipay' ? '导入支付宝回单 (CSV)' : '导入第三方账单 (CSV)') }}</span>
           </div>
           <button class="btn-close" :disabled="csvImportState.importing" @click="showCsvImportModal = false">✕</button>
         </div>
@@ -8301,11 +8363,81 @@
             <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; font-size: 12px;">
               <span>有效流水：<b>{{ csvImportPreview.newCount }} 笔</b></span>
               <span v-if="csvImportPreview.dupCount > 0" style="color: var(--text-muted);">跳过重复：<b>{{ csvImportPreview.dupCount }} 笔</b></span>
+              <span v-if="csvImportPreview.transferCount > 0" style="color: #6366f1;">还款/内部转账：<b>{{ csvImportPreview.transferCount }} 笔</b> (¥{{ formatNumber(csvImportPreview.transferSum) }})</span>
+              <span v-if="csvImportState.neutralSkippedCount > 0" style="color: var(--text-muted);">过滤中性：<b>{{ csvImportState.neutralSkippedCount }} 笔</b></span>
               <span style="color: #ef4444;">支出 ¥{{ formatNumber(csvImportPreview.expenseSum) }}</span>
               <span style="color: #10b981;">收入 ¥{{ formatNumber(csvImportPreview.incomeSum) }}</span>
             </div>
             <div v-if="csvImportState.uniqueBooks && csvImportState.uniqueBooks.length > 0" style="margin-top: 6px; font-size: 11px; color: #4f46e5; font-weight: 600;">
               📖 识别到账本：{{ csvImportState.uniqueBooks.join('、') }}（将自动写入「所属账本」，可在流水/统计独立筛选与导出）
+            </div>
+          </div>
+
+          <!-- 1.5 低置信度待确认聚合区（小商铺昵称/个人转账无明确备注） -->
+          <div v-if="csvPendingGroups.length > 0" style="padding: 10px 12px; border-radius: 12px; background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.35);">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap;">
+              <span style="font-size: 12px; font-weight: 800; color: #b45309;">⚠️ 待确认商户/好友 ({{ csvPendingGroups.length }} 项)</span>
+              <div style="display: flex; align-items: center; gap: 5px;">
+                <button type="button" class="btn-sm" style="padding: 2px 7px; font-size: 10.5px; border-radius: 6px;" @click="selectUnassignedPendingGroups">选未归类</button>
+                <button type="button" class="btn-sm" style="padding: 2px 7px; font-size: 10.5px; border-radius: 6px;" @click="selectAllPendingGroups">全选</button>
+                <button v-if="selectedPendingGroupKeys.length > 0" type="button" class="btn-sm" style="padding: 2px 7px; font-size: 10.5px; border-radius: 6px;" @click="clearPendingGroupSelection">清空</button>
+              </div>
+            </div>
+            <!-- 批量统一设类条 -->
+            <div v-if="selectedPendingGroupKeys.length > 0" style="margin-bottom: 8px; padding: 7px 9px; border-radius: 9px; background: rgba(249, 115, 22, 0.12); border: 1px solid rgba(249, 115, 22, 0.3); display: flex; flex-direction: column; gap: 6px;">
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11.5px;">
+                <span style="font-weight: 800; color: var(--primary);">已勾 {{ selectedPendingGroupKeys.length }} 项 ➔ 统一设为：</span>
+                <select class="form-select" style="width: 126px; height: 28px; min-height: 28px; font-size: 11px; padding: 0 20px 0 7px;" @change="$event.target.value && batchApplyPendingCategory($event.target.value); $event.target.value = ''">
+                  <option value="">选择分类批量应用…</option>
+                  <option v-for="cat in expenseCategories" :key="cat.name" :value="cat.name">{{ cat.emoji }} {{ cat.name }}</option>
+                  <option v-for="cat in incomeCategories" :key="'inc_' + cat.name" :value="cat.name">[收] {{ cat.emoji }} {{ cat.name }}</option>
+                </select>
+              </div>
+              <div style="display: flex; flex-wrap: wrap; gap: 5px;">
+                <button v-for="bcat in ['餐饮美食', '日用百货', '购物消费', '交通出行', '礼金人情']" :key="bcat" type="button" class="btn-sm" style="padding: 2px 8px; font-size: 11px; border-radius: 999px; background: var(--bg-card); font-weight: 600;" @click="batchApplyPendingCategory(bcat)">
+                  {{ bcat }}
+                </button>
+              </div>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 9px; max-height: 220px; overflow-y: auto;">
+              <div v-for="grp in csvPendingGroups" :key="grp.groupKey" style="padding: 8px 10px; border-radius: 10px; background: var(--bg-card); border: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: 6px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                  <input type="checkbox" :checked="selectedPendingGroupKeys.includes(grp.groupKey)" @change="togglePendingGroupSelection(grp.groupKey)" style="width: 16px; height: 16px; accent-color: var(--primary); flex-shrink: 0; cursor: pointer;" />
+                  <div style="min-width: 0; flex: 1; cursor: pointer;" @click="togglePendingGroupSelection(grp.groupKey)">
+                    <div style="font-size: 12px; font-weight: 700; color: var(--text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: flex; align-items: center; gap: 4px;">
+                      <span style="font-size: 10.5px; padding: 1px 5px; border-radius: 4px; flex-shrink: 0;" :style="{ background: grp.type === 'income' ? 'rgba(16,185,129,0.14)' : 'rgba(239,68,68,0.12)', color: grp.type === 'income' ? '#059669' : '#dc2626' }">{{ grp.type === 'income' ? '收' : '支' }}</span>
+                      <span style="overflow: hidden; text-overflow: ellipsis;">{{ grp.label }}</span>
+                      <span style="font-size: 10px; padding: 1px 6px; border-radius: 999px; flex-shrink: 0; font-weight: 600;" :style="grp.isFriendAction ? 'background: rgba(148,163,184,0.18); color: #475569;' : 'background: rgba(14,165,233,0.12); color: #0284c7;'">
+                        {{ grp.isFriendAction ? '👤 仅本次' : '🏪 记住商铺' }}
+                      </span>
+                    </div>
+                    <div style="font-size: 10.5px; color: var(--text-muted); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                      {{ grp.count }} 笔 · 合计 ¥{{ formatNumber(grp.totalAmount) }}{{ grp.sampleNote ? ' · ' + grp.sampleNote : '' }}
+                    </div>
+                  </div>
+                  <select
+                    :value="grp.selectedCat"
+                    @change="setPendingGroupCategory(grp.groupKey, $event.target.value)"
+                    class="form-select"
+                    style="width: 112px; height: 30px; min-height: 30px; font-size: 11.5px; padding: 0 22px 0 7px; flex-shrink: 0;"
+                  >
+                    <option value="">待确认(默认其他)</option>
+                    <option v-for="cat in (grp.type === 'income' ? incomeCategories : expenseCategories)" :key="cat.name" :value="cat.name">{{ cat.emoji }} {{ cat.name }}</option>
+                  </select>
+                </div>
+                <div style="display: flex; flex-wrap: wrap; gap: 5px;">
+                  <button
+                    v-for="sug in grp.suggestions"
+                    :key="sug"
+                    type="button"
+                    class="btn-sm"
+                    :style="grp.selectedCat === sug ? 'padding: 2px 8px; font-size: 11px; border-radius: 999px; background: var(--primary); color: #fff; border-color: var(--primary); font-weight: 700;' : 'padding: 2px 8px; font-size: 11px; border-radius: 999px;'"
+                    @click="setPendingGroupCategory(grp.groupKey, sug)"
+                  >
+                    {{ sug }}
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -8330,7 +8462,12 @@
 
           <!-- 3. 账户映射 -->
           <div v-if="csvImportState.uniqueAccounts.length > 0" style="padding: 10px 12px; border-radius: 12px; background: var(--bg-subtle); border: 1px solid var(--border-subtle);">
-            <div style="font-size: 12px; font-weight: 700; color: var(--text-main); margin-bottom: 8px;">🏦 账户映射 ({{ csvImportState.uniqueAccounts.length }} 个)</div>
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap;">
+              <span style="font-size: 12px; font-weight: 700; color: var(--text-main);">🏦 账户映射 ({{ csvImportState.uniqueAccounts.length }} 个)</span>
+              <button type="button" class="btn-sm" style="padding: 2px 8px; font-size: 11px; border-radius: 999px; color: var(--primary); border-color: var(--primary); font-weight: 700;" @click="setAllCsvAccountsPure">
+                ⚡ 全部只记纯流水（不改任何账户）
+              </button>
+            </div>
             <div style="display: flex; flex-direction: column; gap: 7px;">
               <div v-for="extAcc in csvImportState.uniqueAccounts" :key="extAcc" style="display: flex; align-items: center; gap: 8px;">
                 <span style="flex: 1; min-width: 0; font-size: 12px; color: var(--text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" :title="extAcc">{{ extAcc }}</span>
@@ -8393,6 +8530,13 @@
                 {{ r.type === 'income' ? '+' : '-' }}¥{{ formatNumber(r.amount) }}
               </div>
             </div>
+          </div>
+          <!-- 6. 简明导入规则说明 -->
+          <div style="padding: 9px 11px; border-radius: 10px; background: var(--bg-subtle); border: 1px dashed var(--border-subtle); font-size: 11px; color: var(--text-muted); line-height: 1.55;">
+            <div style="font-weight: 700; color: var(--text-main); margin-bottom: 3px;">💡 导入后说明</div>
+            <div>1. <b>防重与余额</b>：按官方单号及流水指纹自动去重；默认「仅补录历史流水」不改现有账户余额，也可点「全部只记纯流水」。</div>
+            <div>2. <b>智能归类</b>：商铺选一次分类会永久记住；好友转账/群收款仅本次生效（≤¥30 默认餐饮）；还款自动转为「内部转账」不重复计支出。</div>
+            <div>3. <b>随时可撤</b>：24 小时内可在「流水顶部」或「设置 → 数据管理」按批次一键撤销删除本次导入。</div>
           </div>
         </div>
 
@@ -8759,8 +8903,19 @@
             }
           }
         });
-        const currentVersion = ref('v6.1.1');
+        const currentVersion = ref('v6.2.0');
         const versionHistoryList = [
+          {
+            version: 'v6.2.0',
+            date: '2026-12-17',
+            title: '📥 微信/支付宝官方账单直导、🍃 总览极简模式与快捷记账增强',
+            features: [
+              '微信支付 (.xlsx / .csv) 与支付宝电子回单 (.csv) 一键导入：内置原生 XLSX 解析与 UTF-16/UTF-8/GB18030 自动解码，订单号精确去重，支持「全部只记纯流水」与支付宝理财收益/还款内部转账智能处理；',
+              '商铺与好友行为精准分层：商铺扫码点选后永久记住分类，好友转账/群收款仅当次生效（≤¥30 默认餐饮），支持多选勾选一键批量设类，并附简明导入规则说明；',
+              '24 小时多批次导入可撤与流水唯一编号：支持 24h 内按批次独立撤销删除导入流水（不误改账户余额），流水详情新增展示每笔唯一实例编号、官方单号与导入批次；',
+              '总览极简模式、设置排版优化与快捷记账增强：新增「🍃 极简 / ✨ 全能」一键切换，设置「重置设置」更名为「💾 数据管理」，剪贴板支持截图直进 OCR、iOS 顶部快捷读取浮条及 URL 参数直达记账，缓存升级至 personal-asset-pwa-v133。'
+            ]
+          },
           {
             version: 'v6.1.1',
             date: '2026-12-17',
@@ -9651,6 +9806,14 @@
         const showMarketBoard = ref(localStorage.getItem('cat_show_market') !== 'false');
         const showRunwayBoard = ref(localStorage.getItem('cat_show_runway') !== 'false');
         const showMoyuBoard = ref(localStorage.getItem('cat_show_moyu_board') !== 'false');
+        const overviewMinimalMode = ref(localStorage.getItem('cat_overview_minimal') === 'true');
+        function toggleOverviewMinimalMode() {
+          overviewMinimalMode.value = !overviewMinimalMode.value;
+          try {
+            localStorage.setItem('cat_overview_minimal', overviewMinimalMode.value ? 'true' : 'false');
+          } catch (_) {}
+          triggerHaptic('light');
+        }
         const showLiquidFundsTip = ref(false);
         const showWorkHours = ref(localStorage.getItem('cat_show_work_hours') === 'true');
         const workMonthlyIncome = ref(localStorage.getItem('cat_work_monthly_income') ? Number(localStorage.getItem('cat_work_monthly_income')) : '');
@@ -13238,16 +13401,110 @@
         // ==========================================
         // 第三方 CSV 账单导入（第一期：第三方账本/通用 CSV）
         // ==========================================
+        const MERCHANT_CAT_MAP_KEY = 'miaowu_merchant_cat_map';
+        function loadMerchantCatMap() {
+          try {
+            const raw = localStorage.getItem(MERCHANT_CAT_MAP_KEY);
+            const obj = raw ? JSON.parse(raw) : {};
+            return obj && typeof obj === 'object' ? obj : {};
+          } catch (_) {
+            return {};
+          }
+        }
+        function saveMerchantCatMap(map) {
+          try {
+            localStorage.setItem(MERCHANT_CAT_MAP_KEY, JSON.stringify(map || {}));
+          } catch (_) {}
+        }
+
+        const CSV_BATCHES_KEY = 'miaowu_csv_import_batches';
+        const LAST_CSV_BATCH_KEY = 'miaowu_last_csv_batch';
+        const CSV_UNDO_TTL_MS = 24 * 60 * 60 * 1000;
+        function loadCsvImportBatches() {
+          const nowMs = Date.now();
+          let list = [];
+          try {
+            const raw = localStorage.getItem(CSV_BATCHES_KEY);
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              if (Array.isArray(parsed)) list = parsed;
+            } else {
+              const legacy = localStorage.getItem(LAST_CSV_BATCH_KEY);
+              if (legacy) {
+                const obj = JSON.parse(legacy);
+                if (obj && obj.batchId) list = [obj];
+              }
+            }
+          } catch (_) {}
+          return list.filter((b) => {
+            if (!b || !b.batchId || !(Number(b.count) > 0)) return false;
+            const ts = b.importedAt ? new Date(b.importedAt).getTime() : nowMs;
+            return !isNaN(ts) && (nowMs - ts) <= CSV_UNDO_TTL_MS;
+          }).slice(0, 12);
+        }
+        function saveCsvImportBatches(list) {
+          try {
+            localStorage.setItem(CSV_BATCHES_KEY, JSON.stringify(list || []));
+            localStorage.removeItem(LAST_CSV_BATCH_KEY);
+          } catch (_) {}
+        }
+        const csvImportBatches = ref(loadCsvImportBatches());
+        const lastCsvImportBatch = computed(() => csvImportBatches.value[0] || null);
+
+        function setAllCsvAccountsPure() {
+          const next = { ...csvImportState.accountMap };
+          for (const k of Object.keys(next)) {
+            next[k] = '__pure__';
+          }
+          csvImportState.accountMap = next;
+          csvImportState.balanceMode = 'skip';
+          triggerHaptic('light');
+        }
+
+        function dismissLastCsvImportBanner(batchId) {
+          if (batchId) {
+            csvImportBatches.value = csvImportBatches.value.filter(b => b.batchId !== batchId);
+          } else {
+            csvImportBatches.value = csvImportBatches.value.slice(1);
+          }
+          saveCsvImportBatches(csvImportBatches.value);
+        }
+
+        async function undoCsvImportBatch(batchId) {
+          const targetId = batchId || (lastCsvImportBatch.value && lastCsvImportBatch.value.batchId);
+          const batch = csvImportBatches.value.find(b => b.batchId === targetId);
+          if (!batch || !batch.batchId) return;
+          if (!confirm(`确认一键删除本次导入的「${batch.fileName}」（共 ${batch.count} 笔流水）吗？\n（若导入时未同步账户余额，账户余额不会受影响）`)) {
+            return;
+          }
+          try {
+            const deleted = await AssetDB.deleteTransactionsByBatch(batch.batchId);
+            csvImportBatches.value = csvImportBatches.value.filter(b => b.batchId !== batch.batchId);
+            saveCsvImportBatches(csvImportBatches.value);
+            await refreshAllData();
+            scheduleCloudAutoBackup();
+            triggerHaptic('success');
+            showToast(`↩️ 已撤销并删除本次导入（共 ${deleted} 笔流水）`);
+          } catch (err) {
+            triggerHaptic('error');
+            alert('撤销导入失败: ' + (err && err.message ? err.message : err));
+          }
+        }
+        const undoLastCsvImport = () => undoCsvImportBatch();
+
         const csvFileInputRef = ref(null);
         const showCsvImportModal = ref(false);
         const csvImportState = reactive({
+          sourceType: 'generic',
           fileName: '',
           dateRange: '',
+          neutralSkippedCount: 0,
           rows: [],
           uniqueAccounts: [],
           accountMap: {},
           uniqueCatKeys: [],
           categoryMap: {},
+          pendingGroupCatMap: {},
           uniqueBooks: [],
           balanceMode: 'skip',
           smartRefineByNotes: true,
@@ -13414,6 +13671,11 @@
           return { type: 'cash', icon: '👛' };
         }
 
+        function isValidExternalOrderId(id) {
+          const s = String(id || '').trim();
+          return s.length >= 6 && !/^x+$/i.test(s) && s !== '/';
+        }
+
         function buildTxFingerprint(date, type, amount, notes) {
           return `${date}|${type}|${Number(amount).toFixed(2)}|${String(notes || '').trim()}`;
         }
@@ -13422,9 +13684,124 @@
           const set = new Set();
           for (const t of (transactions.value || [])) {
             if (!t || !t.date) continue;
+            if (isValidExternalOrderId(t.externalOrderId)) {
+              set.add(`order:${String(t.externalOrderId).trim()}`);
+            }
             set.add(buildTxFingerprint(t.date, t.type, t.amount, t.notes));
           }
           return set;
+        });
+
+        function isCsvRowDuplicate(r, fpSet) {
+          if (isValidExternalOrderId(r.orderId) && fpSet.has(`order:${r.orderId}`)) return true;
+          return fpSet.has(buildTxFingerprint(r.date, r.type, r.amount, r.finalNotes));
+        }
+
+        function classifyWechatAlipayRow(row, merchantMap) {
+          const counterparty = String(row.counterparty || '').trim();
+          const isFriendAction = /转账|群收款|微信红包|红包/.test(row.txKind || '') || /[（(][^）)]+[）)]/.test(counterparty);
+          const memKey = (!isFriendAction && counterparty) ? `${counterparty}::${row.type}` : '';
+          if (memKey && merchantMap[memKey]) {
+            return { category: merchantMap[memKey], confidence: 'high', isFriendAction: false, defaultCategory: merchantMap[memKey], suggestions: [] };
+          }
+          const combined = `${counterparty} ${row.product || ''} ${row.rawNotes || ''}`;
+          if (row.type === 'income' && (/退款/.test(row.txKind || '') || /退款/.test(combined))) {
+            return { category: '退款返还', confidence: 'high', isFriendAction, defaultCategory: '退款返还', suggestions: [] };
+          }
+          if (row.sourceType === 'alipay' && row.extCat && !/^(?:其他|信用借还)$/.test(row.extCat)) {
+            const mapped = mapExternalCsvCategory(row.extCat, row.type);
+            if (mapped && mapped !== '其他支出' && mapped !== '其他收入') {
+              return { category: mapped, confidence: 'high', isFriendAction, defaultCategory: mapped, suggestions: [] };
+            }
+          }
+          if (row.type === 'expense') {
+            if (/新婚|婚礼|满月|随礼|份子|礼金/.test(combined)) return { category: '礼金人情', confidence: 'high', isFriendAction, defaultCategory: '礼金人情', suggestions: [] };
+            if (/打车|滴滴|高德|中铁|12306|地铁|公交|高铁|火车|机票|停车|加油|打车费/.test(combined)) return { category: '交通出行', confidence: 'high', isFriendAction, defaultCategory: '交通出行', suggestions: [] };
+            if (/美团|大众点评|饿了么|美食|牛肉|汤粉|食堂|餐厅|饭店|面馆|奶茶|咖啡|肯德基|麦当劳|星巴克|瑞幸|水果|蔬菜|菜市场|早餐|早点/.test(combined)) return { category: '餐饮美食', confidence: 'high', isFriendAction, defaultCategory: '餐饮美食', suggestions: [] };
+            if (/淘宝|天猫|京东|拼多多|小红书|超市|便利店|百货|屈臣氏|闪购/.test(combined)) return { category: '购物消费', confidence: 'high', isFriendAction, defaultCategory: '购物消费', suggestions: [] };
+            if (/话费|宽带|电费|水费|燃气|物业/.test(combined)) return { category: '生活缴费', confidence: 'high', isFriendAction, defaultCategory: '生活缴费', suggestions: [] };
+            if (/医院|药店|体检|挂号|买药/.test(combined)) return { category: '医疗保健', confidence: 'high', isFriendAction, defaultCategory: '医疗保健', suggestions: [] };
+            if (/猫粮|猫砂|宠物/.test(combined)) return { category: '日用百货', confidence: 'high', isFriendAction, defaultCategory: '日用百货', suggestions: [] };
+          } else {
+            if (/工资|薪资|发薪/.test(combined)) return { category: '工资薪酬', confidence: 'high', isFriendAction, defaultCategory: '工资薪酬', suggestions: [] };
+            if (/奖金|分红/.test(combined)) return { category: '奖金分红', confidence: 'high', isFriendAction, defaultCategory: '奖金分红', suggestions: [] };
+          }
+
+          const isSmallFriendExpense = isFriendAction && row.type === 'expense' && Number(row.amount || 0) > 0 && Number(row.amount || 0) <= 30;
+          const defaultCategory = isSmallFriendExpense ? '餐饮美食' : '';
+          const suggestions = row.type === 'income'
+            ? (isFriendAction ? ['礼金人情', '退款返还', '其他收入'] : ['营业盈余', '兼职副业', '其他收入'])
+            : (isFriendAction
+              ? (isSmallFriendExpense ? ['餐饮美食', '礼金人情', '交通出行', '其他支出'] : ['礼金人情', '餐饮美食', '交通出行', '其他支出'])
+              : ['餐饮美食', '日用百货', '购物消费', '交通出行']);
+          return { category: defaultCategory, confidence: 'low', isFriendAction, defaultCategory, suggestions };
+        }
+
+        const selectedPendingGroupKeys = ref([]);
+        function togglePendingGroupSelection(groupKey) {
+          const cur = selectedPendingGroupKeys.value;
+          selectedPendingGroupKeys.value = cur.includes(groupKey)
+            ? cur.filter(k => k !== groupKey)
+            : [...cur, groupKey];
+        }
+        function selectUnassignedPendingGroups() {
+          selectedPendingGroupKeys.value = csvPendingGroups.value
+            .filter(g => !g.selectedCat)
+            .map(g => g.groupKey);
+        }
+        function selectAllPendingGroups() {
+          selectedPendingGroupKeys.value = csvPendingGroups.value.map(g => g.groupKey);
+        }
+        function clearPendingGroupSelection() {
+          selectedPendingGroupKeys.value = [];
+        }
+        function batchApplyPendingCategory(cat) {
+          if (!cat || selectedPendingGroupKeys.value.length === 0) return;
+          const next = { ...csvImportState.pendingGroupCatMap };
+          for (const k of selectedPendingGroupKeys.value) {
+            next[k] = cat;
+          }
+          csvImportState.pendingGroupCatMap = next;
+          const appliedCount = selectedPendingGroupKeys.value.length;
+          selectedPendingGroupKeys.value = [];
+          triggerHaptic('light');
+          showToast(`已将勾选的 ${appliedCount} 项统一设为「${cat}」`);
+        }
+
+        function setPendingGroupCategory(groupKey, cat) {
+          csvImportState.pendingGroupCatMap = {
+            ...csvImportState.pendingGroupCatMap,
+            [groupKey]: cat
+          };
+        }
+
+        const csvPendingGroups = computed(() => {
+          const fpSet = existingTxFingerprints.value;
+          const map = new Map();
+          for (const r of csvImportState.rows) {
+            if (r.confidence !== 'low') continue;
+            const isDup = (r.orderId && fpSet.has(`order:${r.orderId}`)) || fpSet.has(buildTxFingerprint(r.date, r.type, r.amount, r.finalNotes));
+            if (isDup) continue;
+            const gk = r.groupKey;
+            if (!map.has(gk)) {
+              map.set(gk, {
+                groupKey: gk,
+                type: r.type,
+                isFriendAction: Boolean(r.isFriendAction),
+                label: r.counterparty || r.finalNotes || '未命名商户',
+                count: 0,
+                totalAmount: 0,
+                sampleNote: r.product || r.rawNotes || r.txKind || '',
+                suggestions: r.suggestions || ['餐饮美食', '日用百货', '其他支出'],
+                selectedCat: csvImportState.pendingGroupCatMap[gk] || ''
+              });
+            }
+            const g = map.get(gk);
+            g.count += 1;
+            g.totalAmount = +(g.totalAmount + r.amount).toFixed(2);
+            g.selectedCat = csvImportState.pendingGroupCatMap[gk] || '';
+          }
+          return Array.from(map.values());
         });
 
         const csvImportPreview = computed(() => {
@@ -13433,21 +13810,38 @@
           let dupCount = 0;
           let expenseSum = 0;
           let incomeSum = 0;
+          let transferCount = 0;
+          let transferSum = 0;
           const sampleRows = [];
           for (const r of csvImportState.rows) {
-            const key = `${r.type}::${r.extCat}`;
-            let targetCat = csvImportState.categoryMap[key] || (r.type === 'income' ? '其他收入' : '其他支出');
-            if (csvImportState.smartRefineByNotes) {
+            let targetCat = '';
+            if (r.type === 'transfer') {
+              targetCat = '内部转账';
+            } else if (r.confidence === 'low') {
+              targetCat = csvImportState.pendingGroupCatMap[r.groupKey] || (r.type === 'income' ? '其他收入' : '其他支出');
+            } else if (r.autoCategory) {
+              targetCat = r.autoCategory;
+            } else {
+              const key = `${r.type}::${r.extCat}`;
+              targetCat = csvImportState.categoryMap[key] || (r.type === 'income' ? '其他收入' : '其他支出');
+            }
+            if (csvImportState.smartRefineByNotes && r.confidence !== 'low' && r.type !== 'transfer') {
               targetCat = refineCsvCategoryByNotes(targetCat, r.type, r.finalNotes);
             }
             const fp = buildTxFingerprint(r.date, r.type, r.amount, r.finalNotes);
-            const isDup = fpSet.has(fp);
+            const isDup = isCsvRowDuplicate(r, fpSet);
             if (isDup) {
               dupCount++;
             } else {
               newCount++;
-              if (r.type === 'income') incomeSum += r.amount;
-              else expenseSum += r.amount;
+              if (r.type === 'transfer') {
+                transferCount++;
+                transferSum += r.amount;
+              } else if (r.type === 'income') {
+                incomeSum += r.amount;
+              } else {
+                expenseSum += r.amount;
+              }
             }
             if (sampleRows.length < 5) {
               sampleRows.push({ ...r, targetCat, isDup });
@@ -13458,90 +13852,329 @@
             dupCount,
             expenseSum: +expenseSum.toFixed(2),
             incomeSum: +incomeSum.toFixed(2),
+            transferCount,
+            transferSum: +transferSum.toFixed(2),
             sampleRows
           };
         });
+
+        function decodeCsvBuffer(buf) {
+          const bytes = new Uint8Array(buf);
+          if (bytes.length >= 2 && bytes[0] === 0xFF && bytes[1] === 0xFE) {
+            return new TextDecoder('utf-16le').decode(buf);
+          }
+          if (bytes.length >= 2 && bytes[0] === 0xFE && bytes[1] === 0xFF) {
+            return new TextDecoder('utf-16be').decode(buf);
+          }
+          try {
+            return new TextDecoder('utf-8', { fatal: true }).decode(buf);
+          } catch (_) {
+            return new TextDecoder('gb18030').decode(buf);
+          }
+        }
+
+        async function parseXlsxToGrid(buf) {
+          const bytes = new Uint8Array(buf);
+          const view = new DataView(buf);
+          const decUtf8 = new TextDecoder('utf-8');
+          // 定位 End of Central Directory (0x06054b50)
+          let eocd = -1;
+          for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65558); i--) {
+            if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+          }
+          if (eocd < 0) throw new Error('非有效的 XLSX/ZIP 文件');
+          const cdOffset = view.getUint32(eocd + 16, true);
+          const totalEntries = view.getUint16(eocd + 10, true);
+          const entries = {};
+          let pos = cdOffset;
+          for (let idx = 0; idx < totalEntries && pos + 46 <= bytes.length; idx++) {
+            if (view.getUint32(pos, true) !== 0x02014b50) break;
+            const method = view.getUint16(pos + 10, true);
+            const compSize = view.getUint32(pos + 20, true);
+            const nameLen = view.getUint16(pos + 28, true);
+            const extraLen = view.getUint16(pos + 30, true);
+            const commentLen = view.getUint16(pos + 32, true);
+            const localOffset = view.getUint32(pos + 42, true);
+            const name = decUtf8.decode(bytes.subarray(pos + 46, pos + 46 + nameLen));
+            entries[name] = { method, compSize, localOffset };
+            pos += 46 + nameLen + extraLen + commentLen;
+          }
+          async function readEntryText(name) {
+            const lowerTarget = name.toLowerCase();
+            const matchedKey = entries[name] ? name : Object.keys(entries).find(k => k.toLowerCase() === lowerTarget);
+            const ent = matchedKey ? entries[matchedKey] : null;
+            if (!ent) return '';
+            const lo = ent.localOffset;
+            const fnLen = view.getUint16(lo + 26, true);
+            const exLen = view.getUint16(lo + 28, true);
+            const dataStart = lo + 30 + fnLen + exLen;
+            const slice = bytes.subarray(dataStart, dataStart + ent.compSize);
+            if (ent.method === 0) return decUtf8.decode(slice);
+            if (ent.method === 8) {
+              if (typeof DecompressionStream === 'undefined') {
+                throw new Error('当前浏览器不支持原生解压 XLSX，请另存为 CSV 后导入');
+              }
+              const ds = new DecompressionStream('deflate-raw');
+              const stream = new Blob([slice]).stream().pipeThrough(ds);
+              const ab = await new Response(stream).arrayBuffer();
+              return decUtf8.decode(ab);
+            }
+            throw new Error('不支持的压缩方式: ' + ent.method);
+          }
+          const sharedXml = await readEntryText('xl/sharedStrings.xml');
+          const sheetName = entries['xl/worksheets/sheet1.xml']
+            ? 'xl/worksheets/sheet1.xml'
+            : Object.keys(entries).find(k => /^xl\/worksheets\/sheet\d+\.xml$/i.test(k));
+          if (!sheetName) throw new Error('未在 XLSX 中找到工作表');
+          const sheetXml = await readEntryText(sheetName);
+          const parser = new DOMParser();
+          const sharedStrings = [];
+          if (sharedXml) {
+            const sDoc = parser.parseFromString(sharedXml, 'application/xml');
+            const sis = sDoc.getElementsByTagName('si');
+            for (let i = 0; i < sis.length; i++) {
+              const ts = sis[i].getElementsByTagName('t');
+              let txt = '';
+              for (let j = 0; j < ts.length; j++) txt += ts[j].textContent || '';
+              sharedStrings.push(txt);
+            }
+          }
+          function colRefToIdx(ref) {
+            const m = String(ref || '').match(/^([A-Z]+)/i);
+            if (!m) return -1;
+            let n = 0;
+            for (let i = 0; i < m[1].length; i++) n = n * 26 + (m[1].toUpperCase().charCodeAt(i) - 64);
+            return n - 1;
+          }
+          const wDoc = parser.parseFromString(sheetXml, 'application/xml');
+          const rowEls = wDoc.getElementsByTagName('row');
+          const grid = [];
+          for (let r = 0; r < rowEls.length; r++) {
+            const rowArr = [];
+            const cEls = rowEls[r].getElementsByTagName('c');
+            for (let c = 0; c < cEls.length; c++) {
+              const cell = cEls[c];
+              const colIdx = colRefToIdx(cell.getAttribute('r'));
+              const tAttr = cell.getAttribute('t') || '';
+              let val = '';
+              if (tAttr === 'inlineStr') {
+                const isEl = cell.getElementsByTagName('t')[0];
+                val = isEl ? (isEl.textContent || '') : '';
+              } else {
+                const vEl = cell.getElementsByTagName('v')[0];
+                const rawV = vEl ? (vEl.textContent || '') : '';
+                val = tAttr === 's' ? (sharedStrings[Number(rawV)] ?? '') : rawV;
+              }
+              if (colIdx >= 0) {
+                while (rowArr.length <= colIdx) rowArr.push('');
+                rowArr[colIdx] = String(val).trim();
+              } else {
+                rowArr.push(String(val).trim());
+              }
+            }
+            if (rowArr.some(x => x !== '')) grid.push(rowArr);
+          }
+          return grid;
+        }
 
         async function handleCsvFileSelected(e) {
           const file = e && e.target && e.target.files ? e.target.files[0] : null;
           if (!file) return;
           try {
             const buf = await file.arrayBuffer();
-            let text = '';
-            try {
-              text = new TextDecoder('utf-8', { fatal: true }).decode(buf);
-            } catch (_) {
-              text = new TextDecoder('gb18030').decode(buf);
+            const headBytes = new Uint8Array(buf.slice(0, 4));
+            let grid = [];
+            if (headBytes.length >= 2 && headBytes[0] === 0x50 && headBytes[1] === 0x4B) {
+              grid = await parseXlsxToGrid(buf);
+            } else {
+              const text = decodeCsvBuffer(buf);
+              grid = parseCsvRows(text);
+              // 若全为单列但含制表符或分号，自动按 \t 或 ; 兜底拆列
+              if (grid.length > 1 && grid.slice(0, 25).every(r => r.length <= 1)) {
+                const sep = text.includes('\t') ? '\t' : (text.includes(';') ? ';' : '');
+                if (sep) {
+                  grid = text.split(/\r?\n/).map(line => line.split(sep).map(c => c.replace(/^"|"$/g, '').trim())).filter(r => r.some(c => c !== ''));
+                }
+              }
             }
-            const grid = parseCsvRows(text);
             if (grid.length < 2) {
               showToast('CSV 文件为空或没有有效数据行');
               return;
             }
 
-            // 定位表头行
-            let headerIdx = 0;
-            for (let i = 0; i < Math.min(20, grid.length); i++) {
-              const lineStr = grid[i].join(',');
-              if (/金额/.test(lineStr) && /时间|日期/.test(lineStr)) {
+            // 定位表头行并自动识别微信/支付宝/通用第三方 CSV（扫描前 50 行，要求至少 3 个非空列）
+            let headerIdx = -1;
+            for (let i = 0; i < Math.min(50, grid.length); i++) {
+              const nonEmptyCount = grid[i].filter(c => String(c || '').trim() !== '').length;
+              const lineStr = grid[i].join(',').replace(/[\uFEFF\u200B-\u200D\s]/g, '');
+              if (nonEmptyCount >= 3 && /金额|数额/.test(lineStr) && /时间|日期/.test(lineStr)) {
                 headerIdx = i;
                 break;
               }
             }
-            const headers = grid[headerIdx];
-            const findCol = (re) => headers.findIndex(h => re.test(String(h || '').trim()));
-            const colCat = findCol(/^(分类|类别|收支分类)$/);
-            const colDate = findCol(/^(时间|日期|记账时间|交易时间)$/);
-            const colAmt = findCol(/^(金额|数额|发生金额)$/);
-            const colType = findCol(/^(收支|收支类型|交易类型|收\/支|类型)$/);
-            const colAcc = findCol(/^(账户|账号|支付方式|资金账户|收付款方式)$/);
+            if (headerIdx < 0) headerIdx = 0;
+            const headMetaStr = grid.slice(0, headerIdx + 1).map(r => r.join(',')).join('\n');
+            const headers = grid[headerIdx].map(h => String(h || '').replace(/[\uFEFF\u200B-\u200D\s]/g, ''));
+            const findCol = (re, fallbackRe) => {
+              const idx = headers.findIndex(h => re.test(h));
+              if (idx >= 0 || !fallbackRe) return idx;
+              return headers.findIndex(h => fallbackRe.test(h));
+            };
+            const colCat = findCol(/^(交易分类|分类|类别|收支分类)$/);
+            const colTxKind = findCol(/^(交易类型)$/);
+            const colDate = findCol(/^(交易时间|记账时间|时间|日期)$/, /时间|日期/);
+            const colAmt = findCol(/^(金额\(元\)|金额（元）|交易金额|金额|数额|发生金额)$/, /金额|数额/);
+            const colType = findCol(/^(收\/?支|收支类型|类型)$/);
+            const colAcc = findCol(/^(账户|账号|支付方式|资金账户|收\/?付款方式)$/);
             const colBook = findCol(/^(账本|账套)$/);
-            const colNotes = findCol(/^(备注|说明|商品|摘要|交易对方)$/);
+            const colCounterparty = findCol(/^(交易对方)$/);
+            const colProduct = findCol(/^(商品|商品说明)$/);
+            const colStatus = findCol(/^(当前状态|交易状态)$/);
+            const colOrderId = findCol(/^(交易单号|交易订单号)$/);
+            const colNotes = findCol(/^(备注|说明|摘要)$/);
+
+            let sourceType = 'generic';
+            if (/微信支付账单明细/.test(headMetaStr) || (colTxKind >= 0 && colOrderId >= 0 && colCat < 0)) {
+              sourceType = 'wechat';
+            } else if (/支付宝支付科技有限公司|电子客户回单/.test(headMetaStr) || (colCat >= 0 && colCounterparty >= 0 && colOrderId >= 0)) {
+              sourceType = 'alipay';
+            }
 
             if (colDate < 0 || colAmt < 0) {
-              alert('未能识别 CSV 表头，请确认文件包含「时间/日期」和「金额」列。');
+              alert(`未能识别 CSV 表头，请确认文件包含「时间/日期」和「金额」列。\n（当前第 ${headerIdx + 1} 行：${headers.slice(0, 6).join(' | ') || '空'}）`);
               return;
             }
 
+            const merchantMap = loadMerchantCatMap();
             const parsedRows = [];
             const accSet = new Set();
             const bookSet = new Set();
             const catKeyMap = new Map();
+            const initPendingCatMap = {};
+            let neutralSkippedCount = 0;
             let minDate = '';
             let maxDate = '';
 
             for (let i = headerIdx + 1; i < grid.length; i++) {
               const cells = grid[i];
               const rawDate = String(cells[colDate] || '').trim();
+              let dateStr = '';
               const dateMatch = rawDate.match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
-              if (!dateMatch) continue;
-              const dateStr = `${dateMatch[1]}-${dateMatch[2].padStart(2, '0')}-${dateMatch[3].padStart(2, '0')}`;
+              if (dateMatch) {
+                dateStr = `${dateMatch[1]}-${dateMatch[2].padStart(2, '0')}-${dateMatch[3].padStart(2, '0')}`;
+              } else if (/^\d{5}(?:\.\d+)?$/.test(rawDate)) {
+                const serial = Number(rawDate);
+                if (serial >= 30000 && serial <= 80000) {
+                  const dt = new Date(Math.round((serial - 25569) * 86400000));
+                  if (!isNaN(dt.getTime())) {
+                    dateStr = `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`;
+                  }
+                }
+              }
+              if (!dateStr) continue;
+
+              if (colStatus >= 0) {
+                const statusStr = String(cells[colStatus] || '').trim();
+                if (/交易关闭|已关闭|支付失败|待支付/.test(statusStr)) continue;
+              }
 
               const amtStr = String(cells[colAmt] || '').replace(/[¥￥,\s]/g, '');
               const rawAmt = Number(amtStr);
               if (!rawAmt || isNaN(rawAmt)) continue;
 
+              const extCat = colCat >= 0 ? (String(cells[colCat] || '').trim() || '其他') : '其他';
+              const txKind = colTxKind >= 0 ? String(cells[colTxKind] || '').trim() : '';
+              const counterparty = colCounterparty >= 0 ? String(cells[colCounterparty] || '').trim() : '';
+              const rawProd = colProduct >= 0 ? String(cells[colProduct] || '').trim() : '';
+              const product = (rawProd === '/' || /^商户单号\d+/.test(rawProd) || rawProd === '收钱码收款') ? '' : rawProd.replace(/^转账备注:/, '').trim();
+              const rawNoteCell = colNotes >= 0 ? String(cells[colNotes] || '').trim() : '';
+              const cleanNoteCell = rawNoteCell === '/' ? '' : rawNoteCell;
+
               let type = rawAmt < 0 ? 'expense' : 'income';
+              let isNeutralRepayment = false;
+              let isNeutralYield = false;
               if (colType >= 0) {
-                const tStr = String(cells[colType] || '');
+                const tStr = String(cells[colType] || '').trim();
                 if (/支出|出/.test(tStr)) type = 'expense';
                 else if (/收入|入/.test(tStr)) type = 'income';
-                else if (/不计收支|转账/.test(tStr)) continue;
+                else if (/不计收支|中性交易|转账|^\s*\/\s*$/.test(tStr)) {
+                  const combinedMeta = `${extCat} ${txKind} ${rawProd} ${counterparty}`;
+                  if (extCat === '投资理财' || /收益发放|理财收益|分红|利息/.test(combinedMeta)) {
+                    type = 'income';
+                    isNeutralYield = true;
+                  } else if (extCat === '信用借还' || /信用卡还款|花呗.*还款|白条.*还款|还款/.test(combinedMeta)) {
+                    type = 'transfer';
+                    isNeutralRepayment = true;
+                  } else {
+                    neutralSkippedCount++;
+                    continue;
+                  }
+                }
               }
               const amount = +Math.abs(rawAmt).toFixed(2);
               if (amount <= 0) continue;
 
-              const extCat = colCat >= 0 ? (String(cells[colCat] || '').trim() || '其他') : '其他';
               const extAccount = colAcc >= 0 ? String(cells[colAcc] || '').trim() : '';
               const rawBook = colBook >= 0 ? String(cells[colBook] || '').trim() : '';
               const extBook = (rawBook && rawBook !== '日常' && rawBook !== '日常账本' && rawBook !== '默认账本') ? rawBook : '';
-              const finalNotes = colNotes >= 0 ? String(cells[colNotes] || '').trim() : '';
+              const orderId = colOrderId >= 0 ? String(cells[colOrderId] || '').trim() : '';
 
-              if (extAccount) accSet.add(extAccount);
+              let finalNotes = cleanNoteCell;
+              if (sourceType !== 'generic') {
+                const noteParts = [];
+                if (isNeutralRepayment) noteParts.push('还款');
+                if (counterparty && counterparty !== '/') noteParts.push(counterparty);
+                if (product && product !== counterparty) noteParts.push(product);
+                if (cleanNoteCell && !noteParts.includes(cleanNoteCell)) noteParts.push(cleanNoteCell);
+                finalNotes = noteParts.join(' · ') || txKind || extCat;
+              }
+
+              if (extAccount && extAccount !== '/') accSet.add(extAccount);
+              if (isNeutralRepayment && counterparty && counterparty !== '/') accSet.add(counterparty);
               if (extBook) bookSet.add(extBook);
-              const ck = `${type}::${extCat}`;
-              if (!catKeyMap.has(ck)) {
-                catKeyMap.set(ck, { key: ck, type, extCat });
+
+              let confidence = 'high';
+              let autoCategory = '';
+              let suggestions = [];
+              let groupKey = '';
+              let isFriendAction = false;
+
+              if (isNeutralRepayment) {
+                autoCategory = '内部转账';
+                confidence = 'high';
+              } else if (isNeutralYield) {
+                autoCategory = '投资理财';
+                confidence = 'high';
+              } else if (sourceType !== 'generic') {
+                const cls = classifyWechatAlipayRow({
+                  sourceType,
+                  type,
+                  amount,
+                  extCat,
+                  txKind,
+                  counterparty: counterparty === '/' ? '' : counterparty,
+                  product,
+                  rawNotes: cleanNoteCell
+                }, merchantMap);
+                confidence = cls.confidence;
+                autoCategory = cls.category;
+                suggestions = cls.suggestions;
+                isFriendAction = Boolean(cls.isFriendAction);
+                if (confidence === 'low') {
+                  groupKey = isFriendAction
+                    ? `${type}::friend::${i}`
+                    : `${type}::merchant::${(counterparty && counterparty !== '/') ? counterparty : finalNotes}`;
+                  if (cls.defaultCategory) {
+                    initPendingCatMap[groupKey] = cls.defaultCategory;
+                  }
+                }
+              }
+
+              if (sourceType === 'generic' && type !== 'transfer') {
+                const ck = `${type}::${extCat}`;
+                if (!catKeyMap.has(ck)) {
+                  catKeyMap.set(ck, { key: ck, type, extCat });
+                }
               }
 
               if (!minDate || dateStr < minDate) minDate = dateStr;
@@ -13552,14 +14185,26 @@
                 type,
                 amount,
                 extCat,
-                extAccount,
+                txKind,
+                counterparty: counterparty === '/' ? '' : counterparty,
+                toExtAccount: isNeutralRepayment && counterparty !== '/' ? counterparty : '',
+                product,
+                rawNotes: cleanNoteCell,
+                extAccount: extAccount === '/' ? '' : extAccount,
                 extBook,
-                finalNotes
+                orderId,
+                finalNotes,
+                confidence,
+                autoCategory,
+                isFriendAction,
+                suggestions,
+                groupKey
               });
             }
 
             if (parsedRows.length === 0) {
-              showToast('未在文件中找到可导入的有效收支流水');
+              const sampleNext = grid[headerIdx + 1] ? grid[headerIdx + 1].slice(0, 6).join(' | ') : '无数据行';
+              alert(`未在文件中找到可导入的有效收支流水\n（共 ${grid.length} 行，表头第 ${headerIdx + 1} 行：${headers.slice(0, 6).join(' | ')}；首条数据：${sampleNext}）`);
               return;
             }
 
@@ -13572,13 +14217,17 @@
               newCatMap[item.key] = mapExternalCsvCategory(item.extCat, item.type);
             }
 
+            csvImportState.sourceType = sourceType;
             csvImportState.fileName = file.name;
             csvImportState.dateRange = minDate === maxDate ? minDate : `${minDate} ~ ${maxDate}`;
+            csvImportState.neutralSkippedCount = neutralSkippedCount;
             csvImportState.rows = parsedRows;
             csvImportState.uniqueAccounts = Array.from(accSet);
             csvImportState.accountMap = newAccMap;
             csvImportState.uniqueCatKeys = Array.from(catKeyMap.values());
             csvImportState.categoryMap = newCatMap;
+            csvImportState.pendingGroupCatMap = initPendingCatMap;
+            selectedPendingGroupKeys.value = [];
             csvImportState.uniqueBooks = Array.from(bookSet);
             csvImportState.balanceMode = 'skip';
             csvImportState.smartRefineByNotes = true;
@@ -13615,22 +14264,38 @@
               }
             }
 
-            // 2. 逐笔导入非重复流水
+            // 2. 逐笔导入非重复流水并写入商户记忆库
+            const batchId = 'csv_' + Date.now();
             const fpSet = new Set(existingTxFingerprints.value);
+            const merchantMap = loadMerchantCatMap();
+            let merchantLearned = false;
             let importedCount = 0;
             let skippedDup = 0;
 
             for (const r of csvImportState.rows) {
-              const key = `${r.type}::${r.extCat}`;
-              let targetCat = csvImportState.categoryMap[key] || (r.type === 'income' ? '其他收入' : '其他支出');
-              if (csvImportState.smartRefineByNotes) {
+              let targetCat = '';
+              if (r.confidence === 'low') {
+                const picked = csvImportState.pendingGroupCatMap[r.groupKey] || '';
+                if (picked && r.counterparty && !r.isFriendAction) {
+                  merchantMap[`${r.counterparty}::${r.type}`] = picked;
+                  merchantLearned = true;
+                }
+                targetCat = picked || (r.type === 'income' ? '其他收入' : '其他支出');
+              } else if (r.autoCategory) {
+                targetCat = r.autoCategory;
+              } else {
+                const key = `${r.type}::${r.extCat}`;
+                targetCat = csvImportState.categoryMap[key] || (r.type === 'income' ? '其他收入' : '其他支出');
+              }
+              if (csvImportState.smartRefineByNotes && r.confidence !== 'low') {
                 targetCat = refineCsvCategoryByNotes(targetCat, r.type, r.finalNotes);
               }
               const fp = buildTxFingerprint(r.date, r.type, r.amount, r.finalNotes);
-              if (fpSet.has(fp)) {
+              if (isCsvRowDuplicate(r, fpSet)) {
                 skippedDup++;
                 continue;
               }
+              if (isValidExternalOrderId(r.orderId)) fpSet.add(`order:${r.orderId}`);
               fpSet.add(fp);
 
               let accountId = null;
@@ -13642,18 +14307,45 @@
                   accountId = mapped;
                 }
               }
+              let toAccountId = null;
+              if (r.type === 'transfer' && r.toExtAccount) {
+                const mappedTo = csvImportState.accountMap[r.toExtAccount];
+                if (mappedTo === '__create__') {
+                  toAccountId = createdAccIdMap[r.toExtAccount] || null;
+                } else if (mappedTo && mappedTo !== '__pure__') {
+                  toAccountId = mappedTo;
+                }
+              }
 
               await AssetDB.addTransaction({
                 type: r.type,
                 amount: r.amount,
                 accountId,
-                category: targetCat,
+                toAccountId,
+                category: r.type === 'transfer' ? '内部转账' : targetCat,
                 date: r.date,
                 notes: r.finalNotes,
                 book: r.extBook || '',
+                externalOrderId: r.orderId || '',
+                importBatchId: batchId,
                 skipBalanceSync
               });
               importedCount++;
+            }
+            if (merchantLearned) {
+              saveMerchantCatMap(merchantMap);
+            }
+            if (importedCount > 0) {
+              const batchInfo = {
+                batchId,
+                fileName: csvImportState.fileName,
+                count: importedCount,
+                importedAt: new Date().toISOString()
+              };
+              const nowMs = Date.now();
+              const active = csvImportBatches.value.filter(b => b && (nowMs - new Date(b.importedAt).getTime()) <= CSV_UNDO_TTL_MS);
+              csvImportBatches.value = [batchInfo, ...active].slice(0, 12);
+              saveCsvImportBatches(csvImportBatches.value);
             }
 
             showCsvImportModal.value = false;
@@ -13944,13 +14636,32 @@
             const qIdx = rawUrl.indexOf('?');
             if (qIdx < 0) return false;
             const params = new URLSearchParams(rawUrl.slice(qIdx + 1));
-            const isAutoBill = params.get('autobill') === '1' || params.has('text') || rawUrl.toLowerCase().includes('autobill');
+            const hasDirectAmount = params.has('amount') && Number(params.get('amount')) > 0;
+            const hasOcrParam = params.has('ocr') && String(params.get('ocr') || '').trim().length > 0;
+            const isAutoBill = params.get('autobill') === '1' || params.get('quick_add') === '1' || params.has('text') || hasOcrParam || hasDirectAmount || rawUrl.toLowerCase().includes('autobill');
             if (!isAutoBill) return false;
 
-            const rawText = params.get('text') || '';
             lastHandledAutoBillUrl = rawUrl;
-            applyAutoBillText(rawText, '🐱 已自动识别账单，请核对后入账');
-            return true;
+            const rawText = params.get('ocr') || params.get('text') || '';
+            if (rawText) {
+              applyAutoBillText(rawText, '⚡ 快捷指令已识别账单，请核对后入账');
+              return true;
+            }
+            if (hasDirectAmount || params.get('quick_add') === '1') {
+              const reqType = params.get('type') === 'income' ? 'income' : 'expense';
+              openNewTxModal();
+              txForm.type = reqType;
+              if (hasDirectAmount) {
+                txForm.amount = +(Number(params.get('amount'))).toFixed(2);
+              }
+              const reqCat = String(params.get('category') || '').trim();
+              if (reqCat) txForm.category = reqCat;
+              const reqNote = String(params.get('note') || params.get('notes') || '').trim();
+              if (reqNote) txForm.notes = reqNote;
+              txAutoBanner.value = '⚡ 快捷指令已填好账单，请核对后保存';
+              return true;
+            }
+            return false;
           } catch (err) {
             console.warn('[AutoBill] 解析唤醒链接失败:', err);
             return false;
@@ -13960,6 +14671,7 @@
         // 淘宝/京东式剪贴板账单粘贴确认弹框与 sessionStorage 防重复触发
         const CLIPBOARD_OCR_PREFIX = 'MIAOWU_OCR:';
         const SESSION_CLIP_HANDLED_KEY = 'miaowu_last_handled_clip_text';
+        const showClipboardPromptBar = ref(false);
         const clipboardConfirmModal = reactive({
           visible: false,
           text: '',
@@ -13968,6 +14680,17 @@
         });
         let lastHandledClipboardTextMem = '';
         let gestureProbeBound = false;
+
+        function dismissClipboardPromptBar() {
+          showClipboardPromptBar.value = false;
+        }
+        async function triggerClipboardPromptBar() {
+          showClipboardPromptBar.value = false;
+          const ok = await checkClipboardAutoBill(true);
+          if (!ok) {
+            showToast('剪贴板里暂未发现账单文字或截图~');
+          }
+        }
 
         function getLastHandledClipboardText() {
           try {
@@ -14013,41 +14736,57 @@
 
         async function checkClipboardAutoBill(isUserGesture = false) {
           try {
-            if (typeof navigator === 'undefined' || !navigator.clipboard || typeof navigator.clipboard.readText !== 'function') {
+            if (typeof navigator === 'undefined' || !navigator.clipboard) {
               return false;
             }
 
-            const clipText = await navigator.clipboard.readText();
-            if (typeof clipText !== 'string') return false;
-
-            const trimmedClip = clipText.trimStart();
-            if (!trimmedClip) return false;
-
-            const hasPrefix = trimmedClip.toUpperCase().startsWith(CLIPBOARD_OCR_PREFIX);
-            const cleanText = hasPrefix
-              ? trimmedClip.slice(CLIPBOARD_OCR_PREFIX.length).trim()
-              : trimmedClip.trim();
-            if (!cleanText) return false;
-
-            if (cleanText === getLastHandledClipboardText()) {
-              return false;
+            if (typeof navigator.clipboard.readText === 'function') {
+              const clipText = await navigator.clipboard.readText();
+              if (typeof clipText === 'string' && clipText.trimStart()) {
+                const trimmedClip = clipText.trimStart();
+                const hasPrefix = trimmedClip.toUpperCase().startsWith(CLIPBOARD_OCR_PREFIX);
+                const cleanText = hasPrefix
+                  ? trimmedClip.slice(CLIPBOARD_OCR_PREFIX.length).trim()
+                  : trimmedClip.trim();
+                if (cleanText && cleanText !== getLastHandledClipboardText()) {
+                  let parsed = null;
+                  if (window.CatButlerParser && typeof window.CatButlerParser.parseOcrBillText === 'function') {
+                    parsed = window.CatButlerParser.parseOcrBillText(cleanText, accounts.value);
+                  }
+                  if (parsed && parsed.amount > 0) {
+                    const singleLine = cleanText.replace(/\s+/g, ' ').trim();
+                    clipboardConfirmModal.text = cleanText;
+                    clipboardConfirmModal.preview = singleLine.length > 24 ? `${singleLine.slice(0, 24)}...` : singleLine;
+                    clipboardConfirmModal.parsed = parsed;
+                    clipboardConfirmModal.visible = true;
+                    showClipboardPromptBar.value = false;
+                    triggerHaptic('light');
+                    return true;
+                  }
+                }
+              }
             }
 
-            let parsed = null;
-            if (window.CatButlerParser && typeof window.CatButlerParser.parseOcrBillText === 'function') {
-              parsed = window.CatButlerParser.parseOcrBillText(cleanText, accounts.value);
+            // 若剪贴板无有效账单文本，尝试读取剪贴板图片（快捷指令截图直进 OCR）
+            if (typeof navigator.clipboard.read === 'function') {
+              const items = await navigator.clipboard.read();
+              for (const item of items) {
+                const imgType = (item.types || []).find(t => t.startsWith('image/'));
+                if (imgType) {
+                  const blob = await item.getType(imgType);
+                  const imgKey = `img:${blob.size}:${imgType}`;
+                  if (imgKey !== getLastHandledClipboardText()) {
+                    setLastHandledClipboardText(imgKey);
+                    showClipboardPromptBar.value = false;
+                    const ext = imgType.split('/')[1] || 'png';
+                    const file = new File([blob], `clipboard.${ext}`, { type: imgType });
+                    await processOcrImageFile(file);
+                    return true;
+                  }
+                }
+              }
             }
-            if (!parsed || !(parsed.amount > 0)) {
-              return false;
-            }
-
-            const singleLine = cleanText.replace(/\s+/g, ' ').trim();
-            clipboardConfirmModal.text = cleanText;
-            clipboardConfirmModal.preview = singleLine.length > 24 ? `${singleLine.slice(0, 24)}...` : singleLine;
-            clipboardConfirmModal.parsed = parsed;
-            clipboardConfirmModal.visible = true;
-            triggerHaptic('light');
-            return true;
+            return false;
           } catch (err) {
             const isPermissionDenied = err && (
               err.name === 'NotAllowedError' ||
@@ -14055,6 +14794,7 @@
               /NotAllowedError|permission|gesture|denied/i.test(String(err.message || err))
             );
             if (!isUserGesture && isPermissionDenied) {
+              showClipboardPromptBar.value = true;
               bindOneTimeGestureClipboardProbe();
             } else if (!isPermissionDenied) {
               console.warn('[AutoBill] 剪贴板读取异常:', err);
@@ -14733,6 +15473,11 @@
         // 6. OCR 执行主流程 (上传 -> 预处理 -> OCR识别 -> 正则提取)
         async function handleOcrImageUpload(event) {
           const file = event.target.files && event.target.files[0];
+          if (!file) return;
+          return processOcrImageFile(file);
+        }
+
+        async function processOcrImageFile(file) {
           if (!file) return;
 
           // 默认扣款账户设置（仅从可选叶子账户选取，隔离母账户）
@@ -16296,11 +17041,18 @@
 
           await refreshAllData();
 
+          // 新用户首次空账本默认启用总览极简模式（老用户保持完整视图，可随时一键切换）
+          try {
+            if (localStorage.getItem('cat_overview_minimal') === null && accounts.value.length === 0 && transactions.value.length === 0) {
+              overviewMinimalMode.value = true;
+            }
+          } catch (_) {}
+
           // 1) 网页端 URL 参数冷启动自动记账唤醒 (?autobill=1&text=...)
           let urlAutoBillHandled = false;
           try {
             const searchStr = window.location.search || '';
-            if (searchStr.includes('autobill=1') || searchStr.includes('text=')) {
+            if (searchStr.includes('autobill=1') || searchStr.includes('text=') || searchStr.includes('quick_add=') || searchStr.includes('ocr=') || searchStr.includes('amount=')) {
               urlAutoBillHandled = handleAutoBillUrl(window.location.href);
               if (urlAutoBillHandled) {
                 window.history.replaceState({}, '', window.location.pathname);
@@ -16623,6 +17375,20 @@
           csvFileInputRef,
           showCsvImportModal,
           csvImportState,
+          csvImportBatches,
+          lastCsvImportBatch,
+          setAllCsvAccountsPure,
+          undoCsvImportBatch,
+          undoLastCsvImport,
+          dismissLastCsvImportBanner,
+          csvPendingGroups,
+          selectedPendingGroupKeys,
+          togglePendingGroupSelection,
+          selectUnassignedPendingGroups,
+          selectAllPendingGroups,
+          clearPendingGroupSelection,
+          batchApplyPendingCategory,
+          setPendingGroupCategory,
           csvImportPreview,
           triggerCsvImport,
           handleCsvFileSelected,
@@ -16663,6 +17429,11 @@
           showMarketBoard,
           showRunwayBoard,
           showMoyuBoard,
+          overviewMinimalMode,
+          toggleOverviewMinimalMode,
+          showClipboardPromptBar,
+          triggerClipboardPromptBar,
+          dismissClipboardPromptBar,
           moyuHourlyWage,
           moyuTags,
           selectedMoyuTag,

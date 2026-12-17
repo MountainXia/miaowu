@@ -815,7 +815,7 @@ function isLiabilityAccountType(type) {
     const toAccountId = txData.toAccountId || null;
 
     // 纯流水模式或显式跳过余额同步判定
-    const skipBalanceSync = !!txData.skipBalanceSync && type !== 'transfer';
+    const skipBalanceSync = !!txData.skipBalanceSync;
     const isPureTransaction = !accountId && type !== 'transfer';
 
     const rawAccounts = await readRawAccounts();
@@ -828,26 +828,32 @@ function isLiabilityAccountType(type) {
     let toAccount = null;
 
     if (type === 'transfer') {
-      if (!accountId) {
-        throw new Error('转账必须选择转出账户');
-      }
-      fromAccount = await getAccount(accountId);
-      if (!fromAccount) throw new Error('转出账户不存在');
-      if (parentIdSet.has(String(fromAccount.id))) {
-        throw new Error(`「${fromAccount.name}」为母账户，请选择名下具体子账户进行转账`);
-      }
-      if (!toAccountId || toAccountId === accountId) {
-        throw new Error('转账必须选择不同的转入账户');
-      }
-      toAccount = await getAccount(toAccountId);
-      if (!toAccount) throw new Error('转入账户不存在');
-      if (parentIdSet.has(String(toAccount.id))) {
-        throw new Error(`「${toAccount.name}」为母账户，请选择名下具体子账户作为转入账户`);
-      }
+      if (skipBalanceSync) {
+        // 历史补录的内部转账（如导入历史还款记录）：仅记录流水关系，不强制要求或改动账户余额
+        fromAccount = null;
+        toAccount = null;
+      } else {
+        if (!accountId) {
+          throw new Error('转账必须选择转出账户');
+        }
+        fromAccount = await getAccount(accountId);
+        if (!fromAccount) throw new Error('转出账户不存在');
+        if (parentIdSet.has(String(fromAccount.id))) {
+          throw new Error(`「${fromAccount.name}」为母账户，请选择名下具体子账户进行转账`);
+        }
+        if (!toAccountId || toAccountId === accountId) {
+          throw new Error('转账必须选择不同的转入账户');
+        }
+        toAccount = await getAccount(toAccountId);
+        if (!toAccount) throw new Error('转入账户不存在');
+        if (parentIdSet.has(String(toAccount.id))) {
+          throw new Error(`「${toAccount.name}」为母账户，请选择名下具体子账户作为转入账户`);
+        }
 
-      const prevFromBal = Number(fromAccount.balance || 0);
-      applyTxAccountDelta(fromAccount, toAccount, 'transfer', amount, 1);
-      assertAccountAllowsResultBalance(fromAccount, prevFromBal, amount);
+        const prevFromBal = Number(fromAccount.balance || 0);
+        applyTxAccountDelta(fromAccount, toAccount, 'transfer', amount, 1);
+        assertAccountAllowsResultBalance(fromAccount, prevFromBal, amount);
+      }
     } else if (!isPureTransaction) {
       // 关联账户记账：校验账户合法性，仅在未跳过同步时联动更新余额
       fromAccount = await getAccount(accountId);
@@ -878,6 +884,9 @@ function isLiabilityAccountType(type) {
       date: txData.date || formatDate(),
       notes: txData.notes || '',
       book: String(txData.book || '').trim(),
+      externalOrderId: txData.externalOrderId ? String(txData.externalOrderId).trim() : '',
+      skipBalanceSync: Boolean(skipBalanceSync),
+      importBatchId: txData.importBatchId ? String(txData.importBatchId).trim() : '',
       receiptImage: txData.receiptImage || null,
       reimbursementStatus: type === 'expense' ? (txData.reimbursementStatus || '') : '',
       reimbursementTarget: type === 'expense' ? String(txData.reimbursementTarget || '').trim() : '',
@@ -1086,7 +1095,7 @@ function isLiabilityAccountType(type) {
     const txItem = await getTransaction(id);
     if (!txItem) return true;
 
-    const shouldRollback = rollbackBalance !== false;
+    const shouldRollback = rollbackBalance !== false && !txItem.skipBalanceSync;
     const amount = Number(txItem.amount);
     const type = txItem.type;
     const accountId = txItem.accountId;
@@ -1734,6 +1743,19 @@ function isLiabilityAccountType(type) {
     };
   }
 
+  async function deleteTransactionsByBatch(batchId) {
+    const cleanBatch = String(batchId || '').trim();
+    if (!cleanBatch) return 0;
+    const allTx = await getAllTransactions();
+    const targets = allTx.filter(t => t && t.importBatchId === cleanBatch);
+    let deleted = 0;
+    for (const tx of targets) {
+      await deleteTransaction(tx.id);
+      deleted++;
+    }
+    return deleted;
+  }
+
   return {
     openDB,
     generateId,
@@ -1757,6 +1779,7 @@ function isLiabilityAccountType(type) {
     getAllTransactions,
     getTransaction,
     addTransaction,
+    deleteTransactionsByBatch,
     updateTransaction,
     recordTransaction: addTransaction,
     deleteTransaction,
