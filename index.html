@@ -158,6 +158,15 @@
       --safe-bottom: env(safe-area-inset-bottom, 16px);
     }
 
+    /* 手机端皮肤背景靠右构图（86% bottom），完整露出右侧猫咪主角 */
+    @media (max-width: 768px) {
+      :root,
+      body[data-theme="orange"],
+      body[data-theme="cow"] {
+        --bg-position: 86% bottom;
+      }
+    }
+
     /* 锁定字体缩放比例与外层回弹 (原生级防网页套壳感) */
     html, body {
       -webkit-text-size-adjust: 100% !important;
@@ -8736,8 +8745,16 @@
             }
           }
         });
-        const currentVersion = ref('v6.1.0');
+        const currentVersion = ref('v6.1.1');
         const versionHistoryList = [
+          {
+            version: 'v6.1.1',
+            date: '2026-12-17',
+            title: '🎨 手机端皮肤背景构图优化',
+            features: [
+              '手机端（≤768px）下「大橘为重」「小小神金」皮肤背景调整为 86% bottom 靠右构图，完整露出右侧猫咪主角，桌面端与「我很成熟」保持不变，缓存升级至 personal-asset-pwa-v122。'
+            ]
+          },
           {
             version: 'v6.1.0',
             date: '2026-12-17',
