@@ -46,10 +46,10 @@
       --bg-position: center bottom;
       --bg-attachment: fixed;
       --bg-repeat: no-repeat;
-      --bg-card: rgba(255, 255, 255, 0.91);
-      --bg-card-hover: rgba(255, 253, 247, 0.96);
+      --bg-card: rgba(255, 255, 255, 0.72);
+      --bg-card-hover: rgba(255, 253, 247, 0.84);
       --bg-card-shadow: 0 8px 24px rgba(217, 119, 6, 0.10);
-      --bg-subtle: rgba(254, 243, 199, 0.7);
+      --bg-subtle: rgba(254, 243, 199, 0.52);
       --border-subtle: rgba(254, 215, 170, 0.75);
       --text-main: #2b1704;
       --text-muted: #855b38;
@@ -60,19 +60,19 @@
       --danger: #e11d48;
       --warning: #d97706;
       --purple: #b45309;
-      --header-bg: rgba(254, 249, 238, 0.88);
-      --nav-bg: rgba(254, 249, 238, 0.92);
-      --hero-bg-1: rgba(255, 247, 237, 0.95);
-      --hero-bg-2: rgba(255, 237, 213, 0.92);
+      --header-bg: rgba(254, 249, 238, 0.75);
+      --nav-bg: rgba(254, 249, 238, 0.80);
+      --hero-bg-1: rgba(255, 247, 237, 0.74);
+      --hero-bg-2: rgba(255, 237, 213, 0.68);
       --hero-border: #fed7aa;
       --hero-glow: rgba(249, 115, 22, 0.2);
-      --chart-box-bg: rgba(254, 243, 199, 0.55);
+      --chart-box-bg: rgba(254, 243, 199, 0.45);
       --trend-stroke: #ea580c;
       --brand-tag-bg: rgba(249, 115, 22, 0.14);
       --brand-tag-color: #c2410c;
       --acc-bal-color: #2b1704;
       --acc-bal-credit: #dc2626;
-      --input-bg: #ffffff;
+      --input-bg: rgba(255, 255, 255, 0.82);
       --modal-bg: rgba(255, 255, 255, 0.96);
       --safe-top: env(safe-area-inset-top, 0px);
       --safe-bottom: env(safe-area-inset-bottom, 16px);
@@ -86,10 +86,10 @@
       --bg-position: center bottom;
       --bg-attachment: fixed;
       --bg-repeat: no-repeat;
-      --bg-card: rgba(255, 255, 255, 0.91);
-      --bg-card-hover: rgba(248, 250, 252, 0.96);
+      --bg-card: rgba(255, 255, 255, 0.72);
+      --bg-card-hover: rgba(248, 250, 252, 0.84);
       --bg-card-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
-      --bg-subtle: rgba(241, 245, 249, 0.7);
+      --bg-subtle: rgba(241, 245, 249, 0.55);
       --border-subtle: rgba(226, 232, 240, 0.85);
       --text-main: #0f172a;
       --text-muted: #64748b;
@@ -100,19 +100,19 @@
       --danger: #e11d48;
       --warning: #d97706;
       --purple: #7c3aed;
-      --header-bg: rgba(255, 255, 255, 0.88);
-      --nav-bg: rgba(255, 255, 255, 0.92);
-      --hero-bg-1: rgba(248, 250, 252, 0.95);
-      --hero-bg-2: rgba(237, 242, 247, 0.92);
+      --header-bg: rgba(255, 255, 255, 0.75);
+      --nav-bg: rgba(255, 255, 255, 0.80);
+      --hero-bg-1: rgba(248, 250, 252, 0.74);
+      --hero-bg-2: rgba(237, 242, 247, 0.68);
       --hero-border: #cbd5e1;
       --hero-glow: rgba(225, 29, 72, 0.15);
-      --chart-box-bg: rgba(241, 245, 249, 0.7);
+      --chart-box-bg: rgba(241, 245, 249, 0.5);
       --trend-stroke: #e11d48;
       --brand-tag-bg: rgba(225, 29, 72, 0.12);
       --brand-tag-color: #be123c;
       --acc-bal-color: #0f172a;
       --acc-bal-credit: #e11d48;
-      --input-bg: #ffffff;
+      --input-bg: rgba(255, 255, 255, 0.82);
       --modal-bg: rgba(255, 255, 255, 0.96);
       --safe-top: env(safe-area-inset-top, 0px);
       --safe-bottom: env(safe-area-inset-bottom, 16px);
@@ -193,12 +193,7 @@
     }
 
     body {
-      background-color: var(--bg-main);
-      background-image: var(--bg-pattern);
-      background-size: var(--bg-size);
-      background-position: var(--bg-position, center bottom);
-      background-attachment: var(--bg-attachment, fixed);
-      background-repeat: var(--bg-repeat, no-repeat);
+      background-color: transparent;
       color: var(--text-main);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
       min-height: 100vh;
@@ -207,7 +202,26 @@
       display: flex;
       flex-direction: column;
       padding-bottom: calc(76px + var(--safe-bottom));
-      transition: background-color 0.25s ease, color 0.25s ease;
+      transition: color 0.25s ease;
+    }
+
+    /* 使用 fixed 伪元素承载皮肤壁纸：彻底避免 iOS Safari 上 background-attachment: fixed 随页面内容拉长变形 */
+    body::before {
+      content: "";
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      z-index: -1;
+      pointer-events: none;
+      background-color: var(--bg-main);
+      background-image: var(--bg-pattern);
+      background-size: var(--bg-size);
+      background-position: var(--bg-position, center bottom);
+      background-repeat: var(--bg-repeat, no-repeat);
+      transition: background-color 0.25s ease;
     }
 
     /* 全面屏/沉浸式最外层容器 Safe Area 边距适配 */
@@ -8750,9 +8764,10 @@
           {
             version: 'v6.1.1',
             date: '2026-12-17',
-            title: '🎨 手机端皮肤背景构图优化',
+            title: '🎨 手机端皮肤背景构图、视口锁定与半透明浮层优化',
             features: [
-              '手机端（≤768px）下「大橘为重」「小小神金」皮肤背景调整为 86% bottom 靠右构图，完整露出右侧猫咪主角，桌面端与「我很成熟」保持不变，缓存升级至 personal-asset-pwa-v122。'
+              '手机端（≤768px）下「大橘为重」「小小神金」皮肤背景调整为 86% bottom 靠右构图，并将壁纸迁移至 fixed 视口伪元素（body::before），彻底解决 iOS Safari 背景随页面拉长变形问题；',
+              '调整「大橘为重」「小小神金」卡片、顶栏与底栏为半透明浮层，让底部猫咪插画通透透出，缓存升级至 personal-asset-pwa-v123。'
             ]
           },
           {
