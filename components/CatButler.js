@@ -1080,6 +1080,7 @@
     { value: 'investment', label: '投资理财', icon: '📈', color: '#7c3aed' },
     { value: 'credit', label: '信用/负债', icon: '🛍️', color: '#ea580c' },
     { value: 'receivable', label: '借出应收', icon: '🤝', color: '#0ea5e9' },
+    { value: 'payable', label: '借入欠款', icon: '📝', color: '#dc2626' },
     { value: 'other', label: '其他资产', icon: '📦', color: '#10b981' }
   ];
 
@@ -1132,6 +1133,12 @@
       type: 'receivable',
       keywords: [
         '借出款', '借出', '外借', '应收款', '应收', '欠条', '欠我'
+      ]
+    },
+    {
+      type: 'payable',
+      keywords: [
+        '借入款', '借入', '我欠', '欠条(借入)', '私借', '向别人借'
       ]
     },
     {
@@ -1495,7 +1502,8 @@
     let s = rawText
       .replace(/\d{4}\s*年\s*\d{1,2}\s*月|\d{4}\s*年|\d{1,2}\s*月(?:份)?/g, ' ')
       .replace(/(?:最近|近)\s*\d+\s*天|最近一周|近一周|最近一个月|近一个月|今天|今日|当天|昨天|昨日|前天|本周|这周|上周|本月|这个月|当月|上个月|上月|今年|本年|去年/g, ' ')
-      .replace(/请问|帮我|查一下|查下|看看|统计一下|统计|算一下|告诉我|一共|总共|合计|大概|大约|有多少|多少|几笔|几次|花了多少钱|花了多少|花掉多少|消费了多少|收入了多少|赚了多少|花了|花掉|消费了|消费|支出|收入|进账|赚了|省了多少|省了|多了|比|对比|相比|同比|环比|最贵的一笔|最贵的|最贵|最高|最大|前三|前几|排行|是什么|什么|哪一笔|哪笔|一笔|在|的|了|呢|吗|啊|吧|是|钱|\?|？/g, ' ')
+      .replace(/请问|帮我|查一下|查下|看看|统计一下|统计|算一下|告诉我|一共|总共|合计|大概|大约|有多少|多少|几笔|几次|花了多少钱|花了多少|花掉多少|消费了多少|收入了多少|赚了多少|发了多少|发多少|到账多少|领了多少|领多少|拿到多少|拿了多少|收到多少|收了多少|花了|花掉|消费了|消费|支出|收入|进账|赚了|发了|到账了|到账|领了|收到|省了多少|省了|多了|比|对比|相比|同比|环比|最贵的一笔|最贵的|最贵|最高|最大|前三|前几|排行|是什么|什么|哪一笔|哪笔|一笔|在|的|了|呢|吗|啊|吧|是|钱|\?|？/g, ' ')
+      .replace(/发\s*(工资|薪资|薪水|奖金|补贴)|(工资|薪资|薪水|奖金|补贴)\s*发/g, '$1$2')
       .replace(/\s+/g, ' ')
       .trim();
 
@@ -1571,8 +1579,9 @@
       };
     }
 
-    // 严防误伤普通记账（如“午饭25”、“打车30”），必须命中明显查询词
-    const hasQueryIntent = /(?:多少|几笔|几次|总共|一共|合计|统计|查一下|查下|看看|花了|花掉|消费了|收入了|赚了|对比|相比|同比|环比|最贵|最高|最大|前三|前几|排行|\?|？)/.test(text);
+    // 严防误伤普通记账（如“午饭25”、“打车30”、“发工资5000”），必须命中明显查询词或无数字的纯查询短语
+    const hasQueryIntent = /(?:多少|几笔|几次|总共|一共|合计|统计|查一下|查下|看看|花了|花掉|消费了|收入了|赚了|对比|相比|同比|环比|最贵|最高|最大|前三|前几|排行|\?|？)/.test(text)
+      || (!/\d/.test(text) && /(?:发工资|发薪|今年|去年|本月|这个月|上个月|上月|本周|上周)/.test(text) && /(?:工资|薪水|薪资|奖金|分红|兼职|收入|支出|消费|吃饭|餐饮|交通|购物)/.test(text));
     if (!hasQueryIntent) return null;
 
     // 2. 对比查询（如“这个月比上个月花了多少” / “今年比去年餐饮”）
@@ -2116,9 +2125,38 @@
     };
   }
 
+  function calcLoanInterestHelper(principal, annualRate, lendDate, dueDate) {
+    const p = Math.abs(Number(principal) || 0);
+    const r = Math.max(0, Number(annualRate) || 0);
+    const nowD = new Date();
+    const todayMs = new Date(nowD.getFullYear(), nowD.getMonth(), nowD.getDate()).getTime();
+    let elapsedDays = 0;
+    let ldMs = NaN;
+    if (lendDate) {
+      ldMs = new Date(lendDate + 'T00:00:00').getTime();
+      if (!isNaN(ldMs)) {
+        elapsedDays = Math.max(0, Math.floor((todayMs - ldMs) / 86400000));
+      }
+    }
+    const dailyInterest = +(p * (r / 100) / 365).toFixed(2);
+    const accruedInterest = +(p * (r / 100) * (elapsedDays / 365)).toFixed(2);
+    let termDays = null;
+    let expectedInterest = null;
+    let expectedTotal = null;
+    if (dueDate && !isNaN(ldMs)) {
+      const ddMs = new Date(dueDate + 'T00:00:00').getTime();
+      if (!isNaN(ddMs)) {
+        termDays = Math.max(0, Math.round((ddMs - ldMs) / 86400000));
+        expectedInterest = +(p * (r / 100) * (termDays / 365)).toFixed(2);
+        expectedTotal = +(p + expectedInterest).toFixed(2);
+      }
+    }
+    return { elapsedDays, dailyInterest, accruedInterest, termDays, expectedInterest, expectedTotal };
+  }
+
   function queryReimbursementSummary(text, transactions = [], accounts = []) {
     const raw = String(text || '').trim();
-    if (!/(?:待报销|代垫|报销款|待回款|借出|谁欠我|欠我多少钱|欠我多少)/.test(raw)) return null;
+    if (!/(?:待报销|代垫|报销款|待回款|借出|谁欠我|别人欠我|谁借了我|借了我的钱|欠我多少钱|欠我多少)/.test(raw)) return null;
     if (!/(?:多少|有哪些|列表|清单|查|看看|核销|一共|还有|谁)/.test(raw) && /\d/.test(raw)) return null;
 
     const allPending = (Array.isArray(transactions) ? transactions : []).filter(
@@ -2141,6 +2179,33 @@
       const p = a.parentId ? accMap.get(String(a.parentId)) : null;
       const displayName = p ? `${p.name} - ${a.name}` : a.name;
       const targetPerson = a.counterparty ? String(a.counterparty).trim() : '';
+      const infoParts = [];
+      if (targetPerson) infoParts.push(`对象:${targetPerson}`);
+      if (a.lendDate) {
+        const nowD = new Date();
+        const todayMs = new Date(nowD.getFullYear(), nowD.getMonth(), nowD.getDate()).getTime();
+        const ld = new Date(a.lendDate + 'T00:00:00').getTime();
+        if (!isNaN(ld)) {
+          const days = Math.max(0, Math.floor((todayMs - ld) / 86400000));
+          infoParts.push(days === 0 ? '今日借出' : `已借出${days}天`);
+        }
+        if (a.dueDate) {
+          const dd = new Date(a.dueDate + 'T00:00:00').getTime();
+          if (!isNaN(dd)) {
+            const diff = Math.round((dd - todayMs) / 86400000);
+            if (diff < 0) infoParts.push(`逾期${Math.abs(diff)}天`);
+            else if (diff === 0) infoParts.push('今日到期');
+            else infoParts.push(`还剩${diff}天`);
+          }
+        } else {
+          infoParts.push('还款日待定');
+        }
+      }
+      const rate = Number(a.annualRate) || 0;
+      if (rate > 0) {
+        const info = calcLoanInterestHelper(Number(a.balance || 0), rate, a.lendDate, a.dueDate);
+        infoParts.push(`年利率${rate}%·已计息¥${info.accruedInterest.toFixed(2)}`);
+      }
       return {
         id: 'acc_' + a.id,
         isLendAccount: true,
@@ -2148,7 +2213,7 @@
         counterparty: targetPerson,
         date: '借出账户',
         category: displayName,
-        notes: targetPerson ? `对象:${targetPerson}` : '借出款账户余额',
+        notes: infoParts.length > 0 ? infoParts.join(' · ') : '借出款账户余额',
         type: 'expense',
         amount: Number(a.balance || 0),
         settled: false,
@@ -2247,27 +2312,58 @@
     // 2. 专门查询负债 / 我欠谁钱（只展示负债账户，不展示总资产）
     const askDebt = /(?:负债|欠款|我欠)/.test(raw) && !/净资产/.test(raw);
     if (askDebt) {
-      const debtLeaves = leaves.filter(a => a.type === 'credit' || Number(a.balance || 0) < 0);
+      const debtLeaves = leaves.filter(a => a.type === 'credit' || a.type === 'payable' || Number(a.balance || 0) < 0);
       const totalDebt = debtLeaves.reduce((s, a) => s + Math.abs(Number(a.balance || 0)), 0);
+      const nowD = new Date();
+      const todayMs = new Date(nowD.getFullYear(), nowD.getMonth(), nowD.getDate()).getTime();
       return {
         isQuery: true,
         queryType: 'networth',
         title: '📉 当前待还负债 / 欠款',
         badge: `${debtLeaves.length} 个账户`,
         mainValue: `¥${totalDebt.toFixed(2)}`,
-        subLabel: debtLeaves.length > 0 ? `共 ${debtLeaves.length} 个信用/欠款账户待还` : '太棒了，当前没有任何待还负债 🎉',
+        subLabel: debtLeaves.length > 0 ? `共 ${debtLeaves.length} 个信用/借入账户待还` : '太棒了，当前没有任何待还负债 🎉',
         items: debtLeaves
           .slice()
           .sort((a, b) => Math.abs(Number(b.balance || 0)) - Math.abs(Number(a.balance || 0)))
           .slice(0, 6)
-          .map(a => ({
-            id: a.id,
-            date: '待还',
-            category: a.name,
-            notes: '',
-            type: 'expense',
-            amount: Math.abs(Number(a.balance || 0))
-          }))
+          .map(a => {
+            const noteParts = [];
+            if (a.type === 'payable') {
+              if (a.counterparty) noteParts.push(`债权人:${a.counterparty}`);
+              if (a.lendDate) {
+                const ld = new Date(a.lendDate + 'T00:00:00').getTime();
+                if (!isNaN(ld)) {
+                  const days = Math.max(0, Math.floor((todayMs - ld) / 86400000));
+                  noteParts.push(days === 0 ? '今日借入' : `已借入${days}天`);
+                }
+                if (a.dueDate) {
+                  const dd = new Date(a.dueDate + 'T00:00:00').getTime();
+                  if (!isNaN(dd)) {
+                    const diff = Math.round((dd - todayMs) / 86400000);
+                    if (diff < 0) noteParts.push(`逾期${Math.abs(diff)}天`);
+                    else if (diff === 0) noteParts.push('今日到期');
+                    else noteParts.push(`还剩${diff}天`);
+                  }
+                } else {
+                  noteParts.push('还款日待定');
+                }
+              }
+              const rate = Number(a.annualRate) || 0;
+              if (rate > 0) {
+                const info = calcLoanInterestHelper(a.balance, rate, a.lendDate, a.dueDate);
+                noteParts.push(`年利率${rate}%·已计息¥${info.accruedInterest.toFixed(2)}`);
+              }
+            }
+            return {
+              id: a.id,
+              date: a.type === 'payable' ? '借入' : '待还',
+              category: a.name,
+              notes: noteParts.join(' · '),
+              type: 'expense',
+              amount: Math.abs(Number(a.balance || 0))
+            };
+          })
       };
     }
 
@@ -2276,7 +2372,7 @@
     let totalDebt = 0;
     for (const a of leaves) {
       const bal = Number(a.balance || 0);
-      if (a.type === 'credit' || bal < 0) {
+      if (a.type === 'credit' || a.type === 'payable' || bal < 0) {
         totalDebt += Math.abs(bal);
       } else {
         totalAssets += bal;
@@ -2296,7 +2392,7 @@
         .slice(0, 5)
         .map(a => ({
           id: a.id,
-          date: a.type === 'credit' ? '负债' : '资产',
+          date: (a.type === 'credit' || a.type === 'payable') ? '负债' : '资产',
           category: a.name,
           notes: '',
           type: (a.type === 'credit' || Number(a.balance || 0) < 0) ? 'expense' : 'income',
@@ -2988,6 +3084,7 @@
               const parentAcc = (props.accounts || []).find((a) => sameId(a.id, parentId));
               if (parentAcc) parentName = parentAcc.name;
             }
+            const isLoanType = finalType === 'receivable' || finalType === 'payable';
             const newAcc = await DB.addAccount({
               name: finalName,
               type: finalType,
@@ -2996,7 +3093,10 @@
               icon: finalIcon,
               color: finalColor,
               notes: finalNotes,
-              counterparty: finalType === 'receivable' ? String(d.counterparty || '').trim() : ''
+              counterparty: isLoanType ? String(d.counterparty || '').trim() : '',
+              lendDate: isLoanType ? String(d.lendDate || '').trim() : '',
+              dueDate: (isLoanType && d.dueDateMode === 'date') ? String(d.dueDate || '').trim() : '',
+              annualRate: isLoanType ? Math.max(0, Number(d.annualRate) || 0) : 0
             });
             if (newAcc && newAcc.id) {
               createdIds.push(newAcc.id);
@@ -3067,6 +3167,10 @@
         }
         if (['bank', 'cash', 'investment'].includes(draft.type) && Number(draft.balance || 0) < 0) {
           msg.validationError = '储蓄卡/活期零钱/投资理财账户余额不能为负数，如需记录欠款请改为信用卡/负债';
+          return;
+        }
+        if ((draft.type === 'receivable' || draft.type === 'payable') && draft.dueDateMode === 'date' && draft.dueDate && draft.lendDate && draft.dueDate < draft.lendDate) {
+          msg.validationError = '约定还款日不能早于借贷日期';
           return;
         }
         msg.nameError = '';
@@ -3888,6 +3992,7 @@
         messages.value.push({ role: 'user', type: 'text', text });
         input.value = '';
 
+        try {
         // 1. 优先检测是否为“自然语言创建账户”指令（严禁直接写入 DB，统一推入可编辑待确认卡片）
         const accIntent = parseCreateAccountIntent(text, props.accounts || []);
         if (accIntent && accIntent.isCreateAccount) {
@@ -3912,7 +4017,11 @@
               fundingSource: 'external',
               deductFromChildId: pickPreferredSourceChildId(posChildren),
               notes: accIntent.notes || '',
-              counterparty: ''
+              counterparty: '',
+              lendDate: formatLocalToday(),
+              dueDate: '',
+              dueDateMode: 'pending',
+              annualRate: ''
             },
             resultAccount: null
           });
@@ -4157,6 +4266,10 @@
           draftBills: bills, status: 'pending', editingIndex: -1, saving: false, savedCount: 0
         });
         scrollBottom();
+        } catch (err) {
+          console.error('[CatButler] send error:', err);
+          catSay('喵呜，刚才解析指令时出了点小状况，请换个说法再试试~ 🐱');
+        }
       }
       function onKeydown(e) {
         if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); }
@@ -4619,7 +4732,7 @@
       }
 
       return {
-        AVATAR, EXP, INC, ACCOUNT_TYPE_OPTIONS,
+        AVATAR, EXP, INC, ACCOUNT_TYPE_OPTIONS, calcLoanInterestHelper,
         open, input, listEl, fabEl, inputEl, showPicker, isDragging, isListening, fabStyle, messages,
         favAccounts, activeAccountId, otherActive, isFav, toggleFav, pickAccount, sameId,
         leafAccounts, groupedAccountSections,
@@ -5028,13 +5141,45 @@
                     />
                   </div>
 
-                  <div v-if="msg.draftAccount.type === 'receivable'">
-                    <div class="cb-acc-label-row"><span>🤝 借款对象 (选填)</span></div>
-                    <input
-                      type="text"
-                      v-model="msg.draftAccount.counterparty"
-                      placeholder="如：朋友小王、老李、公司"
-                    />
+                  <div v-if="msg.draftAccount.type === 'receivable' || msg.draftAccount.type === 'payable'" style="display:flex;flex-direction:column;gap:8px">
+                    <div>
+                      <div class="cb-acc-label-row" style="display:flex;align-items:center;justify-content:space-between">
+                        <span>🤝 {{ msg.draftAccount.type === 'payable' ? '债权人 (选填)' : '借款对象 (选填)' }}</span>
+                        <span :style="msg.draftAccount.type === 'payable' ? 'padding:1px 7px;border-radius:999px;font-size:10.5px;font-weight:700;background:rgba(239,68,68,0.12);color:#dc2626' : 'padding:1px 7px;border-radius:999px;font-size:10.5px;font-weight:700;background:rgba(14,165,233,0.12);color:#0284c7'">{{ msg.draftAccount.type === 'payable' ? '计入负债' : '计入资产' }}</span>
+                      </div>
+                      <input
+                        type="text"
+                        v-model="msg.draftAccount.counterparty"
+                        :placeholder="msg.draftAccount.type === 'payable' ? '如：朋友老张、亲戚' : '如：朋友小王、老李、公司'"
+                      />
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end">
+                      <div>
+                        <div class="cb-acc-label-row" style="height:22px;display:flex;align-items:center;margin-bottom:4px"><span>{{ msg.draftAccount.type === 'payable' ? '借入日期' : '借出日期' }}</span></div>
+                        <input type="date" v-model="msg.draftAccount.lendDate" style="height:36px;box-sizing:border-box" />
+                      </div>
+                      <div>
+                        <div class="cb-acc-label-row" style="height:22px;display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+                          <span>约定还款日</span>
+                          <div style="display:inline-flex;background:#f1f5f9;border-radius:6px;padding:1px;gap:2px">
+                            <button type="button" @click="msg.draftAccount.dueDateMode = 'pending'; msg.draftAccount.dueDate = ''" :style="msg.draftAccount.dueDateMode === 'pending' ? 'border:none;border-radius:4px;padding:1px 6px;font-size:10px;font-weight:700;cursor:pointer;background:#3b82f6;color:#fff' : 'border:none;border-radius:4px;padding:1px 6px;font-size:10px;font-weight:600;cursor:pointer;background:transparent;color:#64748b'">待定</button>
+                            <button type="button" @click="msg.draftAccount.dueDateMode = 'date'" :style="msg.draftAccount.dueDateMode === 'date' ? 'border:none;border-radius:4px;padding:1px 6px;font-size:10px;font-weight:700;cursor:pointer;background:#3b82f6;color:#fff' : 'border:none;border-radius:4px;padding:1px 6px;font-size:10px;font-weight:600;cursor:pointer;background:transparent;color:#64748b'">指定</button>
+                          </div>
+                        </div>
+                        <input v-if="msg.draftAccount.dueDateMode === 'date'" type="date" v-model="msg.draftAccount.dueDate" :min="msg.draftAccount.lendDate || ''" style="height:36px;box-sizing:border-box" />
+                        <div v-else @click="msg.draftAccount.dueDateMode = 'date'" style="height:36px;box-sizing:border-box;display:flex;align-items:center;padding:0 10px;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc;color:#94a3b8;font-size:12px;cursor:pointer">待定（点此指定）</div>
+                      </div>
+                    </div>
+                    <div>
+                      <div class="cb-acc-label-row"><span>约定年利率 % (选填，0=无息)</span></div>
+                      <input type="number" step="0.01" min="0" max="100" v-model="msg.draftAccount.annualRate" placeholder="如：6（代表年利率 6%）" />
+                    </div>
+                    <div v-if="Number(msg.draftAccount.annualRate) > 0 && Math.abs(Number(msg.draftAccount.balance) || 0) > 0" style="font-size:11px;color:#475569;background:#f8fafc;padding:6px 8px;border-radius:8px;line-height:1.5">
+                      <template v-for="info in [calcLoanInterestHelper(msg.draftAccount.balance, msg.draftAccount.annualRate, msg.draftAccount.lendDate, msg.draftAccount.dueDateMode === 'date' ? msg.draftAccount.dueDate : '')]" :key="1">
+                        <div>📊 已借 {{ info.elapsedDays }} 天，已计息 ¥{{ info.accruedInterest.toFixed(2) }}（约 ¥{{ info.dailyInterest.toFixed(2) }}/天）</div>
+                        <div v-if="info.termDays !== null && msg.draftAccount.dueDateMode === 'date' && msg.draftAccount.dueDate">📅 借期 {{ info.termDays }} 天：到期预计利息 ¥{{ info.expectedInterest.toFixed(2) }} · 本息合计 ¥{{ info.expectedTotal.toFixed(2) }}</div>
+                      </template>
+                    </div>
                   </div>
 
                   <!-- 动态资金来源切换：当母账户已有正余额子账户时展示 -->

@@ -27,7 +27,7 @@
   <script src="./db.js?v=5"></script>
   <script src="./icloudSync.js"></script>
   <script src="./biometricLock.js"></script>
-  <script src="./components/CatButler.js?v=6.0.3"></script>
+  <script src="./components/CatButler.js?v=6.0.8"></script>
 
   <style>
     /* ================================================= */
@@ -4514,7 +4514,7 @@
                       <span>{{ group.allChildren.length }} 个子账户</span>
                     </button>
                   </div>
-                  <div class="acc-type-text">{{ getAccountTypeLabel(group.parent.type) }} <span v-if="group.parent.type === 'receivable' && group.parent.counterparty" style="color: #0284c7; font-weight: 700;">· 对象:{{ group.parent.counterparty }}</span> <span v-if="group.parent.notes">· {{ group.parent.notes }}</span></div>
+                  <div class="acc-type-text">{{ getAccountTypeLabel(group.parent.type) }} <span v-if="group.parent.notes">· {{ group.parent.notes }}</span></div>
                 </div>
               </div>
             </div>
@@ -4523,9 +4523,9 @@
             <div class="acc-balance-section">
               <div>
                 <div class="acc-bal-title">
-                  {{ group.allChildren.length > 0 ? '账户总额' : (group.parent.type === 'credit' ? '当前已用欠款 / 余额' : '当前实时余额') }}
+                  {{ group.allChildren.length > 0 ? '账户总额' : ((group.parent.type === 'credit' || group.parent.type === 'payable') ? '当前已用欠款 / 余额' : '当前实时余额') }}
                 </div>
-                <div class="acc-bal-value" :class="{ 'is-credit': group.allChildren.length === 0 && group.parent.type === 'credit' }">
+                <div class="acc-bal-value" :class="{ 'is-credit': group.allChildren.length === 0 && (group.parent.type === 'credit' || group.parent.type === 'payable') }">
                   <span class="acc-bal-currency">¥</span>{{ hideAmount ? '••••••' : formatNumber(getAccountDisplayBalance(group.parent)) }}
                 </div>
               </div>
@@ -4535,6 +4535,22 @@
                 <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
                 直接调额
               </button>
+            </div>
+
+            <!-- 借出 / 借入专属：仅当未拆分子账户时显示精简借贷卡片 -->
+            <div v-if="isLoanAccountType(group.parent.type) && group.allChildren.length === 0 && (group.parent.counterparty || group.parent.lendDate || Number(group.parent.annualRate) > 0)" style="background: var(--bg-subtle); border-radius: 10px; padding: 8px 12px; margin: 8px 0 10px; border: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: 4px; font-size: 11.5px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <span style="font-weight: 700; color: var(--text-main);">
+                  {{ group.parent.counterparty ? ('🤝 ' + group.parent.counterparty) : (group.parent.type === 'payable' ? '📝 借入款项' : '🤝 借出款项') }}
+                </span>
+                <span :style="{ fontWeight: 600, color: group.parent.type === 'payable' ? '#dc2626' : '#0284c7' }">
+                  {{ getLoanMetaLabel(group.parent).split(' · 年利率')[0] }}
+                </span>
+              </div>
+              <div v-if="Number(group.parent.annualRate) > 0" style="display: flex; justify-content: space-between; align-items: center; color: var(--text-muted); font-size: 11px;">
+                <span>年利率 {{ group.parent.annualRate }}%</span>
+                <span>已计息 <strong style="color: var(--text-main);">¥{{ hideAmount ? '••••' : formatNumber(calcLoanInterest(group.parent.balance, group.parent.annualRate, group.parent.lendDate, group.parent.dueDate).accruedInterest) }}</strong></span>
+              </div>
             </div>
 
             <!-- 信用卡专属：仅当未拆分子账户时显示母卡额度面板 -->
@@ -4590,14 +4606,17 @@
                       <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
                         <span style="font-size: 13.5px; font-weight: 700; color: var(--text-main); line-height: 1.3; display: inline-flex; align-items: center;">{{ sub.name }}</span>
                         <span class="sub-type-badge">{{ getAccountTypeLabel(sub.type) }}</span>
-                        <span v-if="sub.type === 'receivable' && sub.counterparty" style="font-size: 10.5px; color: #0284c7; font-weight: 700;">对象:{{ sub.counterparty }}</span>
+                        <span v-if="isLoanAccountType(sub.type) && sub.counterparty" :style="{ fontSize: '10.5px', padding: '1px 6px', borderRadius: '999px', background: sub.type === 'payable' ? 'rgba(239,68,68,0.1)' : 'rgba(14,165,233,0.1)', color: sub.type === 'payable' ? '#dc2626' : '#0284c7', fontWeight: 700 }">🤝 {{ sub.counterparty }}</span>
+                      </div>
+                      <div v-if="isLoanAccountType(sub.type) && getLoanMetaLabel(sub)" style="font-size: 11px; color: var(--text-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                        {{ getLoanMetaLabel(sub) }}
                       </div>
                       <div v-if="sub.notes" style="font-size: 11px; color: var(--text-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
                         {{ sub.notes }}
                       </div>
                     </div>
                   </div>
-                  <div style="display: flex; align-items: center; font-size: 15px; font-weight: 800; line-height: 1.2; white-space: nowrap;" :style="{ color: sub.type === 'credit' ? 'var(--danger)' : 'var(--text-main)' }">
+                  <div style="display: flex; align-items: center; font-size: 15px; font-weight: 800; line-height: 1.2; white-space: nowrap;" :style="{ color: (sub.type === 'credit' || sub.type === 'payable') ? 'var(--danger)' : 'var(--text-main)' }">
                     ¥{{ hideAmount ? '••••' : formatNumber(sub.balance) }}
                   </div>
                 </div>
@@ -7261,27 +7280,59 @@
             <option value="bank">储蓄卡 / 银行存折</option>
             <option value="cash">活期零钱 / 电子钱包</option>
             <option value="investment">基金 / 股票 / 理财投资</option>
-            <option value="credit">信用卡 / 消费借贷 (计入负债)</option>
-            <option value="receivable">借出 / 应收款 (仅此类型可填借款对象)</option>
+            <option value="credit">信用卡 / 消费贷</option>
+            <option value="receivable">借出款（应收）</option>
+            <option value="payable">借入款（欠款）</option>
             <option value="other">其他资产</option>
           </select>
         </div>
 
-        <!-- 借出应收专属：借款对象（仅 receivable 类型显示） -->
-        <div v-if="accountForm.type === 'receivable'" class="form-group" style="background: rgba(14, 165, 233, 0.06); border: 1px solid rgba(14, 165, 233, 0.25); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-            <label class="form-label" style="margin-bottom: 0; color: var(--text-main); font-weight: 700;">🤝 借款对象 (选填)</label>
-            <span style="font-size: 11px; color: var(--text-muted);">仅借出应收账户显示</span>
+        <!-- 借出应收 / 借入欠款专属：对象、借贷日期、还款约定与利率利息 -->
+        <div v-if="isLoanAccountType(accountForm.type)" class="form-group" :style="accountForm.type === 'payable' ? 'background: rgba(239, 68, 68, 0.05); border: 1px solid rgba(239, 68, 68, 0.22); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px;' : 'background: rgba(14, 165, 233, 0.05); border: 1px solid rgba(14, 165, 233, 0.22); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px;'">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+            <label class="form-label" style="margin-bottom: 0; color: var(--text-main); font-weight: 700;">🤝 {{ accountForm.type === 'payable' ? '债权人 (选填)' : '借款对象 (选填)' }}</label>
+            <span :style="accountForm.type === 'payable' ? 'font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(239, 68, 68, 0.12); color: #dc2626;' : 'font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(14, 165, 233, 0.12); color: #0284c7;'">{{ accountForm.type === 'payable' ? '计入负债' : '计入资产' }}</span>
           </div>
           <input
             type="text"
             v-model="accountForm.counterparty"
             class="form-input"
-            placeholder="如：朋友小王、老李、公司"
+            :placeholder="accountForm.type === 'payable' ? '如：朋友老张、亲戚' : '如：朋友小王、老李、公司'"
             maxlength="24"
           />
-          <div style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">
-            计入总净资产，不计入「活期可用」余粮；问喵管家「谁欠我钱」可自动查到。
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; align-items: end;">
+            <div>
+              <div style="display: flex; align-items: center; height: 22px; margin-bottom: 6px;">
+                <label class="form-label" style="margin-bottom: 0;">{{ accountForm.type === 'payable' ? '借入日期' : '借出日期' }}</label>
+              </div>
+              <input type="date" v-model="accountForm.lendDate" class="form-input" style="height: 40px; box-sizing: border-box;" />
+            </div>
+            <div>
+              <div style="display: flex; align-items: center; justify-content: space-between; height: 22px; margin-bottom: 6px;">
+                <label class="form-label" style="margin-bottom: 0;">约定还款日</label>
+                <div style="display: inline-flex; background: var(--bg-subtle); border: 1px solid var(--border-subtle); border-radius: 6px; padding: 1px; gap: 2px;">
+                  <button type="button" @click="accountForm.dueDateMode = 'pending'; accountForm.dueDate = ''" :style="accountForm.dueDateMode === 'pending' ? 'border: none; border-radius: 4px; padding: 1px 7px; font-size: 10.5px; font-weight: 700; cursor: pointer; background: var(--accent); color: #fff;' : 'border: none; border-radius: 4px; padding: 1px 7px; font-size: 10.5px; font-weight: 600; cursor: pointer; background: transparent; color: var(--text-muted);'">待定</button>
+                  <button type="button" @click="accountForm.dueDateMode = 'date'" :style="accountForm.dueDateMode === 'date' ? 'border: none; border-radius: 4px; padding: 1px 7px; font-size: 10.5px; font-weight: 700; cursor: pointer; background: var(--accent); color: #fff;' : 'border: none; border-radius: 4px; padding: 1px 7px; font-size: 10.5px; font-weight: 600; cursor: pointer; background: transparent; color: var(--text-muted);'">指定</button>
+                </div>
+              </div>
+              <input v-if="accountForm.dueDateMode === 'date'" type="date" v-model="accountForm.dueDate" :min="accountForm.lendDate || ''" class="form-input" style="height: 40px; box-sizing: border-box;" />
+              <div v-else @click="accountForm.dueDateMode = 'date'" class="form-input" style="height: 40px; box-sizing: border-box; display: flex; align-items: center; color: var(--text-muted); font-size: 13px; cursor: pointer; background: var(--bg-subtle);">待定（点此指定）</div>
+            </div>
+          </div>
+          <div style="margin-top: 10px;">
+            <label class="form-label">约定年利率 % (选填，0 = 无息)</label>
+            <input type="number" step="0.01" min="0" max="100" v-model="accountForm.annualRate" class="form-input" placeholder="如：6（代表年利率 6%）" />
+          </div>
+          <div v-if="Number(accountForm.annualRate) > 0 && Math.abs(Number(accountForm.balance) || 0) > 0" style="margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: var(--bg-subtle); font-size: 11.5px; color: var(--text-main); line-height: 1.55;">
+            <template v-for="info in [calcLoanInterest(accountForm.balance, accountForm.annualRate, accountForm.lendDate, accountForm.dueDateMode === 'date' ? accountForm.dueDate : '')]" :key="1">
+              <div>📊 按单利计息：当前已借 {{ info.elapsedDays }} 天，已计利息 <strong>¥{{ formatNumber(info.accruedInterest) }}</strong>（约 ¥{{ formatNumber(info.dailyInterest) }}/天）</div>
+              <div v-if="info.termDays !== null && accountForm.dueDateMode === 'date' && accountForm.dueDate">
+                📅 约定借期 {{ info.termDays }} 天：到期预计总利息 <strong>¥{{ formatNumber(info.expectedInterest) }}</strong> · 本息合计 <strong>¥{{ formatNumber(info.expectedTotal) }}</strong>
+              </div>
+            </template>
+          </div>
+          <div style="font-size: 11px; color: var(--text-muted); margin-top: 6px;">
+            不计入「活期可用」，利息仅作参考展示，不自动改写本金。
           </div>
         </div>
 
@@ -7310,7 +7361,7 @@
         <!-- 账户余额更正与初始化输入框 (创建或编辑均支持直接修正，更正不计入流水) -->
         <div class="form-group">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-            <label class="form-label" style="margin-bottom: 0;">{{ isEditAccount ? '账户实时余额 (¥)' : (accountForm.type === 'credit' ? '初始已用欠款 / 余额 (¥)' : '初始余额 (¥)') }}</label>
+            <label class="form-label" style="margin-bottom: 0;">{{ isEditAccount ? '账户实时余额 (¥)' : (accountForm.type === 'credit' ? '初始已用欠款 / 余额 (¥)' : (accountForm.type === 'payable' ? '初始借入本金 / 欠款 (¥)' : '初始余额 (¥)')) }}</label>
             <span v-if="isEditAccount" style="font-size: 11px; color: #10b981; font-weight: 700;">更正不计入流水</span>
           </div>
           <input
@@ -7318,7 +7369,7 @@
             step="0.01"
             v-model.number="accountForm.balance"
             class="form-input"
-            :placeholder="accountForm.type === 'credit' ? '0.00 (新卡无欠款填0，已欠款填负数如 -500)' : '0.00'"
+            :placeholder="accountForm.type === 'credit' ? '0.00 (新卡无欠款填0，已欠款填负数如 -500)' : (accountForm.type === 'payable' ? '0.00 (如借入 5000 可填 -5000 或 5000，均计入负债)' : '0.00')"
           />
           <div v-if="isEditAccount" style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">
             💡 提示：若此前初始金额录入有误，可在此直接更正，系统仅更新现有资产净值，绝不会产生日常消费或支出流水。
@@ -8685,8 +8736,19 @@
             }
           }
         });
-        const currentVersion = ref('v6.0.0');
+        const currentVersion = ref('v6.1.0');
         const versionHistoryList = [
+          {
+            version: 'v6.1.0',
+            date: '2026-12-17',
+            title: '🤝 借出/借入独立体系、年利率计息与喵管家查账修复',
+            features: [
+              '独立「借出款（应收）」与「借入款（欠款）」账户类型：借出计入资产、借入计入总负债（不与信用卡额度混淆），均不计入「活期可用」余粮；',
+              '借贷周期与单利计息：支持填写借款对象/债权人、借贷日期、约定还款日「待定 / 指定日期」（自动校验还款日不早于借贷日），并可设置约定年利率实时计算当前已计息与到期预计本息（仅作展示不改写本金）；',
+              '界面细节美化：账户列表改用精简借贷信息盒展示对象、天数与利息，弹窗借贷日期与还款日对齐且用「计入资产 / 计入负债」彩色微标区分；',
+              '喵管家联动与查账修复：支持「借入欠款」一句话建卡与「我欠谁钱」查询，修复「谁欠我钱」利息字段异常导致的无回复问题并新增全局兜底提示，支持「今年工资发多少」「发工资」等发薪查询，缓存升级至 CatButler.js?v=6.0.8 与 personal-asset-pwa-v121。'
+            ]
+          },
           {
             version: 'v6.0.0',
             date: '2026-12-15',
@@ -10333,7 +10395,7 @@
             const bal = Number(acc.balance) || 0;
             if (acc.type === 'bank' || acc.type === 'cash') {
               if (bal > 0) liquidAssets += bal;
-            } else if (acc.type === 'credit' && bal < 0) {
+            } else if ((acc.type === 'credit' && bal < 0) || (acc.type === 'payable' && bal !== 0)) {
               creditDebt += Math.abs(bal);
             }
           }
@@ -11467,7 +11529,11 @@
           icon: '💳',
           color: '#2563eb',
           notes: '',
-          counterparty: ''
+          counterparty: '',
+          lendDate: '',
+          dueDate: '',
+          dueDateMode: 'pending',
+          annualRate: ''
         });
 
         const collapsedParentIds = ref({});
@@ -11762,7 +11828,7 @@
             }
             return +children.reduce((sum, c) => {
               const bal = Number((c && c.balance) || 0);
-              return (c && c.type === 'credit') ? sum - Math.abs(bal) : sum + bal;
+              return (c && (c.type === 'credit' || c.type === 'payable')) ? sum - Math.abs(bal) : sum + bal;
             }, 0).toFixed(2);
           }
           return Number(acc.balance || 0);
@@ -12389,24 +12455,26 @@
             { type: 'investment', label: '投资理财', color: '#8b5cf6' },
             { type: 'credit', label: '信用卡负债', color: '#ea580c' },
             { type: 'receivable', label: '借出应收', color: '#0ea5e9' },
+            { type: 'payable', label: '借入欠款', color: '#dc2626' },
             { type: 'other', label: '其他资产', color: '#10b981' }
           ];
 
           const { leafAccounts } = AssetDB.calculateAssetSummary(accounts.value);
           const totalAssetPositive = leafAccounts.reduce((sum, a) => {
             const b = Number(a.balance || 0);
-            return a.type !== 'credit' && b > 0 ? sum + b : sum;
+            return a.type !== 'credit' && a.type !== 'payable' && b > 0 ? sum + b : sum;
           }, 0);
 
           return typeDefs.map(def => {
+            const isLiabilityDef = def.type === 'credit' || def.type === 'payable';
             const matching = leafAccounts.filter(a => a.type === def.type);
             const total = matching.reduce((sum, a) => {
               const val = Number(a.balance || 0);
-              return sum + (def.type === 'credit' ? Math.abs(val) : val);
+              return sum + (isLiabilityDef ? Math.abs(val) : val);
             }, 0);
-            const pct = totalAssetPositive > 0 && def.type !== 'credit'
+            const pct = totalAssetPositive > 0 && !isLiabilityDef
               ? ((total / totalAssetPositive) * 100).toFixed(1)
-              : (def.type === 'credit' ? '-' : '0.0');
+              : (isLiabilityDef ? '-' : '0.0');
 
             return {
               ...def,
@@ -12736,8 +12804,14 @@
             case 'cash': return '👛';
             case 'investment': return '📈';
             case 'credit': return '🛍️';
+            case 'receivable': return '🤝';
+            case 'payable': return '📝';
             default: return '📦';
           }
+        }
+
+        function isLoanAccountType(type) {
+          return type === 'receivable' || type === 'payable';
         }
 
         function getAccountTypeLabel(type) {
@@ -12747,8 +12821,79 @@
             case 'investment': return '投资理财';
             case 'credit': return '信用卡/借贷';
             case 'receivable': return '借出应收';
+            case 'payable': return '借入欠款';
             default: return '其他资产';
           }
+        }
+
+        function calcLoanInterest(principal, annualRate, lendDate, dueDate) {
+          const p = Math.abs(Number(principal) || 0);
+          const r = Math.max(0, Number(annualRate) || 0);
+          const now = new Date();
+          const todayMs = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+          let elapsedDays = 0;
+          let ldMs = NaN;
+          if (lendDate) {
+            ldMs = new Date(lendDate + 'T00:00:00').getTime();
+            if (!isNaN(ldMs)) {
+              elapsedDays = Math.max(0, Math.floor((todayMs - ldMs) / 86400000));
+            }
+          }
+          const dailyInterest = +(p * (r / 100) / 365).toFixed(2);
+          const accruedInterest = +(p * (r / 100) * (elapsedDays / 365)).toFixed(2);
+          let termDays = null;
+          let expectedInterest = null;
+          let expectedTotal = null;
+          if (dueDate && !isNaN(ldMs)) {
+            const ddMs = new Date(dueDate + 'T00:00:00').getTime();
+            if (!isNaN(ddMs)) {
+              termDays = Math.max(0, Math.round((ddMs - ldMs) / 86400000));
+              expectedInterest = +(p * (r / 100) * (termDays / 365)).toFixed(2);
+              expectedTotal = +(p + expectedInterest).toFixed(2);
+            }
+          }
+          return {
+            principal: p,
+            annualRate: r,
+            elapsedDays,
+            dailyInterest,
+            accruedInterest,
+            termDays,
+            expectedInterest,
+            expectedTotal
+          };
+        }
+
+        function getLoanMetaLabel(acc) {
+          if (!acc || !isLoanAccountType(acc.type)) return '';
+          const isPayable = acc.type === 'payable';
+          const now = new Date();
+          const todayMs = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+          const parts = [];
+          if (acc.lendDate) {
+            const ld = new Date(acc.lendDate + 'T00:00:00').getTime();
+            if (!isNaN(ld)) {
+              const days = Math.max(0, Math.floor((todayMs - ld) / 86400000));
+              parts.push(days === 0 ? (isPayable ? '今日借入' : '今日借出') : (isPayable ? `已借入 ${days} 天` : `已借出 ${days} 天`));
+            }
+          }
+          if (acc.dueDate) {
+            const dd = new Date(acc.dueDate + 'T00:00:00').getTime();
+            if (!isNaN(dd)) {
+              const diff = Math.round((dd - todayMs) / 86400000);
+              if (diff < 0) parts.push(`已逾期 ${Math.abs(diff)} 天`);
+              else if (diff === 0) parts.push('今日到期');
+              else parts.push(`距约定还剩 ${diff} 天`);
+            }
+          } else if (acc.lendDate) {
+            parts.push('还款日待定');
+          }
+          const rate = Number(acc.annualRate) || 0;
+          if (rate > 0) {
+            const info = calcLoanInterest(acc.balance, rate, acc.lendDate, acc.dueDate);
+            parts.push(`年利率 ${rate}% · 已计息 ¥${formatNumber(info.accruedInterest)}`);
+          }
+          return parts.join(' · ');
         }
 
         function getCategoryEmoji(cat) {
@@ -14827,6 +14972,10 @@
           accountForm.color = '#f97316';
           accountForm.notes = '';
           accountForm.counterparty = '';
+          accountForm.lendDate = AssetDB.formatDate();
+          accountForm.dueDate = '';
+          accountForm.dueDateMode = 'pending';
+          accountForm.annualRate = '';
           onAccountFormParentChange();
           showAccountModal.value = true;
         }
@@ -14857,6 +15006,10 @@
           accountForm.color = acc.color || '#f97316';
           accountForm.notes = acc.notes || '';
           accountForm.counterparty = acc.counterparty || '';
+          accountForm.lendDate = acc.lendDate || '';
+          accountForm.dueDate = acc.dueDate || '';
+          accountForm.dueDateMode = acc.dueDate ? 'date' : 'pending';
+          accountForm.annualRate = acc.annualRate ? acc.annualRate : '';
           showAccountModal.value = true;
         }
 
@@ -15085,6 +15238,14 @@
             showToast('请输入账户名称');
             return;
           }
+          const isLoan = isLoanAccountType(accountForm.type);
+          const effectiveDueDate = (isLoan && accountForm.dueDateMode === 'date') ? String(accountForm.dueDate || '').trim() : '';
+          const effectiveLendDate = isLoan ? String(accountForm.lendDate || '').trim() : '';
+          if (isLoan && effectiveDueDate && effectiveLendDate && effectiveDueDate < effectiveLendDate) {
+            showToast('⚠️ 约定还款日不能早于借贷日期');
+            return;
+          }
+          const effectiveAnnualRate = isLoan ? Math.max(0, Number(accountForm.annualRate) || 0) : 0;
 
           isSubmittingAccount = true;
           try {
@@ -15147,7 +15308,10 @@
                 icon: accountForm.icon,
                 color: accountForm.color,
                 notes: accountForm.notes.trim(),
-                counterparty: accountForm.type === 'receivable' ? String(accountForm.counterparty || '').trim() : ''
+                counterparty: isLoan ? String(accountForm.counterparty || '').trim() : '',
+                lendDate: effectiveLendDate,
+                dueDate: effectiveDueDate,
+                annualRate: effectiveAnnualRate
               });
               showAccountModal.value = false;
               showToast('账户信息及金额已更正 ✨');
@@ -15162,7 +15326,10 @@
                 icon: accountForm.icon,
                 color: accountForm.color,
                 notes: accountForm.notes.trim(),
-                counterparty: accountForm.type === 'receivable' ? String(accountForm.counterparty || '').trim() : ''
+                counterparty: isLoan ? String(accountForm.counterparty || '').trim() : '',
+                lendDate: effectiveLendDate,
+                dueDate: effectiveDueDate,
+                annualRate: effectiveAnnualRate
               };
 
               // 全场景重名冲突防重检测（A1 / A2 / B）
@@ -16371,7 +16538,11 @@
           getAccountName,
           getSelectedAccount,
           getAccountEmoji,
+          isLoanAccountType,
           getAccountTypeLabel,
+          calcLoanInterest,
+          getLoanMetaLabel,
+          getReceivableDaysLabel: getLoanMetaLabel,
           getCategoryEmoji,
           getCategoryImg,
           getAccountIconImg,

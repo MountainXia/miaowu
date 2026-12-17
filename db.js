@@ -118,6 +118,10 @@
 
   const NON_NEGATIVE_ACCOUNT_TYPES = new Set(['bank', 'cash', 'investment']);
 
+function isLiabilityAccountType(type) {
+  return type === 'credit' || type === 'payable';
+}
+
   function isNonNegativeAccountType(type) {
     return NON_NEGATIVE_ACCOUNT_TYPES.has(String(type || 'bank'));
   }
@@ -181,7 +185,7 @@
         const targetChild =
           (depositChild && Number(depositChild.balance || 0) + residual >= 0 ? depositChild : null)
           || [...children]
-            .filter((c) => c && c.type !== 'credit' && Number(c.balance || 0) + residual >= 0)
+            .filter((c) => c && !isLiabilityAccountType(c.type) && Number(c.balance || 0) + residual >= 0)
             .sort((a, b) => {
               const aLiq = (a.type === 'cash' || a.type === 'bank') ? 0 : 1;
               const bLiq = (b.type === 'cash' || b.type === 'bank') ? 0 : 1;
@@ -281,6 +285,9 @@
       icon: accountData.icon || '💳',
       notes: accountData.notes || '',
       counterparty: accountData.counterparty ? String(accountData.counterparty).trim() : '',
+      lendDate: accountData.lendDate ? String(accountData.lendDate).trim() : '',
+      dueDate: accountData.dueDate ? String(accountData.dueDate).trim() : '',
+      annualRate: accountData.annualRate !== undefined && accountData.annualRate !== '' ? Math.max(0, Number(accountData.annualRate) || 0) : 0,
       creditLimit: accountData.creditLimit !== undefined ? Number(accountData.creditLimit) : 0,
       updatedAt: new Date().toISOString()
     };
@@ -738,7 +745,7 @@
     const nowIso = new Date().toISOString();
     if (txType === 'transfer') {
       if (fromAccount) {
-        if (fromAccount.type === 'credit') {
+        if (isLiabilityAccountType(fromAccount.type)) {
           if (direction === 1) {
             fromAccount.balance = fromAccount.balance < 0
               ? +(fromAccount.balance - amt).toFixed(2)
@@ -754,7 +761,7 @@
         fromAccount.updatedAt = nowIso;
       }
       if (toAccount) {
-        if (toAccount.type === 'credit') {
+        if (isLiabilityAccountType(toAccount.type)) {
           if (direction === 1) {
             toAccount.balance = toAccount.balance < 0
               ? +(toAccount.balance + amt).toFixed(2)
@@ -1096,7 +1103,7 @@
         fromAccount.balance = +(fromAccount.balance - amount).toFixed(2);
       } else if (type === 'transfer') {
         // 回滚转出账户 (反转 transfer 时的操作)
-        if (fromAccount.type === 'credit') {
+        if (isLiabilityAccountType(fromAccount.type)) {
           // 转出时增加了负债，回滚应减少负债
           if (fromAccount.balance < 0) {
             fromAccount.balance = +(fromAccount.balance + amount).toFixed(2);
@@ -1109,7 +1116,7 @@
 
         // 回滚转入账户 (反转 transfer 时的操作)
         if (toAccount) {
-          if (toAccount.type === 'credit') {
+          if (isLiabilityAccountType(toAccount.type)) {
             // 转入时减少了负债，回滚应恢复负债
             if (toAccount.balance < 0) {
               toAccount.balance = +(toAccount.balance - amount).toFixed(2);
@@ -1178,7 +1185,7 @@
       }
 
       leafAccounts.push(acc);
-      if (acc.type === 'credit') {
+      if (isLiabilityAccountType(acc.type)) {
         // 信用卡/借贷账户：统一定义欠款为负债 (取绝对值 Math.abs，清零时为 0)
         totalLiability += Math.abs(bal);
       } else if (bal >= 0) {
@@ -1214,7 +1221,7 @@
     }
     return +children.reduce((sum, c) => {
       const bal = Number((c && c.balance) || 0);
-      if (c && c.type === 'credit') {
+      if (c && isLiabilityAccountType(c.type)) {
         return sum - Math.abs(bal);
       }
       return sum + bal;
