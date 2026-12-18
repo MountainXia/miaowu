@@ -1669,6 +1669,7 @@ function isLiabilityAccountType(type) {
     'cat_moyu_active',
     'miaowu_monthly_budget',
     'miaowu_merchant_cat_map',
+    'miaowu_auto_clipboard_bill',
     'miaowu_csv_import_batches',
     'miaowu_last_csv_batch'
   ];
@@ -1716,6 +1717,7 @@ function isLiabilityAccountType(type) {
     'miaowu_reminder_lead_days',
     'miaowu_due_reminder_mode',
     'miaowu_merchant_cat_map',
+    'miaowu_auto_clipboard_bill',
     'miaowu_csv_import_batches',
     'miaowu_last_csv_batch',
     'catTheme',

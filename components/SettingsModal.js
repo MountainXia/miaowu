@@ -34,14 +34,22 @@
             <span v-else>⚙️</span>
             <span>粮仓应用设置</span>
           </div>
-          <div style="display: flex; align-items: center; gap: 8px;">
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <button
+              type="button"
+              class="btn-sm"
+              style="padding: 4px 9px; font-size: 11.5px; font-weight: 700; border-radius: 9999px;"
+              @click="openPrivacyModal"
+            >
+              🛡️ 隐私
+            </button>
             <button
               type="button"
               class="btn-sm"
               style="padding: 4px 10px; font-size: 12px; font-weight: 700; border-radius: 9999px;"
               @click="openGuideModal(0)"
             >
-              📖 新手指南
+              📖 指南
             </button>
             <button class="btn-close" @click="showThemeModal = false">✕</button>
           </div>
@@ -376,7 +384,7 @@
             </div>
           </div>
 
-          <!-- 维护选项 2: 危险区域 - 清空所有测试数据 -->
+          <!-- 维护选项 2: 危险区域 - 清空所有本地账本数据 -->
           <div class="settings-card-box" style="border: 1px solid rgba(239, 68, 68, 0.3); background: rgba(239, 68, 68, 0.03);">
             <div @click="toggleSettingSection('reset_danger')" style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; gap: 8px;">
               <div style="font-size: 13.5px; font-weight: 700; color: var(--danger); display: flex; align-items: center; gap: 6px;">
@@ -472,6 +480,18 @@
             </div>
             <label class="switch-toggle" style="flex-shrink: 0;">
               <input type="checkbox" :checked="overviewMinimalMode" @change="toggleOverviewMinimalMode" />
+              <span class="slider round"></span>
+            </label>
+          </div>
+
+          <!-- 折叠项 0.2：剪贴板自动识别开关 -->
+          <div class="settings-card-box" style="margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+            <div>
+              <div style="font-weight: 700; font-size: 13.5px; color: var(--text-main);">📋 切回前台自动识别剪贴板</div>
+              <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">开启后切回应用时自动读取剪贴板账单或截图预填（仅本地处理，绝不上传）</div>
+            </div>
+            <label class="switch-toggle" style="flex-shrink: 0;">
+              <input type="checkbox" v-model="autoClipboardBill" @change="saveAutoClipboardBill" />
               <span class="slider round"></span>
             </label>
           </div>

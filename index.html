@@ -31,10 +31,10 @@
   <script src="./components/CatButler.js?v=6.0.12"></script>
   <script src="./components/GuideModal.js?v=6.3.1"></script>
   <script src="./components/CsvImportModal.js?v=6.3.1"></script>
-  <script src="./components/SettingsModal.js?v=6.3.1"></script>
+  <script src="./components/SettingsModal.js?v=6.3.2"></script>
   <script src="./components/AnalyticsTab.js?v=6.3.1"></script>
   <script src="./components/TxModals.js?v=6.3.1"></script>
-  <script src="./components/AccountModals.js?v=6.3.1"></script>
+  <script src="./components/AccountModals.js?v=6.3.2"></script>
   <script src="./data/changelog.js?v=6.3.1"></script>
   <script src="./utils/financeCalc.js?v=6.3.1"></script>
   <script src="./utils/csvImporter.js?v=6.3.1"></script>
@@ -662,6 +662,9 @@
                 </button>
               </div>
             </div>
+            <div style="margin-top: 6px; font-size: 10.5px; color: var(--text-muted); text-align: right;">
+              * 娱乐测算仅供参考
+            </div>
           </template>
         </section>
 
@@ -703,10 +706,10 @@
             </div>
           </div>
 
-          <!-- 行情列表为空 -->
+          <!-- 行情列表为空或拉取失败兜底 -->
           <div v-if="marketQuotes.length === 0" class="empty-state" style="padding: 14px;">
             <div style="font-size: 12px; color: var(--text-muted);">
-              {{ marketLoading ? '正在获取实时行情中...' : '暂无自选代码，点击「⚙️ 自选」添加黄金或股票代码' }}
+              {{ marketLoading ? '正在获取实时行情中...' : (marketErrorMsg || '暂无自选代码，点击「⚙️ 自选」添加黄金或股票代码') }}
             </div>
           </div>
 
@@ -733,6 +736,12 @@
                 </span>
               </div>
             </div>
+          </div>
+          <div v-if="marketErrorMsg && marketQuotes.length > 0 && !marketLoading" style="margin-top: 6px; font-size: 11px; color: #d97706;">
+            ⚠️ {{ marketErrorMsg }}
+          </div>
+          <div style="margin-top: 8px; font-size: 10.5px; color: var(--text-muted); text-align: right;">
+            * 行情数据仅供参考，不构成任何投资建议
           </div>
         </section>
 
@@ -2403,6 +2412,40 @@
       @run-action="runGuideAction"
     ></guide-modal>
 
+    <!-- 隐私声明、使用条款与技术支持弹窗 -->
+    <div v-if="showPrivacyModal" class="modal-backdrop" @click.self="showPrivacyModal = false">
+      <div class="modal-box" style="max-width: 480px; max-height: 82vh; display: flex; flex-direction: column;">
+        <div class="modal-header" style="margin-bottom: 10px;">
+          <div class="modal-title" style="display: flex; align-items: center; gap: 6px;">
+            <span>🛡️</span>
+            <span>隐私声明与使用条款</span>
+          </div>
+          <button class="btn-close" @click="showPrivacyModal = false">✕</button>
+        </div>
+        <div style="flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; font-size: 12.5px; color: var(--text-secondary); line-height: 1.65; padding-right: 4px;">
+          <div style="padding: 10px 12px; border-radius: 12px; background: var(--bg-subtle); border: 1px solid var(--border-subtle);">
+            <div style="font-weight: 800; color: var(--text-main); margin-bottom: 4px;">1. 100% 本地存储承诺</div>
+            <div>「喵的粮仓」为纯本地离线优先应用。您的账户余额、收支流水、借贷记录、凭据图片与加密暗号均仅保存在当前设备的本地存储（IndexedDB / LocalStorage）中，不会上传至任何开发者服务器。</div>
+          </div>
+          <div style="padding: 10px 12px; border-radius: 12px; background: var(--bg-subtle); border: 1px solid var(--border-subtle);">
+            <div style="font-weight: 800; color: var(--text-main); margin-bottom: 4px;">2. 设备权限用途说明</div>
+            <div>• <b>相机与相册</b>：仅用于记账凭据拍照上传及本地离线 OCR 账单识图。<br/>• <b>面容 / 指纹识别</b>：仅用于本地隐私锁屏快速解锁。<br/>• <b>剪贴板读取</b>：默认仅在您主动点击粘贴/识图时触发；如需切回前台自动识别，可在「设置 → 总览设置」中手动授权开启。</div>
+          </div>
+          <div style="padding: 10px 12px; border-radius: 12px; background: var(--bg-subtle); border: 1px solid var(--border-subtle);">
+            <div style="font-weight: 800; color: var(--text-main); margin-bottom: 4px;">3. 使用条款与免责声明</div>
+            <div>应用内的自选行情、借贷年利率计算、余粮跑道与摸鱼回本测算均仅供参考，不构成任何投资或借贷建议。由于数据纯本地保存，更换设备或清理浏览器缓存前请务必使用「数据管理 → 导出 JSON 备份」。</div>
+          </div>
+          <div style="padding: 10px 12px; border-radius: 12px; background: var(--bg-subtle); border: 1px solid var(--border-subtle);">
+            <div style="font-weight: 800; color: var(--text-main); margin-bottom: 4px;">4. 技术支持与问题反馈</div>
+            <div>如遇使用问题或有功能建议，欢迎前往项目主页提交反馈：<a href="https://github.com/MountainXia/miaowu/issues" target="_blank" rel="noopener noreferrer" style="color: var(--primary); font-weight: 700;">github.com/MountainXia/miaowu/issues</a></div>
+          </div>
+        </div>
+        <div style="margin-top: 12px;">
+          <button type="button" class="btn-primary" style="width: 100%; height: 40px; justify-content: center;" @click="showPrivacyModal = false">我已了解</button>
+        </div>
+      </div>
+    </div>
+
     <!-- 浮动 Toast 消息 -->
     <div v-if="toastMessage" class="toast-box" :class="{ 'is-fading': toastFading }">
       <span>✨</span>
@@ -2483,7 +2526,7 @@
             }
           }
         });
-        const currentVersion = ref('v6.3.1');
+        const currentVersion = ref('v6.3.2');
         const versionHistoryList = window.MIAOWU_VERSION_HISTORY || [];
 
         // 当前运行版本对应的发布时间 (自动与最新版本历程保持同步)
@@ -3191,6 +3234,7 @@
 
         const marketQuotes = ref([]);
         const marketLoading = ref(false);
+        const marketErrorMsg = ref('');
         const marketLastUpdate = ref('');
         const customSymbolInput = ref('');
 
@@ -3239,9 +3283,11 @@
         function fetchMarketQuotesJSONP(symbols) {
           if (!symbols || symbols.length === 0) {
             marketQuotes.value = [];
+            marketErrorMsg.value = '';
             return Promise.resolve([]);
           }
           marketLoading.value = true;
+          marketErrorMsg.value = '';
           return new Promise((resolve) => {
             const scriptId = 'tencent-market-script';
             const oldScript = document.getElementById(scriptId);
@@ -3254,6 +3300,7 @@
 
             const timer = setTimeout(() => {
               marketLoading.value = false;
+              marketErrorMsg.value = '行情拉取超时，请稍后点击刷新重试';
               resolve(marketQuotes.value);
             }, 6000);
 
@@ -3304,11 +3351,15 @@
                 }
                 if (results.length > 0) {
                   marketQuotes.value = results;
+                  marketErrorMsg.value = '';
                   const now = new Date();
                   marketLastUpdate.value = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+                } else {
+                  marketErrorMsg.value = '暂未获取到有效行情，请检查代码或稍后重试';
                 }
               } catch (err) {
                 console.warn('[Market] Parse error:', err);
+                marketErrorMsg.value = '行情解析失败，请稍后重试';
               } finally {
                 marketLoading.value = false;
                 resolve(marketQuotes.value);
@@ -3318,6 +3369,7 @@
             script.onerror = () => {
               clearTimeout(timer);
               marketLoading.value = false;
+              marketErrorMsg.value = '行情连接失败或网络受限，请稍后刷新';
               console.warn('[Market] Load script error');
               resolve(marketQuotes.value);
             };
@@ -6432,9 +6484,9 @@
           }
         }
 
-        // 清空所有测试数据 (重置为空白粮仓)
+        // 清空所有本地账本数据 (重置为空白粮仓)
         async function confirmClearAllData() {
-          if (confirm('⚠️ 确认清空所有测试数据吗？\n此操作将清空本地所有账户、流水账目与历史趋势，彻底重置为空白粮仓，方便您开始记录真实的个人资产。')) {
+          if (confirm('⚠️ 确认清空所有本地账本数据吗？\n此操作将清空本地所有账户、流水账目与历史趋势，彻底重置为空白粮仓。')) {
             try {
               await AssetDB.clearAllData();
               recurringBills.value = [];
@@ -6442,7 +6494,7 @@
               monthlyBudgetConfig.value = { total: '', categoryBudgets: {} };
               csvImportBatches.value = [];
               await refreshAllData();
-              showToast('🧹 已清空所有测试数据，当前已重置为空白粮仓 ✨');
+              showToast('🧹 已清空本地账本数据，当前已重置为空白粮仓 ✨');
               showThemeModal.value = false;
             } catch (err) {
               showToast('清空失败: ' + err.message);
@@ -7705,7 +7757,25 @@
           document.addEventListener('click', onOneTimeGestureClipboardProbe, { once: true, capture: true });
         }
 
+        const AUTO_CLIPBOARD_BILL_KEY = 'miaowu_auto_clipboard_bill';
+        const autoClipboardBill = ref((() => {
+          try { return localStorage.getItem(AUTO_CLIPBOARD_BILL_KEY) === 'true'; } catch (_) { return false; }
+        })());
+        function saveAutoClipboardBill() {
+          try { localStorage.setItem(AUTO_CLIPBOARD_BILL_KEY, autoClipboardBill.value ? 'true' : 'false'); } catch (_) {}
+          showToast(autoClipboardBill.value ? '📋 已开启切回前台自动识别剪贴板' : '🔒 已关闭自动读取剪贴板，仅手动点击触发');
+        }
+
+        const showPrivacyModal = ref(false);
+        function openPrivacyModal() {
+          showThemeModal.value = false;
+          showPrivacyModal.value = true;
+        }
+
         async function checkClipboardAutoBill(isUserGesture = false) {
+          if (!isUserGesture && !autoClipboardBill.value) {
+            return false;
+          }
           try {
             if (typeof navigator === 'undefined' || !navigator.clipboard) {
               return false;
@@ -10057,12 +10127,12 @@
             metaTheme.setAttribute('content', metaColors[savedTheme]);
           }
 
-          // 支持 URL 参数一键清空测试数据 (?clean=1)
+          // 支持 URL 参数一键重置本地账本 (?clean=1)
           if (window.location.search.includes('clean=1')) {
             await AssetDB.clearAllData();
             const cleanUrl = window.location.origin + window.location.pathname;
             window.history.replaceState({}, document.title, cleanUrl);
-            showToast('🧹 已成功清空所有测试数据，当前为空白粮仓 ✨');
+            showToast('🧹 已成功清空本地账本数据，当前为空白粮仓 ✨');
           }
 
           await refreshAllData();
@@ -10177,6 +10247,9 @@
           saveMoyuBoardSetting, saveRunwayBoardSetting,
           showWorkHours, workMonthlyIncome, workMonthlyHours, hourlyWage, formatWorkHours, saveWorkHoursSettings,
           openGuideModal,
+          openPrivacyModal,
+          autoClipboardBill,
+          saveAutoClipboardBill,
           marketSymbols, customSymbolInput, marketPresets, saveMarketBoardSetting,
           getSymbolDisplayLabel, refreshMarketQuotes, addMarketSymbol, removeMarketSymbol, handleCustomSymbolAdd
         });
@@ -10629,7 +10702,12 @@
           marketSymbols,
           marketQuotes,
           marketLoading,
+          marketErrorMsg,
           marketLastUpdate,
+          showPrivacyModal,
+          openPrivacyModal,
+          autoClipboardBill,
+          saveAutoClipboardBill,
           customSymbolInput,
           marketPresets,
           saveMarketBoardSetting,

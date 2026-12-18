@@ -394,7 +394,7 @@
             </template>
           </div>
           <div style="font-size: 11px; color: var(--text-muted); margin-top: 6px;">
-            不计入「活期可用」，利息仅作参考展示，不自动改写本金。
+            不计入「活期可用」，利息仅作参考展示，不自动改写本金，不构成借贷建议。
           </div>
         </div>
 
