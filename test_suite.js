@@ -40,6 +40,7 @@ async function runAllTests() {
       'styles/main.css',
       'data/changelog.js',
       'utils/financeCalc.js',
+      'utils/csvImporter.js',
       'db.js',
       'sw.js',
       'manifest.json',
@@ -758,6 +759,14 @@ async function runAllTests() {
     assert.strictEqual(FinanceCalc.getNextDayDistance(20, new Date('2026-12-18T10:00:00')), 2, '18日距20日应为2天');
     const loanInfo = FinanceCalc.calcLoanInterest(10000, 6, '2026-01-01', '2027-01-01', new Date('2026-07-02T00:00:00'));
     assert.strictEqual(loanInfo.expectedInterest, 600, '10000元6%年利率借一年预期利息应为600');
+
+    // 11.6 utils/csvImporter.js 解析引擎单测
+    const CsvImporter = require(path.join(ROOT, 'utils/csvImporter.js'));
+    const csvGrid = CsvImporter.parseCsvRows('"时间","金额","备注"\n"2026-12-18","12.50","鲜味汤粉"');
+    assert.strictEqual(csvGrid.length, 2, 'CSV 应解析出表头与数据共 2 行');
+    assert.strictEqual(csvGrid[1][2], '鲜味汤粉', 'CSV 单元格引号与文本解析正确');
+    assert.strictEqual(CsvImporter.refineCsvCategoryByNotes('其他支出', 'expense', '美团猫粮'), '日用百货', '猫粮备注应精修为日用百货');
+    assert.strictEqual(CsvImporter.inferCsvAccountType('花呗').type, 'credit', '花呗应识别为 credit 类型');
   });
 
   console.log(`\n测试完成: 共 ${total} 项测试，通过 ${passed} 项，失败 ${total - passed} 项。`);
