@@ -1533,12 +1533,25 @@
     return { txType, matchedCat, keyword, altKeyword };
   }
 
+  function buildRefundOffsetMap(transactions = []) {
+    const map = new Map();
+    for (const t of (transactions || [])) {
+      if (t && t.type === 'income' && t.refundForTxId) {
+        const key = String(t.refundForTxId);
+        map.set(key, +((map.get(key) || 0) + (Number(t.amount) || 0)).toFixed(2));
+      }
+    }
+    return map;
+  }
+
   function filterTransactionsForQuery(transactions, range, filter) {
+    const refundMap = buildRefundOffsetMap(transactions);
     const list = (transactions || []).filter((t) => {
       if (!t || !t.date) return false;
       if (t.date < range.start || t.date > range.end) return false;
       if (t.type === 'transfer') return false;
       if (t.reimbursementStatus === 'pending' || t.reimbursementStatus === 'settled' || t.isReimbursementSettlement) return false;
+      if (t.type === 'income' && t.refundForTxId) return false;
       if (filter.txType && t.type !== filter.txType) return false;
       if (filter.matchedCat) {
         return t.category === filter.matchedCat;
@@ -1550,6 +1563,14 @@
         return note.includes(kw) || (altKw && note.includes(altKw));
       }
       return true;
+    }).map((t) => {
+      if (t.type === 'expense') {
+        const refunded = refundMap.get(String(t.id)) || 0;
+        if (refunded > 0) {
+          return { ...t, amount: Math.max(0, +((Number(t.amount) || 0) - refunded).toFixed(2)) };
+        }
+      }
+      return t;
     });
     return list;
   }
@@ -1557,6 +1578,49 @@
   function parseLocalQueryIntent(rawText, transactions = [], accounts = [], survivalRunway = null, now = new Date()) {
     const text = (rawText || '').trim();
     if (!text) return null;
+
+    // 0.9 月度预算与今日还能花多少查询
+    if (/(?:预算|还能花多少|可用额度)/.test(text) && !/\d/.test(text)) {
+      let budgetTotal = 0;
+      try {
+        const rawB = localStorage.getItem('miaowu_monthly_budget');
+        if (rawB) budgetTotal = Number(JSON.parse(rawB).total) || 0;
+      } catch (_) {}
+      const curPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      const refundMap = buildRefundOffsetMap(transactions);
+      let monthExpense = 0;
+      for (const t of (transactions || [])) {
+        if (t && t.type === 'expense' && t.date && t.date.startsWith(curPrefix) && t.reimbursementStatus !== 'pending' && t.reimbursementStatus !== 'settled' && !t.isAdjustment) {
+          const refunded = refundMap.get(String(t.id)) || 0;
+          monthExpense += Math.max(0, (Number(t.amount) || 0) - refunded);
+        }
+      }
+      monthExpense = +monthExpense.toFixed(2);
+      if (budgetTotal <= 0) {
+        return {
+          isQuery: true,
+          queryType: 'budget',
+          title: '🎯 本月预算情况',
+          badge: '未设置',
+          mainValue: '暂未设定预算',
+          subLabel: `本月已消费 ¥${monthExpense.toFixed(2)}，可在「总览」净资产卡片下方点击设置本月预算`,
+          items: []
+        };
+      }
+      const remaining = +(budgetTotal - monthExpense).toFixed(2);
+      const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+      const daysLeft = Math.max(1, daysInMonth - now.getDate() + 1);
+      const dailyAvail = remaining > 0 ? +(remaining / daysLeft).toFixed(2) : 0;
+      return {
+        isQuery: true,
+        queryType: 'budget',
+        title: '🎯 本月预算执行情况',
+        badge: remaining < 0 ? '已超支' : `剩余 ${daysLeft} 天`,
+        mainValue: remaining < 0 ? `超支 ¥${Math.abs(remaining).toFixed(2)}` : `剩余 ¥${remaining.toFixed(2)}`,
+        subLabel: `预算 ¥${budgetTotal.toFixed(2)} · 已花 ¥${monthExpense.toFixed(2)} · 日均还能花 ¥${dailyAvail.toFixed(2)}/天`,
+        items: []
+      };
+    }
 
     // 1. 备用金 / 粮仓余粮续航查询（支持“余粮”“余粮够吃几天”“小鱼干能撑多久”等，排除带数字金额的记账如“买猫粮50”）
     const isRunwayQuery = /躺平|生存跑道|跑道|能撑|撑几天|撑多久|备用金|续航|安全垫|小鱼干|余粮|口粮|存粮|吃土|还能花多久|够吃几天|够用几天/.test(text);
@@ -1872,6 +1936,44 @@
   function parseActionShortcutIntent(text) {
     const raw = String(text || '').trim();
     if (!raw) return null;
+    // 1. 预算管理（隐藏/显示/直接设总额/打开设置弹窗）
+    if (/(?:隐藏预算|关闭首页预算|不显示预算|首页不展示预算|关闭预算展示)/.test(raw)) {
+      return { isShortcut: true, actionType: 'budget', subMode: 'visibility', showBudget: false };
+    }
+    if (/(?:显示预算|开启首页预算|首页展示预算|打开预算展示|展示预算)/.test(raw)) {
+      return { isShortcut: true, actionType: 'budget', subMode: 'visibility', showBudget: true };
+    }
+    const budgetAmtMatch = raw.match(/(?:设置预算|本月预算|月度预算|预算设为|设预算|定预算|调整预算|修改预算)\s*(?:为|成|到|是)?\s*(\d+(?:\.\d{1,2})?)/);
+    if (budgetAmtMatch) {
+      return { isShortcut: true, actionType: 'budget', subMode: 'set_total', budgetAmount: Number(budgetAmtMatch[1]) };
+    }
+    if (/(?:设置预算|修改预算|设预算|调整预算|定预算|预算管理|月度预算)/.test(raw) && !/\d{2,}/.test(raw)) {
+      return { isShortcut: true, actionType: 'budget', subMode: 'modal' };
+    }
+    // 2. 还款与借贷到期提醒（提前天数/展示模式/打开待办）
+    if (/仅当天提醒|当天提醒/.test(raw) && /(?:提醒|到期|还款|待办)/.test(raw)) {
+      return { isShortcut: true, actionType: 'due_reminder', subMode: 'lead_days', leadDays: 0 };
+    }
+    const leadMatch = raw.match(/(?:提前\s*(\d{1,2})\s*天(?:提醒|预警)?|(?:提醒|还款|到期|待办).*?提前\s*(\d{1,2})\s*天)/);
+    if (leadMatch) {
+      const d = Math.min(30, Math.max(0, parseInt(leadMatch[1] || leadMatch[2], 10) || 0));
+      return { isShortcut: true, actionType: 'due_reminder', subMode: 'lead_days', leadDays: d };
+    }
+    if (/(?:待办直接展示|展开待办|首页展开待办|首页展开提醒|直接展示提醒|固定待办|待办卡片)/.test(raw)) {
+      return { isShortcut: true, actionType: 'due_reminder', subMode: 'display_mode', displayMode: 'card' };
+    }
+    if (/(?:待办收起|收起待办|角标提醒|收起提醒|提醒收起|待办改成角标)/.test(raw)) {
+      return { isShortcut: true, actionType: 'due_reminder', subMode: 'display_mode', displayMode: 'badge' };
+    }
+    if (/(?:查看待办|近期待办|资金待办|还款提醒|到期提醒|哪些快到期|到期管理)/.test(raw) && !/\d{3,}/.test(raw)) {
+      return { isShortcut: true, actionType: 'due_reminder', subMode: 'open' };
+    }
+    if (/(?:导入账单|导出账单|导入流水|导出流水|数据备份|数据恢复|数据管理)/.test(raw) && !/\d{2,}/.test(raw)) {
+      return { isShortcut: true, actionType: 'data_manage' };
+    }
+    if (/(?:极简模式|全能模式|切换极简|开启极简|关闭极简)/.test(raw)) {
+      return { isShortcut: true, actionType: 'minimal_mode', minimal: !/全能|关闭/.test(raw) };
+    }
     if (/(?:新手指南|使用说明|使用指南|怎么用|功能介绍|教程)/.test(raw) && !/\d{2,}/.test(raw)) {
       return { isShortcut: true, actionType: 'guide' };
     }
@@ -2290,13 +2392,19 @@
         const bal = children.length > 0
           ? children.reduce((s, c) => s + (Number(c.balance) || 0), 0)
           : (Number(target.balance) || 0);
+        const isCardOverpay = target.type === 'credit' && target.isOverpay && bal > 0;
+        const creditSub = target.type === 'credit'
+          ? (isCardOverpay
+            ? `多还余钱（溢缴，刷卡优先抵扣）`
+            : (bal === 0 ? '本期已还清 ¥0.00' : `当前待还欠款${target.creditLimit > 0 ? ` · 剩余可用 ¥${Math.max(0, Number(target.creditLimit) + (bal < 0 ? bal : -bal)).toFixed(2)}` : ''}`))
+          : (children.length > 0 ? `母账户下 ${children.length} 个子账户合计` : '当前账面可用余额');
         return {
           isQuery: true,
           queryType: 'networth',
-          title: `💳 ${target.name} · 账户余额`,
+          title: `💳 ${target.name} · ${target.type === 'credit' ? (isCardOverpay ? '多还余钱' : (bal === 0 ? '已还清' : '待还欠款')) : '账户余额'}`,
           badge: children.length > 0 ? `${children.length} 个子账户` : '实时余额',
-          mainValue: `¥${bal.toFixed(2)}`,
-          subLabel: children.length > 0 ? `母账户下 ${children.length} 个子账户合计` : '当前账面可用余额',
+          mainValue: isCardOverpay ? `+¥${bal.toFixed(2)}` : `¥${Math.abs(target.type === 'credit' ? bal : bal).toFixed(2)}${target.type !== 'credit' && bal < 0 ? ' (欠)' : ''}`,
+          subLabel: creditSub,
           items: children.map(c => ({
             id: c.id,
             date: '子账户',
@@ -2309,10 +2417,14 @@
       }
     }
 
-    // 2. 专门查询负债 / 我欠谁钱（只展示负债账户，不展示总资产）
+    // 2. 专门查询负债 / 我欠谁钱（只展示负债账户，不展示总资产；排除信用卡溢缴正余额）
     const askDebt = /(?:负债|欠款|我欠)/.test(raw) && !/净资产/.test(raw);
     if (askDebt) {
-      const debtLeaves = leaves.filter(a => a.type === 'credit' || a.type === 'payable' || Number(a.balance || 0) < 0);
+      const debtLeaves = leaves.filter(a => {
+        const bal = Number(a.balance || 0);
+        if (a.type === 'credit') return !(a.isOverpay && bal > 0);
+        return a.type === 'payable' || bal < 0;
+      });
       const totalDebt = debtLeaves.reduce((s, a) => s + Math.abs(Number(a.balance || 0)), 0);
       const nowD = new Date();
       const todayMs = new Date(nowD.getFullYear(), nowD.getMonth(), nowD.getDate()).getTime();
@@ -2329,6 +2441,9 @@
           .slice(0, 6)
           .map(a => {
             const noteParts = [];
+            if (a.type === 'credit' && Number(a.repaymentDay) > 0) {
+              noteParts.push(`还款日每月${a.repaymentDay}日`);
+            }
             if (a.type === 'payable') {
               if (a.counterparty) noteParts.push(`债权人:${a.counterparty}`);
               if (a.lendDate) {
@@ -2372,7 +2487,10 @@
     let totalDebt = 0;
     for (const a of leaves) {
       const bal = Number(a.balance || 0);
-      if (a.type === 'credit' || a.type === 'payable' || bal < 0) {
+      if (a.type === 'credit') {
+        if (a.isOverpay && bal > 0) totalAssets += bal;
+        else totalDebt += Math.abs(bal);
+      } else if (a.type === 'payable' || bal < 0) {
         totalDebt += Math.abs(bal);
       } else {
         totalAssets += bal;
@@ -2392,7 +2510,7 @@
         .slice(0, 5)
         .map(a => ({
           id: a.id,
-          date: (a.type === 'credit' || a.type === 'payable') ? '负债' : '资产',
+          date: (a.type === 'credit' && a.isOverpay && Number(a.balance || 0) > 0) ? '溢缴' : ((a.type === 'credit' || a.type === 'payable') ? '负债' : '资产'),
           category: a.name,
           notes: '',
           type: (a.type === 'credit' || Number(a.balance || 0) < 0) ? 'expense' : 'income',
@@ -2982,7 +3100,12 @@
         const inferredVisual = inferAccountVisual(finalType, finalName);
         const finalIcon = draft.icon || inferredVisual.icon;
         const finalColor = draft.color || inferredVisual.color;
-        const newChildBalance = Number(draft.balance) || 0;
+        const rawDraftBal = Number(draft.balance) || 0;
+        const newChildBalance = finalType === 'credit'
+          ? (draft.creditInitMode === 'zero'
+            ? 0
+            : (draft.creditBalanceMode === 'overpay' ? Math.abs(rawDraftBal) : (Math.abs(rawDraftBal) > 0 ? -Math.abs(rawDraftBal) : 0)))
+          : rawDraftBal;
         const parentId = draft.parentId ? String(draft.parentId) : null;
         let finalDisplayedBalance = newChildBalance;
         let splitInfoText = '';
@@ -3090,6 +3213,10 @@
               type: finalType,
               balance: newChildBalance,
               parentId,
+              creditLimit: finalType === 'credit' ? (Number(d.creditLimit) || 0) : 0,
+              billingDay: finalType === 'credit' && d.billingDay ? Math.min(31, Math.max(1, parseInt(d.billingDay, 10) || 0)) : 0,
+              repaymentDay: finalType === 'credit' && d.repaymentDay ? Math.min(31, Math.max(1, parseInt(d.repaymentDay, 10) || 0)) : 0,
+              isOverpay: finalType === 'credit' && d.creditBalanceMode === 'overpay' && newChildBalance > 0,
               icon: finalIcon,
               color: finalColor,
               notes: finalNotes,
@@ -3150,6 +3277,13 @@
         if (!msg || msg.status !== 'pending' || msg.saving) return;
         msg.draftAccount.icon = iconStr;
         msg.draftAccount.iconManuallySelected = true;
+      }
+
+      function switchDraftCreditToOverpay(msg) {
+        if (!msg || !msg.draftAccount) return;
+        if (confirm('「溢缴（多还）」是指：实际还款超过了欠款（例如欠 200 却还了 210，多出的 10 元存进了信用卡里），后续刷卡消费会先扣除这笔多还的钱。\n\n请问你确定这张卡目前是「还多了有余钱」而不是「待还欠款」吗？')) {
+          msg.draftAccount.creditBalanceMode = 'overpay';
+        }
       }
 
       async function confirmAccountCard(msg) {
@@ -4013,7 +4147,12 @@
               color: accIntent.color || '#2563eb',
               iconManuallySelected: false,
               parentId: initParentId,
-              balance: Number.isFinite(Number(accIntent.balance)) ? Number(accIntent.balance) : 0,
+              balance: accIntent.type === 'credit' ? Math.abs(Number.isFinite(Number(accIntent.balance)) ? Number(accIntent.balance) : 0) : (Number.isFinite(Number(accIntent.balance)) ? Number(accIntent.balance) : 0),
+              creditLimit: '',
+              billingDay: '',
+              repaymentDay: '',
+              creditBalanceMode: 'debt',
+              creditInitMode: (accIntent.type === 'credit' && Number(accIntent.balance || 0) === 0) ? 'zero' : 'custom',
               fundingSource: 'external',
               deductFromChildId: pickPreferredSourceChildId(posChildren),
               notes: accIntent.notes || '',
@@ -4034,12 +4173,31 @@
         if (shortcut && shortcut.isShortcut) {
           if (shortcut.actionType === 'theme' && shortcut.targetTheme) {
             emit('action', { type: 'set_theme', theme: shortcut.targetTheme });
+          } else if (shortcut.actionType === 'minimal_mode') {
+            emit('action', { type: 'set_minimal_mode', minimal: shortcut.minimal });
+          } else if (shortcut.actionType === 'budget') {
+            if (shortcut.subMode === 'visibility') {
+              emit('action', { type: 'set_budget_visibility', show: shortcut.showBudget });
+            } else if (shortcut.subMode === 'set_total') {
+              emit('action', { type: 'set_budget_total', amount: shortcut.budgetAmount });
+            }
+          } else if (shortcut.actionType === 'due_reminder') {
+            if (shortcut.subMode === 'lead_days') {
+              emit('action', { type: 'set_reminder_lead_days', days: shortcut.leadDays });
+            } else if (shortcut.subMode === 'display_mode') {
+              emit('action', { type: 'set_due_reminder_mode', mode: shortcut.displayMode });
+            }
           }
           messages.value.push({
             role: 'cat',
             type: 'action_card',
             actionType: shortcut.actionType,
-            targetTheme: shortcut.targetTheme || ''
+            targetTheme: shortcut.targetTheme || '',
+            subMode: shortcut.subMode || '',
+            budgetAmount: shortcut.budgetAmount,
+            showBudget: shortcut.showBudget,
+            leadDays: shortcut.leadDays,
+            displayMode: shortcut.displayMode || ''
           });
           scrollBottom();
           return;
@@ -4739,7 +4897,7 @@
         primaryAccounts, resolvedIconOptions, iconOptImg, duplicateConfirmModal, migrationConfirmModal, getAccountTypeLabel,
         getParentNameById, getPositiveChildAccounts, getSelectedDeductChild, onDraftParentChange,
         canCarveMigration, migrationCarveRemainder,
-        selectDraftAccountType, selectDraftAccountIcon, confirmAccountCard, cancelAccountCard,
+        selectDraftAccountType, selectDraftAccountIcon, switchDraftCreditToOverpay, confirmAccountCard, cancelAccountCard,
         confirmRecurringCard, cancelRecurringCard, logRecurringFromButler, logQueryRecurringItem,
         confirmPhysicalCard, cancelPhysicalCard, confirmTransferCard, cancelTransferCard,
         settleReimbursementFromButler, triggerButlerAction, selectMoyuTagInButler, stopMoyuFromButler,
@@ -4862,10 +5020,57 @@
                 <span v-if="msg.actionType === 'guide'">📖 新手图文指南</span>
                 <span v-else-if="msg.actionType === 'security'">🔒 隐私暗号与锁屏设置</span>
                 <span v-else-if="msg.actionType === 'theme'">🎨 切换软件皮肤主题</span>
+                <span v-else-if="msg.actionType === 'budget'">🎯 月度预算管理</span>
+                <span v-else-if="msg.actionType === 'due_reminder'">🔔 还款与借贷到期提醒</span>
+                <span v-else-if="msg.actionType === 'data_manage'">💾 数据导入与备份管理</span>
+                <span v-else-if="msg.actionType === 'minimal_mode'">🍃 总览视图模式已切换</span>
                 <span v-else>💼 需要先设置生命工时</span>
               </div>
               <div class="cb-q-body" style="padding-top:10px">
-                <div v-if="msg.actionType === 'guide'">
+                <div v-if="msg.actionType === 'budget'">
+                  <div v-if="msg.subMode === 'visibility'" class="cb-q-sub">
+                    {{ msg.showBudget ? '已开启首页月度预算进度条展示，可在总览随时查看剩余额度。' : '已在首页隐藏月度预算进度条，随时可说「显示预算」或前往设置恢复。' }}
+                  </div>
+                  <div v-else-if="msg.subMode === 'set_total'" class="cb-q-sub">
+                    已将本月总支出预算设为 ¥{{ msg.budgetAmount }}，并同步在首页展示。如需细分餐饮/购物等分类预算，可点下方精细配置。
+                  </div>
+                  <div v-else class="cb-q-sub">设置本月总预算与分类预算后，总览会实时计算剩余额度与日均还能花多少钱，也支持自由隐藏或展示。</div>
+                  <div style="display:flex;gap:8px;margin-top:10px">
+                    <button type="button" class="cb-btn cb-btn-primary" style="flex:1" @click="triggerButlerAction('open_budget')">
+                      🎯 打开预算设置
+                    </button>
+                    <button type="button" class="cb-btn" style="flex:1" @click="triggerButlerAction('set_budget_visibility', { show: msg.subMode === 'visibility' ? !msg.showBudget : false })">
+                      {{ msg.subMode === 'visibility' && !msg.showBudget ? '恢复首页展示' : '🙈 首页隐藏' }}
+                    </button>
+                  </div>
+                </div>
+                <div v-else-if="msg.actionType === 'due_reminder'">
+                  <div v-if="msg.subMode === 'lead_days'" class="cb-q-sub">
+                    已将信用卡、借贷与常付到期提醒设为「{{ msg.leadDays === 0 ? '仅当天提醒' : '提前 ' + msg.leadDays + ' 天提醒' }}」。
+                  </div>
+                  <div v-else-if="msg.subMode === 'display_mode'" class="cb-q-sub">
+                    {{ msg.displayMode === 'card' ? '已切换为「首页直接展开」待办卡片，一进总览就能看到红/橙/蓝分级待办。' : '已切换为「净资产角标收起」模式，首页更简洁，有待办时右上角会亮起角标。' }}
+                  </div>
+                  <div v-else class="cb-q-sub">统一收纳信用卡还款日、借出款收回日、私借归还日与常付账单，支持切换「角标收起 / 首页展开」及提前天数。</div>
+                  <div style="display:flex;gap:8px;margin-top:10px">
+                    <button type="button" class="cb-btn cb-btn-primary" style="flex:1" @click="triggerButlerAction('open_due_todo')">
+                      🔔 查看待办事项
+                    </button>
+                    <button type="button" class="cb-btn" style="flex:1" @click="triggerButlerAction('open_settings', { tab: 'market' })">
+                      ⚙️ 总览设置
+                    </button>
+                  </div>
+                </div>
+                <div v-else-if="msg.actionType === 'data_manage'">
+                  <div class="cb-q-sub">支持微信 (.xlsx/.csv)、支付宝回单直接导入，以及分账本导出和全量 JSON 备份恢复。</div>
+                  <button type="button" class="cb-btn cb-btn-primary" style="width:100%;margin-top:10px" @click="triggerButlerAction('open_settings', { tab: 'reset' })">
+                    💾 前往数据管理面板
+                  </button>
+                </div>
+                <div v-else-if="msg.actionType === 'minimal_mode'">
+                  <div class="cb-q-sub">已为你切换总览展示模式，可随时在总览右上角「极简 / 全能」按钮一键切换回来。</div>
+                </div>
+                <div v-else-if="msg.actionType === 'guide'">
                   <div class="cb-q-sub">包含 10 页全功能实景图文说明：余粮测算、喵管家、物记、待报销、摸鱼回本、常付、专题账本与备份迁移。</div>
                   <button type="button" class="cb-btn cb-btn-primary" style="width:100%;margin-top:10px" @click="triggerButlerAction('open_guide')">
                     📖 打开新手图文指南
@@ -5130,7 +5335,57 @@
                     </select>
                   </div>
 
-                  <div>
+                  <template v-if="msg.draftAccount.type === 'credit'">
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                      <div>
+                        <div class="cb-acc-label-row"><span>💳 总额度 (¥，选填)</span></div>
+                        <input
+                          type="number"
+                          step="100"
+                          min="0"
+                          inputmode="decimal"
+                          v-model.number="msg.draftAccount.creditLimit"
+                          placeholder="如：50000"
+                        />
+                      </div>
+                      <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">
+                        <div>
+                          <div class="cb-acc-label-row"><span>账单日</span></div>
+                          <input type="number" min="1" max="31" inputmode="numeric" v-model.number="msg.draftAccount.billingDay" placeholder="5" />
+                        </div>
+                        <div>
+                          <div class="cb-acc-label-row"><span>还款日</span></div>
+                          <input type="number" min="1" max="31" inputmode="numeric" v-model.number="msg.draftAccount.repaymentDay" placeholder="23" />
+                        </div>
+                      </div>
+                    </div>
+                    <div v-if="msg.draftAccount.creditInitMode === 'zero'" style="padding:8px 10px;border-radius:8px;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.25);font-size:11.5px;line-height:1.5">
+                      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+                        <span style="font-weight:700;color:#059669">🌱 新卡默认 ¥0 起步（推荐）</span>
+                        <button type="button" @click="msg.draftAccount.creditInitMode = 'custom'" style="border:none;background:transparent;padding:0;font-size:10.5px;color:#64748b;text-decoration:underline;cursor:pointer">我有旧账未还？</button>
+                      </div>
+                      <div style="color:#64748b;margin-top:3px;font-size:11px">信用卡初始为 ¥0，还清所有欠款后也会回到 ¥0（还超才会变成多还余钱）。</div>
+                    </div>
+                    <div v-else>
+                      <div class="cb-acc-label-row" style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+                        <span>{{ msg.draftAccount.creditBalanceMode === 'overpay' ? '多还余钱 / 溢缴 (¥)' : '当前待还欠款 (¥)' }}</span>
+                        <span style="display:inline-flex;gap:8px;align-items:center">
+                          <button type="button" @click="msg.draftAccount.creditInitMode = 'zero'; msg.draftAccount.creditBalanceMode = 'debt'; msg.draftAccount.balance = 0;" style="border:none;background:transparent;padding:0;font-size:10.5px;color:#059669;text-decoration:underline;cursor:pointer">改回 ¥0</button>
+                          <button v-if="msg.draftAccount.creditBalanceMode === 'debt'" type="button" @click="switchDraftCreditToOverpay(msg)" style="border:none;background:transparent;padding:0;font-size:10.5px;color:#64748b;text-decoration:underline;cursor:pointer">多还了？(溢缴)</button>
+                          <button v-else type="button" @click="msg.draftAccount.creditBalanceMode = 'debt'" style="border:none;background:transparent;padding:0;font-size:10.5px;color:#3b82f6;text-decoration:underline;cursor:pointer">切回欠款</button>
+                        </span>
+                      </div>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        inputmode="decimal"
+                        v-model.number="msg.draftAccount.balance"
+                        :placeholder="msg.draftAccount.creditBalanceMode === 'overpay' ? '0.00（填多还出来的余钱）' : '0.00（填待还正数，还清或新卡为 0）'"
+                      />
+                    </div>
+                  </template>
+                  <div v-else>
                     <div class="cb-acc-label-row"><span>初始余额 (¥)</span></div>
                     <input
                       type="number"

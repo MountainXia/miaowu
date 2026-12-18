@@ -289,6 +289,9 @@ function isLiabilityAccountType(type) {
       dueDate: accountData.dueDate ? String(accountData.dueDate).trim() : '',
       annualRate: accountData.annualRate !== undefined && accountData.annualRate !== '' ? Math.max(0, Number(accountData.annualRate) || 0) : 0,
       creditLimit: accountData.creditLimit !== undefined ? Number(accountData.creditLimit) : 0,
+      isOverpay: Boolean(accountData.isOverpay && initBalance > 0),
+      billingDay: accountData.billingDay ? Math.min(31, Math.max(0, parseInt(accountData.billingDay, 10) || 0)) : 0,
+      repaymentDay: accountData.repaymentDay ? Math.min(31, Math.max(0, parseInt(accountData.repaymentDay, 10) || 0)) : 0,
       updatedAt: new Date().toISOString()
     };
 
@@ -638,6 +641,9 @@ function isLiabilityAccountType(type) {
     const diff = +(targetBalance - oldBalance).toFixed(2);
 
     account.balance = targetBalance;
+    if (account.type === 'credit') {
+      account.isOverpay = targetBalance > 0;
+    }
     account.updatedAt = new Date().toISOString();
 
     const db = await openDB();
@@ -745,7 +751,23 @@ function isLiabilityAccountType(type) {
     const nowIso = new Date().toISOString();
     if (txType === 'transfer') {
       if (fromAccount) {
-        if (isLiabilityAccountType(fromAccount.type)) {
+        if (fromAccount.type === 'credit') {
+          if (direction === 1) {
+            if (fromAccount.balance <= 0 || fromAccount.isOverpay) {
+              fromAccount.balance = +(fromAccount.balance - amt).toFixed(2);
+              fromAccount.isOverpay = fromAccount.balance > 0;
+            } else {
+              fromAccount.balance = +(fromAccount.balance + amt).toFixed(2);
+            }
+          } else {
+            if (fromAccount.balance < 0 || fromAccount.isOverpay) {
+              fromAccount.balance = +(fromAccount.balance + amt).toFixed(2);
+              fromAccount.isOverpay = fromAccount.balance > 0;
+            } else {
+              fromAccount.balance = +(fromAccount.balance - amt).toFixed(2);
+            }
+          }
+        } else if (fromAccount.type === 'payable') {
           if (direction === 1) {
             fromAccount.balance = fromAccount.balance < 0
               ? +(fromAccount.balance - amt).toFixed(2)
@@ -761,7 +783,28 @@ function isLiabilityAccountType(type) {
         fromAccount.updatedAt = nowIso;
       }
       if (toAccount) {
-        if (isLiabilityAccountType(toAccount.type)) {
+        if (toAccount.type === 'credit') {
+          if (direction === 1) {
+            if (toAccount.balance < 0 || toAccount.isOverpay) {
+              toAccount.balance = +(toAccount.balance + amt).toFixed(2);
+              toAccount.isOverpay = toAccount.balance > 0;
+            } else {
+              toAccount.balance = +(toAccount.balance - amt).toFixed(2);
+              if (toAccount.balance < 0) {
+                // 传统正数欠款账户超额还款 -> 转为真实正数溢缴余钱
+                toAccount.balance = Math.abs(toAccount.balance);
+                toAccount.isOverpay = true;
+              }
+            }
+          } else {
+            if (toAccount.balance <= 0 || toAccount.isOverpay) {
+              toAccount.balance = +(toAccount.balance - amt).toFixed(2);
+              toAccount.isOverpay = toAccount.balance > 0;
+            } else {
+              toAccount.balance = +(toAccount.balance + amt).toFixed(2);
+            }
+          }
+        } else if (toAccount.type === 'payable') {
           if (direction === 1) {
             toAccount.balance = toAccount.balance < 0
               ? +(toAccount.balance + amt).toFixed(2)
@@ -782,8 +825,14 @@ function isLiabilityAccountType(type) {
     if (fromAccount) {
       if (txType === 'expense') {
         fromAccount.balance = +(fromAccount.balance + (direction === 1 ? -amt : amt)).toFixed(2);
+        if (fromAccount.type === 'credit') {
+          fromAccount.isOverpay = fromAccount.balance > 0;
+        }
       } else if (txType === 'income') {
         fromAccount.balance = +(fromAccount.balance + (direction === 1 ? amt : -amt)).toFixed(2);
+        if (fromAccount.type === 'credit') {
+          fromAccount.isOverpay = fromAccount.balance > 0;
+        }
       }
       fromAccount.updatedAt = nowIso;
     }
@@ -887,6 +936,7 @@ function isLiabilityAccountType(type) {
       externalOrderId: txData.externalOrderId ? String(txData.externalOrderId).trim() : '',
       skipBalanceSync: Boolean(skipBalanceSync),
       importBatchId: txData.importBatchId ? String(txData.importBatchId).trim() : '',
+      refundForTxId: txData.refundForTxId ? String(txData.refundForTxId).trim() : '',
       receiptImage: txData.receiptImage || null,
       reimbursementStatus: type === 'expense' ? (txData.reimbursementStatus || '') : '',
       reimbursementTarget: type === 'expense' ? String(txData.reimbursementTarget || '').trim() : '',
@@ -1108,12 +1158,20 @@ function isLiabilityAccountType(type) {
     if (shouldRollback && fromAccount) {
       if (type === 'expense') {
         fromAccount.balance = +(fromAccount.balance + amount).toFixed(2);
+        if (fromAccount.type === 'credit') fromAccount.isOverpay = fromAccount.balance > 0;
       } else if (type === 'income') {
         fromAccount.balance = +(fromAccount.balance - amount).toFixed(2);
+        if (fromAccount.type === 'credit') fromAccount.isOverpay = fromAccount.balance > 0;
       } else if (type === 'transfer') {
         // 回滚转出账户 (反转 transfer 时的操作)
-        if (isLiabilityAccountType(fromAccount.type)) {
-          // 转出时增加了负债，回滚应减少负债
+        if (fromAccount.type === 'credit') {
+          if (fromAccount.balance < 0 || fromAccount.isOverpay) {
+            fromAccount.balance = +(fromAccount.balance + amount).toFixed(2);
+            fromAccount.isOverpay = fromAccount.balance > 0;
+          } else {
+            fromAccount.balance = +(fromAccount.balance - amount).toFixed(2);
+          }
+        } else if (fromAccount.type === 'payable') {
           if (fromAccount.balance < 0) {
             fromAccount.balance = +(fromAccount.balance + amount).toFixed(2);
           } else {
@@ -1125,8 +1183,14 @@ function isLiabilityAccountType(type) {
 
         // 回滚转入账户 (反转 transfer 时的操作)
         if (toAccount) {
-          if (isLiabilityAccountType(toAccount.type)) {
-            // 转入时减少了负债，回滚应恢复负债
+          if (toAccount.type === 'credit') {
+            if (toAccount.balance < 0 || toAccount.isOverpay) {
+              toAccount.balance = +(toAccount.balance - amount).toFixed(2);
+              toAccount.isOverpay = toAccount.balance > 0;
+            } else {
+              toAccount.balance = +(toAccount.balance + amount).toFixed(2);
+            }
+          } else if (toAccount.type === 'payable') {
             if (toAccount.balance < 0) {
               toAccount.balance = +(toAccount.balance - amount).toFixed(2);
             } else {
@@ -1194,8 +1258,14 @@ function isLiabilityAccountType(type) {
       }
 
       leafAccounts.push(acc);
-      if (isLiabilityAccountType(acc.type)) {
-        // 信用卡/借贷账户：统一定义欠款为负债 (取绝对值 Math.abs，清零时为 0)
+      if (acc.type === 'credit') {
+        // 信用卡：负数=待还欠款(负债)；正数仅当明确标记 isOverpay 为溢缴余钱(资产)，兼容历史正数欠款
+        if (bal > 0 && acc.isOverpay) {
+          totalAsset += bal;
+        } else {
+          totalLiability += Math.abs(bal);
+        }
+      } else if (acc.type === 'payable') {
         totalLiability += Math.abs(bal);
       } else if (bal >= 0) {
         totalAsset += bal;
@@ -1230,7 +1300,10 @@ function isLiabilityAccountType(type) {
     }
     return +children.reduce((sum, c) => {
       const bal = Number((c && c.balance) || 0);
-      if (c && isLiabilityAccountType(c.type)) {
+      if (c && c.type === 'credit') {
+        return (bal > 0 && c.isOverpay) ? sum + bal : sum - Math.abs(bal);
+      }
+      if (c && c.type === 'payable') {
         return sum - Math.abs(bal);
       }
       return sum + bal;
