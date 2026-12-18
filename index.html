@@ -28,6 +28,7 @@
   <script src="./icloudSync.js"></script>
   <script src="./biometricLock.js"></script>
   <script src="./components/CatButler.js?v=6.0.12"></script>
+  <script src="./components/GuideModal.js?v=6.3.1"></script>
   <script src="./data/changelog.js?v=6.3.1"></script>
   <script src="./utils/financeCalc.js?v=6.3.1"></script>
   <script src="./utils/csvImporter.js?v=6.3.1"></script>
@@ -5812,81 +5813,13 @@
     </div>
 
     <!-- 新手图文轮播使用指南弹窗 -->
-    <div v-if="showGuideModal" class="modal-backdrop" @click.self="closeGuideModal">
-      <div
-        class="modal-box"
-        style="max-width: 440px;"
-        @touchstart.passive="onGuideTouchStart"
-        @touchend.passive="onGuideTouchEnd"
-      >
-        <div class="modal-header" style="margin-bottom: 10px;">
-          <div class="modal-title" style="display: flex; align-items: center; gap: 6px;">
-            <span>📖</span>
-            <span>使用指南</span>
-            <span style="font-size: 11.5px; font-weight: 700; color: var(--text-muted); margin-left: 4px;">
-              ({{ guideSlideIndex + 1 }} / {{ guideSlides.length }})
-            </span>
-          </div>
-          <button class="btn-close" @click="closeGuideModal">✕</button>
-        </div>
-
-        <div v-if="currentGuideSlide">
-          <div class="guide-img-frame">
-            <img :src="currentGuideSlide.img" :alt="currentGuideSlide.title" />
-          </div>
-
-          <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px;">
-            <div style="font-size: 15.5px; font-weight: 800; color: var(--text-main);">
-              {{ currentGuideSlide.title }}
-            </div>
-            <button
-              v-if="currentGuideSlide.actionLabel"
-              type="button"
-              class="btn-sm"
-              style="padding: 3px 9px; font-size: 11.5px; font-weight: 700; color: var(--primary); border-color: var(--primary); white-space: nowrap; flex-shrink: 0;"
-              @click="runGuideAction(currentGuideSlide)"
-            >
-              {{ currentGuideSlide.actionLabel }} ›
-            </button>
-          </div>
-
-          <div style="font-size: 12.5px; color: var(--text-secondary); line-height: 1.6; min-height: 40px;">
-            {{ currentGuideSlide.desc }}
-          </div>
-        </div>
-
-        <div class="guide-dots">
-          <button
-            v-for="(s, idx) in guideSlides"
-            :key="'gdot-' + idx"
-            type="button"
-            class="guide-dot"
-            :class="{ active: guideSlideIndex === idx }"
-            :aria-label="`第 ${idx + 1} 页`"
-            @click="guideSlideIndex = idx"
-          ></button>
-        </div>
-
-        <div style="display: flex; gap: 10px;">
-          <button
-            type="button"
-            class="btn-secondary"
-            style="flex: 0.9; height: 40px; justify-content: center; border-radius: 12px;"
-            @click="guideSlideIndex > 0 ? (guideSlideIndex -= 1) : closeGuideModal()"
-          >
-            {{ guideSlideIndex > 0 ? '上一步' : '跳过' }}
-          </button>
-          <button
-            type="button"
-            class="btn-primary"
-            style="flex: 1.4; height: 40px; justify-content: center; border-radius: 12px;"
-            @click="guideSlideIndex < guideSlides.length - 1 ? (guideSlideIndex += 1) : closeGuideModal()"
-          >
-            {{ guideSlideIndex < guideSlides.length - 1 ? '下一步' : '立即开始记账' }}
-          </button>
-        </div>
-      </div>
-    </div>
+    <guide-modal
+      :visible="showGuideModal"
+      :slides="guideSlides"
+      v-model:slide-index="guideSlideIndex"
+      @close="closeGuideModal"
+      @run-action="runGuideAction"
+    ></guide-modal>
 
     <!-- 浮动 Toast 消息 -->
     <div v-if="toastMessage" class="toast-box" :class="{ 'is-fading': toastFading }">
@@ -6613,10 +6546,7 @@
         // ==========================================
         const showGuideModal = ref(false);
         const guideSlideIndex = ref(0);
-        let guideTouchStartX = 0;
         const guideSlides = window.MIAOWU_GUIDE_SLIDES || [];
-
-        const currentGuideSlide = computed(() => guideSlides[guideSlideIndex.value] || guideSlides[0]);
 
         function openGuideModal(startIdx = 0) {
           showThemeModal.value = false;
@@ -6629,23 +6559,6 @@
           try {
             localStorage.setItem('miaowu_guide_seen_v1', '1');
           } catch (_) {}
-        }
-
-        function onGuideTouchStart(e) {
-          if (e && e.touches && e.touches[0]) {
-            guideTouchStartX = e.touches[0].clientX;
-          }
-        }
-
-        function onGuideTouchEnd(e) {
-          if (!e || !e.changedTouches || !e.changedTouches[0]) return;
-          const dx = e.changedTouches[0].clientX - guideTouchStartX;
-          if (Math.abs(dx) < 40) return;
-          if (dx < 0 && guideSlideIndex.value < guideSlides.length - 1) {
-            guideSlideIndex.value += 1;
-          } else if (dx > 0 && guideSlideIndex.value > 0) {
-            guideSlideIndex.value -= 1;
-          }
         }
 
         function runGuideAction(slide) {
@@ -14038,11 +13951,8 @@
           showGuideModal,
           guideSlideIndex,
           guideSlides,
-          currentGuideSlide,
           openGuideModal,
           closeGuideModal,
-          onGuideTouchStart,
-          onGuideTouchEnd,
           runGuideAction,
           saveRunwayBoardSetting,
           marketSymbols,
@@ -14125,6 +14035,9 @@
 
     if (window.CatButler) {
       appInstance.component('cat-butler', window.CatButler);
+    }
+    if (window.GuideModal) {
+      appInstance.component('guide-modal', window.GuideModal);
     }
     appInstance.mount('#app');
   </script>

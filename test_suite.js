@@ -41,6 +41,7 @@ async function runAllTests() {
       'data/changelog.js',
       'utils/financeCalc.js',
       'utils/csvImporter.js',
+      'components/GuideModal.js',
       'db.js',
       'sw.js',
       'manifest.json',
