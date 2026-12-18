@@ -85,6 +85,20 @@ async function runAllTests() {
     assert.ok(swContent.includes('fetch'), 'sw.js 应监听 fetch 事件并拦截请求');
     assert.ok(swContent.includes('index.html'), '预缓存应包含 index.html');
     assert.ok(swContent.includes('db.js'), '预缓存应包含 db.js');
+
+    // 自动巡检：index.html 中引用的所有本地脚本与样式表必须全部出现在 sw.js 预缓存列表，防止离线白屏
+    const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+    const localAssets = [];
+    for (const m of indexHtml.matchAll(/<script[^>]+src="(\.\/[^"]+)"/g)) {
+      localAssets.push(m[1]);
+    }
+    for (const m of indexHtml.matchAll(/<link[^>]+rel="stylesheet"[^>]+href="(\.\/[^"]+)"/g)) {
+      localAssets.push(m[1]);
+    }
+    assert.ok(localAssets.length >= 6, '应检测到本地静态资源引用');
+    for (const asset of localAssets) {
+      assert.ok(swContent.includes(`'${asset}'`), `sw.js 预缓存列表漏配了 index.html 引用的资源: ${asset}`);
+    }
   });
 
   // 4. index.html 功能与标签页结构检验
