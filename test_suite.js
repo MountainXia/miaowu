@@ -39,6 +39,7 @@ async function runAllTests() {
       'index.html',
       'styles/main.css',
       'data/changelog.js',
+      'utils/financeCalc.js',
       'db.js',
       'sw.js',
       'manifest.json',
@@ -749,6 +750,14 @@ async function runAllTests() {
 
     // 11.4 CatButler.js 必须包含预算与到期提醒快捷入口
     assert.ok(butlerSrc.includes("actionType: 'budget'") && butlerSrc.includes("actionType: 'due_reminder'"), 'CatButler 应支持预算与到期提醒配置');
+
+    // 11.5 utils/financeCalc.js 纯财务计算函数单测
+    const FinanceCalc = require(path.join(ROOT, 'utils/financeCalc.js'));
+    assert.strictEqual(FinanceCalc.isLoanAccountType('receivable'), true, 'receivable 应识别为借贷账户');
+    assert.strictEqual(FinanceCalc.isLoanAccountType('payable'), true, 'payable 应识别为借贷账户');
+    assert.strictEqual(FinanceCalc.getNextDayDistance(20, new Date('2026-12-18T10:00:00')), 2, '18日距20日应为2天');
+    const loanInfo = FinanceCalc.calcLoanInterest(10000, 6, '2026-01-01', '2027-01-01', new Date('2026-07-02T00:00:00'));
+    assert.strictEqual(loanInfo.expectedInterest, 600, '10000元6%年利率借一年预期利息应为600');
   });
 
   console.log(`\n测试完成: 共 ${total} 项测试，通过 ${passed} 项，失败 ${total - passed} 项。`);
