@@ -43,6 +43,7 @@ async function runAllTests() {
       'utils/csvImporter.js',
       'utils/catButlerParser.js',
       'components/GuideModal.js',
+      'components/CsvImportModal.js',
       'db.js',
       'sw.js',
       'manifest.json',
