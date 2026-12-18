@@ -4512,6 +4512,15 @@
           </div>
         </section>
 
+        <!-- 极简模式底部轻提示（提升功能可发现性） -->
+        <div
+          v-if="overviewMinimalMode"
+          @click="toggleOverviewMinimalMode"
+          style="order: 999; text-align: center; padding: 10px 12px; border-radius: 12px; background: var(--bg-subtle); border: 1px dashed var(--border-subtle); font-size: 11.5px; color: var(--text-muted); cursor: pointer;"
+        >
+          🍃 当前为极简视图 · 点此或右上角可切回「✨ 全能」解锁余粮、摸鱼与行情看板
+        </div>
+
       </div>
 
       <!-- ============================================== -->
@@ -9422,8 +9431,19 @@
             }
           }
         });
-        const currentVersion = ref('v6.3.0');
+        const currentVersion = ref('v6.3.1');
         const versionHistoryList = [
+          {
+            version: 'v6.3.1',
+            date: '2026-12-18',
+            title: '🛡️ 全量备份补齐、重置隔离与数据一致性加固',
+            features: [
+              'JSON 全量备份与恢复补齐 9 项本地配置键（月度预算、首页预算开关、提前提醒天数、待办展示模式、CSV 商户分类记忆库、极简模式与模块排序），换机迁移不再丢失偏好与记忆库；',
+              '「清空数据重置为空白粮仓」同步清理常付、摸鱼、预算与商户记忆库等业务缓存并即时刷新界面状态（保留皮肤与暗号设置）；',
+              '退款抵扣孤儿保护与极简视图引导：删除支出流水时自动解除关联退款的 refundForTxId 引用，极简模式底部新增一键切回「✨ 全能」轻提示；',
+              '自动化测试扩展至 11 项（新增信用卡溢缴归类、全量备份键及核心闭环回归校验），缓存升级至 personal-asset-pwa-v140。'
+            ]
+          },
           {
             version: 'v6.3.0',
             date: '2026-12-18',
@@ -14243,6 +14263,10 @@
           if (confirm('⚠️ 确认清空所有测试数据吗？\n此操作将清空本地所有账户、流水账目与历史趋势，彻底重置为空白粮仓，方便您开始记录真实的个人资产。')) {
             try {
               await AssetDB.clearAllData();
+              recurringBills.value = [];
+              moyuRecords.value = [];
+              monthlyBudgetConfig.value = { total: '', categoryBudgets: {} };
+              csvImportBatches.value = [];
               await refreshAllData();
               showToast('🧹 已清空所有测试数据，当前已重置为空白粮仓 ✨');
               showThemeModal.value = false;

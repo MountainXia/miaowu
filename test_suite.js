@@ -615,8 +615,8 @@ async function runAllTests() {
     assert.ok(html.includes('version-date'), '应包含迭代日期');
     assert.ok(html.includes('version-features-list'), '应包含功能列表');
 
-    // 5. 检查版本历程数据完整性 (从 v1.0 到 v6.3.0)
-    const expectedVersions = ['v6.3.0', 'v6.2.0', 'v6.1.1', 'v6.1.0', 'v6.0.0', 'v5.11.0', 'v5.10.0', 'v5.9.0', 'v5.8.0', 'v5.7.0', 'v5.6.0', 'v5.5.1', 'v5.5.0', 'v5.4.3', 'v5.4.2', 'v5.4.1', 'v5.4.0', 'v5.3.0', 'v5.2.0', 'v5.1.0', 'v5.0.9', 'v5.0.8', 'v5.0.7', 'v5.0.6', 'v5.0.5', 'v5.0.4', 'v5.0.3', 'v5.0.2', 'v5.0.1', 'v5.0.0', 'v4.8.6', 'v4.8.5', 'v4.8.4', 'v4.8.3', 'v4.8.2', 'v4.8.1', 'v4.8.0', 'v4.7.2', 'v4.7.1', 'v4.7', 'v4.6', 'v4.5', 'v4.4', 'v4.3', 'v4.2', 'v4.1', 'v4.0', 'v3.9', 'v3.8', 'v3.7', 'v3.2', 'v3.1', 'v3.0', 'v2.9', 'v2.6', 'v2.5', 'v2.3', 'v2.0', 'v1.0'];
+    // 5. 检查版本历程数据完整性 (从 v1.0 到 v6.3.1)
+    const expectedVersions = ['v6.3.1', 'v6.3.0', 'v6.2.0', 'v6.1.1', 'v6.1.0', 'v6.0.0', 'v5.11.0', 'v5.10.0', 'v5.9.0', 'v5.8.0', 'v5.7.0', 'v5.6.0', 'v5.5.1', 'v5.5.0', 'v5.4.3', 'v5.4.2', 'v5.4.1', 'v5.4.0', 'v5.3.0', 'v5.2.0', 'v5.1.0', 'v5.0.9', 'v5.0.8', 'v5.0.7', 'v5.0.6', 'v5.0.5', 'v5.0.4', 'v5.0.3', 'v5.0.2', 'v5.0.1', 'v5.0.0', 'v4.8.6', 'v4.8.5', 'v4.8.4', 'v4.8.3', 'v4.8.2', 'v4.8.1', 'v4.8.0', 'v4.7.2', 'v4.7.1', 'v4.7', 'v4.6', 'v4.5', 'v4.4', 'v4.3', 'v4.2', 'v4.1', 'v4.0', 'v3.9', 'v3.8', 'v3.7', 'v3.2', 'v3.1', 'v3.0', 'v2.9', 'v2.6', 'v2.5', 'v2.3', 'v2.0', 'v1.0'];
     for (const ver of expectedVersions) {
       assert.ok(html.includes(`version: '${ver}'`), `版本历史列表中应包含 ${ver}`);
     }
@@ -625,7 +625,7 @@ async function runAllTests() {
     assert.ok(html.includes('settingsTab'), 'Vue 状态中应包含 settingsTab');
     assert.ok(html.includes('openSettingsModal'), 'Vue 状态中应包含 openSettingsModal');
     assert.ok(html.includes('currentVersion'), 'Vue 状态中应包含 currentVersion');
-    assert.ok(html.includes("currentVersion = ref('v6.3.0')"), '当前运行版本应为 v6.3.0');
+    assert.ok(html.includes("currentVersion = ref('v6.3.1')"), '当前运行版本应为 v6.3.1');
     assert.ok(html.includes('versionHistoryList'), 'Vue 状态中应包含 versionHistoryList');
     assert.ok(html.includes('creditLimit'), 'index.html 应包含 creditLimit 信用额度支持');
     assert.ok(html.includes('getCreditCardRemainingLimit'), 'index.html 应包含信用卡额度剩余计算');
@@ -706,6 +706,47 @@ async function runAllTests() {
     assert.ok(target.sha256_cert_fingerprints.includes('B1:A1:1D:C9:C6:E9:63:C4:F6:50:66:C0:4F:2E:88:ED:77:85:F3:A7:32:85:AD:96:63:1C:4F:2F:64:C7:11:7B'), '必须包含最新更新的 SHA-256 证书指纹');
     const rootAssetlinksRaw = fs.readFileSync(path.join(ROOT, '.well-known/assetlinks.json'), 'utf8');
     assert.strictEqual(rootAssetlinksRaw.trim(), assetlinksRaw.trim(), '根目录与 public 目录下的 assetlinks.json 必须保持严格同步');
+  });
+
+  // 11. 验证 v6.3.0 核心业务闭环（信用卡溢缴、退款孤儿保护、全量备份键、待办与预算配置、管家对齐）
+  await test('验证 v6.3.0 核心业务闭环与全量备份/管家对齐', async () => {
+    const dbSrc = fs.readFileSync(path.join(ROOT, 'db.js'), 'utf8');
+    const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+    const butlerSrc = fs.readFileSync(path.join(ROOT, 'components/CatButler.js'), 'utf8');
+    const AssetDB = require(path.join(ROOT, 'db.js'));
+
+    // 11.1 信用卡欠款 vs 溢缴资产口径核算
+    const summary = AssetDB.calculateAssetSummary([
+      { id: 'c1', type: 'credit', balance: -200, isOverpay: false },
+      { id: 'c2', type: 'credit', balance: 50, isOverpay: true },
+      { id: 'b1', type: 'bank', balance: 1000 }
+    ]);
+    assert.strictEqual(summary.totalAsset, 1050, '溢缴信用卡正余额应计入总资产 (1000 + 50)');
+    assert.strictEqual(summary.totalLiability, 200, '欠款信用卡负余额应计入总负债 (200)');
+    assert.strictEqual(summary.netAsset, 850, '净资产应为 1050 - 200 = 850');
+
+    // 11.2 BACKUP_LS_KEYS 必须覆盖预算、提醒、商户记忆库与极简模式
+    const requiredBackupKeys = [
+      'miaowu_monthly_budget',
+      'miaowu_show_budget_overview',
+      'miaowu_reminder_lead_days',
+      'miaowu_due_reminder_mode',
+      'miaowu_merchant_cat_map',
+      'cat_overview_minimal',
+      'miaowu_overview_module_order'
+    ];
+    for (const k of requiredBackupKeys) {
+      assert.ok(dbSrc.includes(`'${k}'`), `BACKUP_LS_KEYS 应包含 ${k}`);
+    }
+    assert.ok(dbSrc.includes('BUSINESS_LS_KEYS') && dbSrc.includes('refundForTxId'), 'db.js 应包含清空业务键与退款孤儿清理逻辑');
+
+    // 11.3 index.html 必须包含 B+C 双模式待办、预算开关及 5s 剪贴板浮条自动关闭
+    assert.ok(html.includes('dueReminderDisplayMode') && html.includes('unifiedDueTodos'), '应包含双模式资金待办引擎');
+    assert.ok(html.includes('showBudgetOnOverview') && html.includes('openBudgetModal'), '应包含首页预算展示开关与设置弹窗');
+    assert.ok(html.includes('clipboardPromptBarTimer') && html.includes('5000'), '剪贴板提示浮条应支持 5 秒自动关闭');
+
+    // 11.4 CatButler.js 必须包含预算与到期提醒快捷入口
+    assert.ok(butlerSrc.includes("actionType: 'budget'") && butlerSrc.includes("actionType: 'due_reminder'"), 'CatButler 应支持预算与到期提醒配置');
   });
 
   console.log(`\n测试完成: 共 ${total} 项测试，通过 ${passed} 项，失败 ${total - passed} 项。`);

@@ -1212,6 +1212,19 @@ function isLiabilityAccountType(type) {
       const txStore = transaction.objectStore('transactions');
 
       txStore.delete(id);
+      if (type === 'expense') {
+        const allReq = txStore.getAll();
+        allReq.onsuccess = () => {
+          const allTxs = allReq.result || [];
+          for (const item of allTxs) {
+            if (item && item.refundForTxId === id) {
+              delete item.refundForTxId;
+              item.updatedAt = new Date().toISOString();
+              txStore.put(item);
+            }
+          }
+        };
+      }
       if (fromAccount) {
         const accStore = transaction.objectStore('accounts');
         accStore.put(fromAccount);
@@ -1648,7 +1661,19 @@ function isLiabilityAccountType(type) {
   /**
    * 清空所有数据 (重置为空白粮仓)
    */
-  async function clearAllData() {
+  const BUSINESS_LS_KEYS = [
+    'cat_recurring_bills',
+    'cat_recurring_ignored',
+    'cat_recurring_due_dismissed',
+    'cat_moyu_records',
+    'cat_moyu_active',
+    'miaowu_monthly_budget',
+    'miaowu_merchant_cat_map',
+    'miaowu_csv_import_batches',
+    'miaowu_last_csv_batch'
+  ];
+
+  async function clearAllData(options = {}) {
     const db = await openDB();
     await new Promise((resolve, reject) => {
       const tx = db.transaction(['accounts', 'transactions', 'snapshots', 'physicalAssets'], 'readwrite');
@@ -1659,10 +1684,15 @@ function isLiabilityAccountType(type) {
       tx.oncomplete = () => resolve(true);
       tx.onerror = () => reject(tx.error);
     });
+    if (options.clearBusinessLS !== false && typeof localStorage !== 'undefined') {
+      for (const k of BUSINESS_LS_KEYS) {
+        try { localStorage.removeItem(k); } catch (_) {}
+      }
+    }
     return true;
   }
 
-  // 全量备份涉及的 LocalStorage 键名集合（含行情自选、喵咪管家常用账户与位置、账户排序、主题及暗号配置）
+  // 全量备份涉及的 LocalStorage 键名集合（含行情自选、预算、提醒、商户记忆库、喵咪管家常用账户与位置、账户排序、主题及暗号配置）
   const BACKUP_LS_KEYS = [
     'cat_market_symbols',
     'cat_show_market',
@@ -1679,6 +1709,15 @@ function isLiabilityAccountType(type) {
     'cat_butler_fab_pos',
     'cat_book_keywords',
     'cat_account_order',
+    'cat_overview_minimal',
+    'miaowu_overview_module_order',
+    'miaowu_monthly_budget',
+    'miaowu_show_budget_overview',
+    'miaowu_reminder_lead_days',
+    'miaowu_due_reminder_mode',
+    'miaowu_merchant_cat_map',
+    'miaowu_csv_import_batches',
+    'miaowu_last_csv_batch',
     'catTheme',
     'hideAmount',
     'app_password_hash',
