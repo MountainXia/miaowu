@@ -41,6 +41,7 @@ async function runAllTests() {
       'data/changelog.js',
       'utils/financeCalc.js',
       'utils/csvImporter.js',
+      'utils/catButlerParser.js',
       'components/GuideModal.js',
       'db.js',
       'sw.js',
@@ -731,7 +732,7 @@ async function runAllTests() {
   await test('验证 v6.3.0 核心业务闭环与全量备份/管家对齐', async () => {
     const dbSrc = fs.readFileSync(path.join(ROOT, 'db.js'), 'utf8');
     const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'styles/main.css'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'data/changelog.js'), 'utf8');
-    const butlerSrc = fs.readFileSync(path.join(ROOT, 'components/CatButler.js'), 'utf8');
+    const butlerSrc = fs.readFileSync(path.join(ROOT, 'components/CatButler.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'utils/catButlerParser.js'), 'utf8');
     const AssetDB = require(path.join(ROOT, 'db.js'));
 
     // 11.1 信用卡欠款 vs 溢缴资产口径核算
@@ -782,6 +783,15 @@ async function runAllTests() {
     assert.strictEqual(csvGrid[1][2], '鲜味汤粉', 'CSV 单元格引号与文本解析正确');
     assert.strictEqual(CsvImporter.refineCsvCategoryByNotes('其他支出', 'expense', '美团猫粮'), '日用百货', '猫粮备注应精修为日用百货');
     assert.strictEqual(CsvImporter.inferCsvAccountType('花呗').type, 'credit', '花呗应识别为 credit 类型');
+
+    // 11.7 utils/catButlerParser.js 自然语言意图引擎单测
+    const CatButlerParser = require(path.join(ROOT, 'utils/catButlerParser.js'));
+    const budgetShortcut = CatButlerParser.parseActionShortcutIntent('设置预算 3000');
+    assert.strictEqual(budgetShortcut.actionType, 'budget', '设置预算 3000 应命中 budget');
+    assert.strictEqual(budgetShortcut.budgetAmount, 3000, '预算金额应解析为 3000');
+    const leadShortcut = CatButlerParser.parseActionShortcutIntent('提前3天提醒');
+    assert.strictEqual(leadShortcut.actionType, 'due_reminder', '提前3天提醒应命中 due_reminder');
+    assert.strictEqual(leadShortcut.leadDays, 3, '提前天数应解析为 3');
   });
 
   console.log(`\n测试完成: 共 ${total} 项测试，通过 ${passed} 项，失败 ${total - passed} 项。`);
