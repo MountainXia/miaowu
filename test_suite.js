@@ -45,6 +45,7 @@ async function runAllTests() {
       'components/GuideModal.js',
       'components/CsvImportModal.js',
       'components/SettingsModal.js',
+      'components/AnalyticsTab.js',
       'db.js',
       'sw.js',
       'manifest.json',
@@ -106,7 +107,7 @@ async function runAllTests() {
 
   // 4. index.html 功能与标签页结构检验
   test('验证 index.html 包含四大核心标签页及 Vue 挂载点', () => {
-    const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'styles/main.css'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'data/changelog.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'components/SettingsModal.js'), 'utf8');
+    const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'styles/main.css'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'data/changelog.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'components/SettingsModal.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'components/AnalyticsTab.js'), 'utf8');
     assert.ok(html.includes('id="app"'), '缺少 Vue 挂载根节点 #app');
     assert.ok(html.includes("currentTab === 'overview'"), '缺少总览面板标签页');
     assert.ok(html.includes("currentTab === 'accounts'"), '缺少账户管理标签页');
@@ -458,7 +459,7 @@ async function runAllTests() {
     assert.ok(swContent.includes('assets/lock-bg.jpg'), 'sw.js 必须包含 lock-bg.jpg 缓存');
 
     // 验证 index.html UI 与逻辑
-    const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'styles/main.css'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'data/changelog.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'components/SettingsModal.js'), 'utf8');
+    const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'styles/main.css'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'data/changelog.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'components/SettingsModal.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'components/AnalyticsTab.js'), 'utf8');
     assert.ok(html.includes('lock-screen-container'), '缺少锁屏界面容器 .lock-screen-container');
     assert.ok(html.includes('v-if="isLocked"'), '缺少 isLocked 状态条件控制');
     assert.ok(html.includes('v-if="!isLocked"'), '主视图缺少 !isLocked 保护');
@@ -606,7 +607,7 @@ async function runAllTests() {
 
   // 10. 极简顶栏规范与应用设置四大模块 (主题/暗号/重置/版本历史)
   test('验证极简顶栏规范与应用设置四大模块 (主题/暗号/重置/版本历史)', () => {
-    const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'styles/main.css'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'data/changelog.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'components/SettingsModal.js'), 'utf8');
+    const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'styles/main.css'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'data/changelog.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'components/SettingsModal.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'components/AnalyticsTab.js'), 'utf8');
 
     // 1. 验证顶栏干净极简：只保留头像标识、应用标题、副标题、隐藏资产与刷新
     assert.ok(html.includes('brand-cat-avatar'), '顶栏应保留应用图像标识 brand-cat-avatar');
@@ -733,7 +734,7 @@ async function runAllTests() {
   // 11. 验证 v6.3.0 核心业务闭环（信用卡溢缴、退款孤儿保护、全量备份键、待办与预算配置、管家对齐）
   await test('验证 v6.3.0 核心业务闭环与全量备份/管家对齐', async () => {
     const dbSrc = fs.readFileSync(path.join(ROOT, 'db.js'), 'utf8');
-    const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'styles/main.css'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'data/changelog.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'components/SettingsModal.js'), 'utf8');
+    const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'styles/main.css'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'data/changelog.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'components/SettingsModal.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'components/AnalyticsTab.js'), 'utf8');
     const butlerSrc = fs.readFileSync(path.join(ROOT, 'components/CatButler.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'utils/catButlerParser.js'), 'utf8');
     const AssetDB = require(path.join(ROOT, 'db.js'));
 
