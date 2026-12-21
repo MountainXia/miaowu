@@ -157,13 +157,14 @@
   .cb-q-item{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--text-secondary,#444)}
   .cb-q-item-left{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .cb-q-item-amt{font-weight:700;flex-shrink:0}
-  .cb-help-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:2px}
-  .cb-help-item{display:flex;align-items:flex-start;gap:8px;padding:9px 10px;border-radius:12px;border:1px solid var(--border-subtle,#e5e7eb);background:var(--bg-subtle,#f8fafc);cursor:pointer;text-align:left;box-sizing:border-box;min-height:58px;transition:all .15s ease}
-  .cb-help-item:active{transform:scale(.98);background:rgba(59,130,246,.08);border-color:var(--primary,#3b82f6)}
-  .cb-help-num{flex-shrink:0;width:20px;height:20px;border-radius:6px;background:rgba(59,130,246,.12);color:var(--primary,#3b82f6);font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;margin-top:1px}
-  .cb-help-meta{min-width:0;flex:1}
-  .cb-help-title{font-size:12px;font-weight:700;color:var(--text-main,#1e293b);line-height:1.3}
-  .cb-help-sub{font-size:10.5px;color:var(--text-muted,#64748b);line-height:1.35;margin-top:2px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .cb-help-grid{display:grid;grid-template-columns:1fr;gap:5px;margin-top:2px}
+  .cb-help-item{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:10px;border:1px solid var(--border-subtle,#e5e7eb);background:var(--bg-subtle,#f8fafc);cursor:pointer;text-align:left;box-sizing:border-box;transition:all .15s ease}
+  .cb-help-item:active{transform:scale(.99);background:rgba(59,130,246,.08);border-color:var(--primary,#3b82f6)}
+  .cb-help-num{flex-shrink:0;width:20px;height:20px;border-radius:6px;background:rgba(59,130,246,.12);color:var(--primary,#3b82f6);font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center}
+  .cb-help-meta{min-width:0;flex:1;display:flex;align-items:center;gap:6px}
+  .cb-help-title{font-size:12px;font-weight:700;color:var(--text-main,#1e293b);white-space:nowrap;flex-shrink:0}
+  .cb-help-sub{font-size:11px;color:var(--text-muted,#64748b);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+  .cb-help-arrow{flex-shrink:0;font-size:13px;color:var(--text-muted,#94a3b8);line-height:1}
   .cb-help-desc{font-size:12.5px;line-height:1.55;color:var(--text-main,#1e293b)}
   .cb-help-hint{font-size:11px;color:var(--text-muted,#64748b);margin-top:8px}
   .cb-prompt-wrap{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
@@ -238,16 +239,36 @@
       function extractExplicitBookIntent(rawText) {
         const s = String(rawText || '').trim();
         if (!s) return null;
-        const m = s.match(/(?:记入|放入|归入|记到|放到|归到|进|到|入)?([^\s,，。；;、\d]{1,10}?)账本/);
+        let hasBookSuffix = true;
+        let m = s.match(/(?:记入|放入|归入|记到|放到|归到|进|到|入)?([^\s,，。；;、\d]{1,10}?)账本/);
+        if (!m) {
+          hasBookSuffix = false;
+          m = s.match(/(?:记入|放入|归入|记到|放到|归到)\s*([^\s,，。；;、\d]{1,10})/);
+        }
         if (!m) return null;
         const candidate = (m[1] || '').replace(/^(?:记入|放入|归入|记到|放到|归到|进|到|入)/, '').trim();
         if (!candidate) return null;
+        if (/^(?:常付|物记|固定支出|订阅|报销|待报销|借出|欠款)$/.test(candidate)) return null;
+        if (!hasBookSuffix) {
+          if (/(?:微信|支付宝|余额宝|花呗|借呗|白条|京东|现金|钱包|零钱|银行|储蓄卡|信用卡|借记卡|招行|工行|建行|农行|中行|交行|邮储|中信|浦发|民生|兴业|广发|平安|光大|华夏|卡|账户)$/.test(candidate)) {
+            return null;
+          }
+          const lowerCand = candidate.toLowerCase();
+          const accs = Array.isArray(props.accounts) ? props.accounts : [];
+          if (accs.some((a) => {
+            const n = String((a && a.name) || '').trim().toLowerCase();
+            return n && (n === lowerCand || n.includes(lowerCand) || lowerCand.includes(n));
+          })) {
+            return null;
+          }
+        }
+        const hasVerbPrefix = /^(?:记入|放入|归入|记到|放到|归到)/.test(m[0]);
         const stationeryRe = /(?:手|记|日记|流水|电子|纸质|练习|草稿|错题|作业|买|买个|买了|一本)$/;
-        if (stationeryRe.test(candidate)) return null;
+        if (hasBookSuffix && !hasVerbPrefix && stationeryRe.test(candidate)) return null;
         if (/^(?:日常|全部|默认|新|我的|这个|那个)$/.test(candidate)) return null;
         const idx = m.index || 0;
         const before = s.slice(Math.max(0, idx - 3), idx);
-        if (/(?:买|买了|买个|卖|送|一本)$/.test(before)) return null;
+        if (hasBookSuffix && !hasVerbPrefix && /(?:买|买了|买个|卖|送|一本)$/.test(before)) return null;
         return { book: candidate, matchedPhrase: m[0] };
       }
 
@@ -3320,9 +3341,10 @@
                   <button v-for="m in msg.modules" :key="m.id" type="button" class="cb-help-item" @click="openHelpDetail(m.id)">
                     <span class="cb-help-num">{{ m.id }}</span>
                     <div class="cb-help-meta">
-                      <div class="cb-help-title">{{ m.title }}</div>
-                      <div class="cb-help-sub">{{ m.shortDesc }}</div>
+                      <span class="cb-help-title">{{ m.title }}</span>
+                      <span class="cb-help-sub">· {{ m.shortDesc }}</span>
                     </div>
+                    <span class="cb-help-arrow">›</span>
                   </button>
                 </div>
               </div>
