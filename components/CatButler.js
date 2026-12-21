@@ -14,7 +14,8 @@
     queryReimbursementSummary, queryNetWorthOrAccountBalance,
     parseMultiMessage, parseCreateAccountIntent, parseCreateRecurringIntent,
     parseActionShortcutIntent, parseMoyuIntent, parsePhysicalAssetIntent, parseTransferIntent,
-    parseLocalQueryIntent
+    parseLocalQueryIntent,
+    CAT_HELP_MODULES, parseHelpOrFallbackIntent, buildGuessYouWantIntent
   } = P;
 
 
@@ -156,6 +157,18 @@
   .cb-q-item{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--text-secondary,#444)}
   .cb-q-item-left{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .cb-q-item-amt{font-weight:700;flex-shrink:0}
+  .cb-help-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:2px}
+  .cb-help-item{display:flex;align-items:flex-start;gap:8px;padding:9px 10px;border-radius:12px;border:1px solid var(--border-subtle,#e5e7eb);background:var(--bg-subtle,#f8fafc);cursor:pointer;text-align:left;box-sizing:border-box;min-height:58px;transition:all .15s ease}
+  .cb-help-item:active{transform:scale(.98);background:rgba(59,130,246,.08);border-color:var(--primary,#3b82f6)}
+  .cb-help-num{flex-shrink:0;width:20px;height:20px;border-radius:6px;background:rgba(59,130,246,.12);color:var(--primary,#3b82f6);font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;margin-top:1px}
+  .cb-help-meta{min-width:0;flex:1}
+  .cb-help-title{font-size:12px;font-weight:700;color:var(--text-main,#1e293b);line-height:1.3}
+  .cb-help-sub{font-size:10.5px;color:var(--text-muted,#64748b);line-height:1.35;margin-top:2px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .cb-help-desc{font-size:12.5px;line-height:1.55;color:var(--text-main,#1e293b)}
+  .cb-help-hint{font-size:11px;color:var(--text-muted,#64748b);margin-top:8px}
+  .cb-prompt-wrap{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .cb-prompt-pill{padding:5px 11px;border-radius:999px;border:1px solid rgba(59,130,246,.25);background:rgba(59,130,246,.07);color:var(--primary,#2563eb);font-size:11.5px;font-weight:600;line-height:1.35;cursor:pointer;transition:all .15s ease}
+  .cb-prompt-pill:active{transform:scale(.97);background:rgba(59,130,246,.16)}
   `;
 
   function injectStyle() {
@@ -275,7 +288,7 @@
 
       const messages = ref([{
         role: 'cat', type: 'text',
-        text: '喵~ 我是你的喵管家 🐾\n• 一句话记账：「昨天早饭10，晚饭30」「招行转5000到微信」「常付 视频VIP 25 每月17号」「买了个Switch 2000 记到物记」\n• 一句话查账：「今年奶茶花了多少」「总净资产多少」「还有多少待报销」「今天摸鱼赚了多少」「物记总金额」\n• 快捷指令：「开始摸鱼」「摸鱼15分钟」「新手指南」「换皮肤」「设置密码」'
+        text: '喵~ 我是你的喵管家，支持一句话完成以下操作：\n• 记账与资产：「午饭 25」「微信转账招行 500」「新建招行储蓄卡 余额5000」「每月15日房租 2500 记入常付」「买耳机 299 记入物记」\n• 查账与现金流：「本月花了多少」「总资产多少」「谁欠我钱」「未来现金流怎么样」「余粮还能吃几天」\n• 预算与工具：「设置预算 3000」「提前3天提醒」「开始摸鱼」「新手指南」「换皮肤」「导入账单」\n• 查看全部能力：发送「帮助」「菜单」或「你能做什么」，即可浏览 10 大功能目录与示例提示词'
       }]);
 
       // ---------- 账户快捷栏（仅展示与选中叶子账户，严格隔离母账户） ----------
@@ -1604,14 +1617,61 @@
       }
       function catSay(text) { messages.value.push({ role: 'cat', type: 'text', text }); scrollBottom(); }
 
-      function send() {
-        const text = input.value.trim();
+      function openHelpMenu() {
+        messages.value.push({
+          role: 'cat',
+          type: 'help_menu_card',
+          modules: CAT_HELP_MODULES
+        });
+        scrollBottom();
+      }
+
+      function openHelpDetail(moduleId) {
+        const mod = CAT_HELP_MODULES.find((m) => m.id === Number(moduleId));
+        if (!mod) {
+          catSay('没找到这个编号的功能模块哦~ 请回复 1~10 的数字，或发送「帮助」「菜单」查看全部能力');
+          return;
+        }
+        messages.value.push({
+          role: 'cat',
+          type: 'help_detail_card',
+          module: mod
+        });
+        scrollBottom();
+      }
+
+      function trySamplePrompt(promptText) {
+        if (!promptText) return;
+        send(promptText);
+      }
+
+      function dismissGuessCard(msg) {
+        if (!msg || msg.dismissed) return;
+        msg.dismissed = true;
+        catSay('好哒，看来这次没猜中你的心思~ 当前管家全部内置能力都是本地解析的；如果你需要新功能，欢迎前往「设置 → 隐私 → 问题反馈」告诉我哦');
+      }
+
+      function send(presetText) {
+        const isPreset = typeof presetText === 'string';
+        const text = (isPreset ? presetText : input.value).trim();
         if (!text) return;
-        if (inputEl.value && typeof inputEl.value.blur === 'function') {
+        if (!isPreset && inputEl.value && typeof inputEl.value.blur === 'function') {
           inputEl.value.blur();
         }
+        const lastCatMsg = [...messages.value].reverse().find((m) => m.role === 'cat');
+        const inHelpContext = !!(lastCatMsg && (lastCatMsg.type === 'help_menu_card' || lastCatMsg.type === 'help_detail_card' || lastCatMsg.type === 'guess_card'));
         messages.value.push({ role: 'user', type: 'text', text });
-        input.value = '';
+        if (!isPreset) input.value = '';
+
+        const helpIntent = parseHelpOrFallbackIntent(text, inHelpContext);
+        if (helpIntent) {
+          if (helpIntent.mode === 'menu') {
+            openHelpMenu();
+          } else if (helpIntent.mode === 'detail') {
+            openHelpDetail(helpIntent.moduleId);
+          }
+          return;
+        }
 
         try {
         // 1. 优先检测是否为“自然语言创建账户”指令（严禁直接写入 DB，统一推入可编辑待确认卡片）
@@ -1897,7 +1957,17 @@
         const preferredIds = [defaultId, ...favAccounts.value.map((a) => a.id)].filter((id) => id !== null && id !== undefined);
         const bills = parseMultiMessage(text, defaultId, props.accounts || [], new Date(), preferredIds);
         if (!bills.length) {
-          catSay('喵？没找到金额、查账或创建指令呢~ 可以说「午饭25」「上个月餐饮花了多少」或「新建招行储蓄卡 余额5000」🐟');
+          const guess = buildGuessYouWantIntent(text);
+          messages.value.push({
+            role: 'cat',
+            type: 'guess_card',
+            headline: guess.headline,
+            prompts: guess.prompts,
+            moduleIds: guess.moduleIds,
+            matchedFuzzy: guess.matchedFuzzy,
+            dismissed: false
+          });
+          scrollBottom();
           return;
         }
         for (const b of bills) {
@@ -2394,6 +2464,7 @@
         accountHierarchyName, accountName, accIcon, catImg, catEmoji, fmtMoney, workHoursHint,
         lockedBook, cycleLockedBook, clearBillBook,
         send, onKeydown, toggleVoice, normalizeVoiceText, toggleEdit, setType, removeBill, cancelCard, confirmCard,
+        openHelpMenu, openHelpDetail, trySamplePrompt, dismissGuessCard,
         openSheet, closeSheet, onFabDirectClick
       };
     },
@@ -2408,7 +2479,7 @@
     <div class="cb-sheet">
       <div class="cb-head">
         <img :src="AVATAR" alt="">
-        <div><div class="cb-title">喵管家</div><div class="cb-sub">一句话记账 · 一句话查账 · 创建账户</div></div>
+        <div><div class="cb-title">喵管家</div><div class="cb-sub">记账 · 查账 · 现金流 · 发「帮助」看全部</div></div>
         <select
           v-if="books && books.length"
           v-model="lockedBook"
@@ -3232,6 +3303,69 @@
                 </template>
                 <button v-else-if="msg.status === 'confirmed'" class="cb-btn" disabled>已成功入账 {{ msg.savedCount }} 笔，账户余额已同步</button>
                 <button v-else class="cb-btn" disabled>已取消</button>
+              </div>
+            </div>
+          </div>
+
+          <div v-else-if="msg.type === 'help_menu_card'" class="cb-row cb-cat">
+            <img class="cb-ava" :src="AVATAR" alt="">
+            <div class="cb-card">
+              <div class="cb-q-head">
+                <div class="cb-card-title" style="padding:0;border:0;margin:0">喵管家 · 你的私人财务管家</div>
+                <span class="cb-q-badge">回复 1~10</span>
+              </div>
+              <div class="cb-q-body">
+                <div class="cb-help-desc" style="margin-bottom:8px">你好呀~ 我是你的私人财务管家，记账、查账、管预算和预测未来现金流都可以直接交给我。以下是我能为你做的事情，点选或回复对应数字即可查看详细用法：</div>
+                <div class="cb-help-grid">
+                  <button v-for="m in msg.modules" :key="m.id" type="button" class="cb-help-item" @click="openHelpDetail(m.id)">
+                    <span class="cb-help-num">{{ m.id }}</span>
+                    <div class="cb-help-meta">
+                      <div class="cb-help-title">{{ m.title }}</div>
+                      <div class="cb-help-sub">{{ m.shortDesc }}</div>
+                    </div>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div v-else-if="msg.type === 'help_detail_card'" class="cb-row cb-cat">
+            <img class="cb-ava" :src="AVATAR" alt="">
+            <div class="cb-card">
+              <div class="cb-q-head">
+                <div class="cb-card-title" style="padding:0;border:0;margin:0">{{ msg.module.id }}. {{ msg.module.title }}</div>
+                <span class="cb-q-badge">功能详情</span>
+              </div>
+              <div class="cb-q-body">
+                <div class="cb-help-desc">{{ msg.module.detailDesc }}</div>
+                <div class="cb-help-hint">点击下方示例词条可直接试一试：</div>
+                <div class="cb-prompt-wrap">
+                  <button v-for="p in msg.module.prompts" :key="p" type="button" class="cb-prompt-pill" @click="trySamplePrompt(p)">{{ p }}</button>
+                </div>
+              </div>
+              <div class="cb-card-foot" style="border-top:1px solid var(--border-subtle,#f0f0f0)">
+                <button type="button" class="cb-btn cb-btn-ghost" @click="openHelpMenu">返回 10 项能力目录</button>
+              </div>
+            </div>
+          </div>
+
+          <div v-else-if="msg.type === 'guess_card'" class="cb-row cb-cat">
+            <img class="cb-ava" :src="AVATAR" alt="">
+            <div class="cb-card">
+              <div class="cb-q-head">
+                <div class="cb-card-title" style="padding:0;border:0;margin:0">{{ msg.headline }}</div>
+              </div>
+              <div class="cb-q-body">
+                <div class="cb-help-hint" style="margin-top:0">点击下方示例可直接发送，或查看全部功能：</div>
+                <div class="cb-prompt-wrap">
+                  <button v-for="p in msg.prompts" :key="p" type="button" class="cb-prompt-pill" @click="trySamplePrompt(p)">{{ p }}</button>
+                </div>
+              </div>
+              <div class="cb-card-foot" style="border-top:1px solid var(--border-subtle,#f0f0f0)">
+                <button type="button" class="cb-btn cb-btn-primary" @click="openHelpMenu">查看全部 10 项能力</button>
+                <button type="button" class="cb-btn cb-btn-ghost" style="flex:1" :disabled="msg.dismissed" @click="dismissGuessCard(msg)">
+                  {{ msg.dismissed ? '已记录反馈' : '都不是我想要的' }}
+                </button>
               </div>
             </div>
           </div>

@@ -624,6 +624,18 @@
             </div>
           </div>
 
+          <!-- 折叠项 1.2：未来现金流预警雷达 -->
+          <div class="settings-card-box" style="margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+            <div>
+              <div style="font-weight: 700; font-size: 13.5px; color: var(--text-main);">📡 「未来现金流预警雷达」卡片</div>
+              <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">按日推演未来 30/60 天信用卡还款、借贷与常付后的活期余额曲线，提前防断流</div>
+            </div>
+            <label class="switch-toggle" style="flex-shrink: 0;">
+              <input type="checkbox" v-model="showCashflowRadar" @change="saveCashflowRadarSetting" />
+              <span class="slider round"></span>
+            </label>
+          </div>
+
           <!-- 折叠项 1.5：带薪摸鱼回本卡片 -->
           <div class="settings-card-box" style="margin-bottom: 10px;">
             <div @click="toggleSettingSection('mkt_moyu')" style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; gap: 8px;">

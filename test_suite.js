@@ -640,8 +640,8 @@ async function runAllTests() {
     assert.ok(html.includes('version-date'), '应包含迭代日期');
     assert.ok(html.includes('version-features-list'), '应包含功能列表');
 
-    // 5. 检查版本历程数据完整性 (从 v1.0 到 v6.3.3)
-    const expectedVersions = ['v6.3.3', 'v6.3.2', 'v6.3.1', 'v6.3.0', 'v6.2.0', 'v6.1.1', 'v6.1.0', 'v6.0.0', 'v5.11.0', 'v5.10.0', 'v5.9.0', 'v5.8.0', 'v5.7.0', 'v5.6.0', 'v5.5.1', 'v5.5.0', 'v5.4.3', 'v5.4.2', 'v5.4.1', 'v5.4.0', 'v5.3.0', 'v5.2.0', 'v5.1.0', 'v5.0.9', 'v5.0.8', 'v5.0.7', 'v5.0.6', 'v5.0.5', 'v5.0.4', 'v5.0.3', 'v5.0.2', 'v5.0.1', 'v5.0.0', 'v4.8.6', 'v4.8.5', 'v4.8.4', 'v4.8.3', 'v4.8.2', 'v4.8.1', 'v4.8.0', 'v4.7.2', 'v4.7.1', 'v4.7', 'v4.6', 'v4.5', 'v4.4', 'v4.3', 'v4.2', 'v4.1', 'v4.0', 'v3.9', 'v3.8', 'v3.7', 'v3.2', 'v3.1', 'v3.0', 'v2.9', 'v2.6', 'v2.5', 'v2.3', 'v2.0', 'v1.0'];
+    // 5. 检查版本历程数据完整性 (从 v1.0 到 v6.4.0)
+    const expectedVersions = ['v6.4.0', 'v6.3.3', 'v6.3.2', 'v6.3.1', 'v6.3.0', 'v6.2.0', 'v6.1.1', 'v6.1.0', 'v6.0.0', 'v5.11.0', 'v5.10.0', 'v5.9.0', 'v5.8.0', 'v5.7.0', 'v5.6.0', 'v5.5.1', 'v5.5.0', 'v5.4.3', 'v5.4.2', 'v5.4.1', 'v5.4.0', 'v5.3.0', 'v5.2.0', 'v5.1.0', 'v5.0.9', 'v5.0.8', 'v5.0.7', 'v5.0.6', 'v5.0.5', 'v5.0.4', 'v5.0.3', 'v5.0.2', 'v5.0.1', 'v5.0.0', 'v4.8.6', 'v4.8.5', 'v4.8.4', 'v4.8.3', 'v4.8.2', 'v4.8.1', 'v4.8.0', 'v4.7.2', 'v4.7.1', 'v4.7', 'v4.6', 'v4.5', 'v4.4', 'v4.3', 'v4.2', 'v4.1', 'v4.0', 'v3.9', 'v3.8', 'v3.7', 'v3.2', 'v3.1', 'v3.0', 'v2.9', 'v2.6', 'v2.5', 'v2.3', 'v2.0', 'v1.0'];
     for (const ver of expectedVersions) {
       assert.ok(html.includes(`version: '${ver}'`), `版本历史列表中应包含 ${ver}`);
     }
@@ -650,7 +650,7 @@ async function runAllTests() {
     assert.ok(html.includes('settingsTab'), 'Vue 状态中应包含 settingsTab');
     assert.ok(html.includes('openSettingsModal'), 'Vue 状态中应包含 openSettingsModal');
     assert.ok(html.includes('currentVersion'), 'Vue 状态中应包含 currentVersion');
-    assert.ok(html.includes("currentVersion = ref('v6.3.3')"), '当前运行版本应为 v6.3.3');
+    assert.ok(html.includes("currentVersion = ref('v6.4.0')"), '当前运行版本应为 v6.4.0');
     assert.ok(html.includes('versionHistoryList'), 'Vue 状态中应包含 versionHistoryList');
     assert.ok(html.includes('creditLimit'), 'index.html 应包含 creditLimit 信用额度支持');
     assert.ok(html.includes('getCreditCardRemainingLimit'), 'index.html 应包含信用卡额度剩余计算');
@@ -780,6 +780,36 @@ async function runAllTests() {
     assert.strictEqual(FinanceCalc.getNextDayDistance(20, new Date('2026-12-18T10:00:00')), 2, '18日距20日应为2天');
     const loanInfo = FinanceCalc.calcLoanInterest(10000, 6, '2026-01-01', '2027-01-01', new Date('2026-07-02T00:00:00'));
     assert.strictEqual(loanInfo.expectedInterest, 600, '10000元6%年利率借一年预期利息应为600');
+    const radar = FinanceCalc.calcCashflowRadar({
+      accounts: [
+        { id: 'b1', type: 'bank', balance: 8000 },
+        { id: 'c1', type: 'credit', balance: -5000, repaymentDay: 28, isOverpay: false }
+      ],
+      recurringBills: [
+        { id: 'r1', name: '房租', amount: 3500, cycle: 'monthly', day: 25, status: 'active', loggedThisPeriod: false }
+      ],
+      horizonDays: 30,
+      now: new Date('2026-12-21T10:00:00')
+    });
+    assert.strictEqual(radar.status, 'danger', '8000活期扣3500房租与5000信用卡应触发资金缺口 danger');
+    assert.strictEqual(radar.minPoint.balance, -500, '28日最低余额应为 -500');
+    assert.strictEqual(radar.firstDeficitDay.shortLabel, '12/28', '首次缺口日期应为 12/28');
+    const salaryBase = FinanceCalc.estimateSalaryBaseline([
+      { type: 'income', category: '工资薪酬', amount: 8000, date: '2026-10-10' },
+      { type: 'income', category: '工资薪酬', amount: 6500, date: '2026-11-10' },
+      { type: 'income', category: '工资薪酬', amount: 9500, date: '2026-12-10' }
+    ], new Date('2026-12-21T10:00:00'));
+    assert.strictEqual(salaryBase.minMonthly, 6500, '近3月保底工资应取最低值 6500');
+    assert.strictEqual(salaryBase.avgMonthly, 8000, '近3月平均工资应为 8000');
+    const radarSkipCurMonth = FinanceCalc.calcCashflowRadar({
+      accounts: [{ id: 'b1', type: 'bank', balance: 1000 }],
+      transactions: [{ type: 'income', category: '工资薪酬', amount: 7000, date: '2026-12-05' }],
+      horizonDays: 30,
+      paydayDay: 25,
+      paydayAmount: 6500,
+      now: new Date('2026-12-21T10:00:00')
+    });
+    assert.strictEqual(radarSkipCurMonth.totalInflow, 0, '本月已记工资薪酬流水时，不应重复叠加本月预测发薪');
 
     // 11.6 utils/csvImporter.js 解析引擎单测
     const CsvImporter = require(path.join(ROOT, 'utils/csvImporter.js'));
@@ -806,6 +836,23 @@ async function runAllTests() {
     const cbUiSrc = fs.readFileSync(path.join(ROOT, 'components/CatButler.js'), 'utf8');
     const cbDestructure = cbUiSrc.slice(0, cbUiSrc.indexOf('const CSS ='));
     assert.ok(cbDestructure.includes('ICON_ALIAS'), 'CatButler.js 应从 CatButlerParser 解构 ICON_ALIAS');
+    const cfQuery = CatButlerParser.parseLocalQueryIntent('未来现金流怎么样', [], [
+      { id: 'b1', type: 'bank', balance: 1000 },
+      { id: 'c1', type: 'credit', balance: -1500, repaymentDay: 25, isOverpay: false }
+    ], null, new Date('2026-12-21T10:00:00'));
+    assert.strictEqual(cfQuery.queryType, 'cashflow_radar', '管家应能识别未来现金流查询');
+    assert.strictEqual(cfQuery.badge, '⚠️ 预计断流', '缺口时管家应预警预计断流');
+    assert.strictEqual(CatButlerParser.CAT_HELP_MODULES.length, 10, '管家能力目录应包含 10 个模块');
+    assert.deepStrictEqual(CatButlerParser.parseHelpOrFallbackIntent('你是谁'), { isHelp: true, mode: 'menu' }, '询问你是谁应唤起能力目录');
+    for (const greet of ['嗨', '你好', 'Hi', 'hello', '管家', '帮帮我', '帮忙']) {
+      assert.deepStrictEqual(CatButlerParser.parseHelpOrFallbackIntent(greet), { isHelp: true, mode: 'menu' }, `问候语「${greet}」应唤起能力目录`);
+    }
+    assert.strictEqual(CatButlerParser.parseHelpOrFallbackIntent('帮我记午饭25'), null, '带具体记账指令的「帮我记午饭25」不应被误判为帮助目录');
+    assert.deepStrictEqual(CatButlerParser.parseHelpOrFallbackIntent('4', true), { isHelp: true, mode: 'detail', moduleId: 4 }, '目录上下文中回复 4 应查看第 4 项详情');
+    assert.strictEqual(CatButlerParser.parseHelpOrFallbackIntent('4', false), null, '非帮助上下文中单独输入数字 4 不应误触发帮助');
+    const guessCashflow = CatButlerParser.buildGuessYouWantIntent('下个月够花吗');
+    assert.strictEqual(guessCashflow.matchedFuzzy, true, '模糊关键词应命中猜你想问');
+    assert.ok(guessCashflow.prompts.includes('未来现金流怎么样'), '现金流模糊猜想应推荐未来现金流提示词');
   });
 
   console.log(`\n测试完成: 共 ${total} 项测试，通过 ${passed} 项，失败 ${total - passed} 项。`);

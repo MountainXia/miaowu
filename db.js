@@ -1698,6 +1698,8 @@ function isLiabilityAccountType(type) {
     'cat_market_symbols',
     'cat_show_market',
     'cat_show_runway',
+    'cat_show_cashflow_radar',
+    'miaowu_cashflow_payday',
     'cat_show_work_hours',
     'cat_work_monthly_income',
     'cat_work_monthly_hours',

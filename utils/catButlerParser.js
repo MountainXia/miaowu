@@ -1579,6 +1579,53 @@
     const text = (rawText || '').trim();
     if (!text) return null;
 
+    // 0.8 未来现金流预警雷达查询
+    if (/(?:现金流|会断流|资金缺口|未来\s*\d*\s*天.*?(?:够花|余额|资金|现金)|下个月够花)/.test(text)) {
+      const daysMatch = text.match(/(\d{1,2})\s*天/);
+      const horizonDays = daysMatch ? Math.max(7, Math.min(90, parseInt(daysMatch[1], 10))) : 30;
+      const fc = global.FinanceCalc || (typeof require === 'function' ? require('./financeCalc.js') : null);
+      if (fc && typeof fc.calcCashflowRadar === 'function') {
+        let recBills = [];
+        let payday = {};
+        try {
+          if (typeof localStorage !== 'undefined') {
+            recBills = JSON.parse(localStorage.getItem('cat_recurring_bills') || '[]') || [];
+            payday = JSON.parse(localStorage.getItem('miaowu_cashflow_payday') || '{}') || {};
+          }
+        } catch (_) {}
+        const radar = fc.calcCashflowRadar({
+          accounts,
+          recurringBills: recBills,
+          transactions,
+          horizonDays,
+          paydayDay: Number(payday.day) || 0,
+          paydayAmount: Number(payday.amount) || 0,
+          now
+        });
+        const minBal = radar.minPoint ? radar.minPoint.balance : radar.startingCash;
+        const badge = radar.status === 'danger' ? '⚠️ 预计断流' : (radar.status === 'warning' ? '⚡ 水位偏低' : '✅ 现金流稳健');
+        const subLabel = radar.status === 'danger' && radar.firstDeficitDay
+          ? `当前活期 ¥${radar.startingCash.toFixed(2)} · 预计 ${radar.firstDeficitDay.shortLabel} 起出现缺口`
+          : `当前活期 ¥${radar.startingCash.toFixed(2)} · 已知待付 ¥${radar.totalOutflow.toFixed(2)} · 最低点 ${radar.minPoint ? radar.minPoint.shortLabel : '今天'}`;
+        return {
+          isQuery: true,
+          queryType: 'cashflow_radar',
+          title: `📡 未来 ${horizonDays} 天现金流雷达`,
+          badge,
+          mainValue: `最低 ¥${minBal.toFixed(2)}`,
+          subLabel,
+          items: (radar.timelineNodes || []).slice(0, 5).map((n, i) => ({
+            id: `cf_${i}_${n.dateStr}`,
+            date: n.dayOffset === 0 ? '今天' : n.shortLabel,
+            category: n.events.map(e => e.label).join(' + '),
+            notes: `结余 ¥${n.balance.toFixed(2)}`,
+            type: n.delta >= 0 ? 'income' : 'expense',
+            amount: Math.abs(n.delta)
+          }))
+        };
+      }
+    }
+
     // 0.9 月度预算与今日还能花多少查询
     if (/(?:预算|还能花多少|可用额度)/.test(text) && !/\d/.test(text)) {
       let budgetTotal = 0;
@@ -2519,8 +2566,161 @@
     };
   }
 
+  const CAT_HELP_MODULES = [
+    {
+      id: 1,
+      icon: '💸',
+      title: '一句话记账',
+      shortDesc: '单笔/多笔连记、待报销/借出',
+      detailDesc: '直接说金额和事由即可自动识别分类、账户与日期；支持一句话连记多笔，也支持标记「待报销 / 借出」。',
+      prompts: ['午饭 25', '早餐12 咖啡18 微信', '打车 35 待报销 公司', '买水果 40 归入家庭']
+    },
+    {
+      id: 2,
+      icon: '🔄',
+      title: '内部转账与还卡',
+      shortDesc: '账户互转、还信用卡',
+      detailDesc: '余额在自己账户间搬家或还信用卡，不会重复计入消费支出，自动同步转出与转入账户余额。',
+      prompts: ['微信转账招行 500', '微信还款花呗 200', '支付宝转入余额宝 1000']
+    },
+    {
+      id: 3,
+      icon: '🔍',
+      title: '查账与账单分享图',
+      shortDesc: '按时间/分类/关键词查账 + 生成长图',
+      detailDesc: '随时问任何时间段、分类或物品的开销与收入明细，查完还能一键生成「喵的粮仓」精美分享长图。',
+      prompts: ['本月花了多少', '上个月餐饮花了多少', '今年奶茶花了多少', '今年工资发多少']
+    },
+    {
+      id: 4,
+      icon: '📡',
+      title: '未来现金流与余粮',
+      shortDesc: '30/60天断流预警、余粮天数',
+      detailDesc: '结合当前活期、常付、信用卡还款日与借贷到期日，推演未来是否会出现资金缺口，并测算余粮可用天数。',
+      prompts: ['未来现金流怎么样', '下个月会断流吗', '余粮还能吃几天', '本月预算还能花多少']
+    },
+    {
+      id: 5,
+      icon: '💳',
+      title: '建账户与查欠款',
+      shortDesc: '建卡、净资产、谁欠我/我欠谁',
+      detailDesc: '一句话新建储蓄卡、信用卡（¥0起点）、借出款与私借账户，随时查询总资产、负债与往来欠款。',
+      prompts: ['总资产多少', '谁欠我钱', '我欠谁钱', '新建招行储蓄卡 余额5000']
+    },
+    {
+      id: 6,
+      icon: '🔁',
+      title: '常付订阅管理',
+      shortDesc: '记录周期固定支出、查订阅花费',
+      detailDesc: '把房租、话费、视频会员等固定周期账单交给管家录入，随时查询每月/每年订阅总开销。',
+      prompts: ['每月15日房租 2500 记入常付', '每月20日iCloud 21 记入常付', '订阅花了多少']
+    },
+    {
+      id: 7,
+      icon: '🧱',
+      title: '物记实体资产',
+      shortDesc: '大件买买买录入、查每日折旧',
+      detailDesc: '记录电子设备、家具等大件物品的购买日期与价格，自动折算「每天用了多少钱」，让消费更理性。',
+      prompts: ['买了个耳机 299 记入物记', '单车 1200 记入物记', '物记总金额多少']
+    },
+    {
+      id: 8,
+      icon: '🐟',
+      title: '带薪摸鱼回本',
+      shortDesc: '开始/结束计时、摸鱼回本统计',
+      detailDesc: '设置生命工时后，随时发一句话开始或结束摸鱼计时（纯娱乐测算，不计入真实资产）。',
+      prompts: ['开始摸鱼', '结束摸鱼', '今天摸鱼赚了多少']
+    },
+    {
+      id: 9,
+      icon: '🎯',
+      title: '预算与到期提醒',
+      shortDesc: '设预算、开关展示、调提醒天数',
+      detailDesc: '一句话直接设定本月总预算、控制首页是否展示预算条，以及调整还款与借贷提前提醒天数。',
+      prompts: ['设置预算 3000', '隐藏预算', '提前3天提醒', '待办直接展示']
+    },
+    {
+      id: 10,
+      icon: '⚙️',
+      title: '皮肤、密码与数据',
+      shortDesc: '换皮肤、极简模式、指南与导入导出',
+      detailDesc: '快速切换猫咪视觉主题、切换极简/全能视图、修改锁屏暗号、打开新手指南或数据备份管理。',
+      prompts: ['换皮肤', '极简模式', '新手指南', '导入账单']
+    }
+  ];
+
+  function parseHelpOrFallbackIntent(rawText, inHelpContext = false) {
+    const t = String(rawText || '').trim();
+    if (!t) return null;
+    if (/^(?:嗨|嗨喽|哈喽|你好|您好|你好呀|你好啊|在吗|在不在|早安|早上好|中午好|下午好|晚上好|hi|hello|hey|(?:小|喵|喵咪)?管家|帮帮我|帮忙|帮我|求帮助|怎么用|教教我|使用说明|说明书)[!！~～。.,，?？]*$/i.test(t) ||
+        /(?:你是谁|你叫什么|你能做什么|你可以做什么|你能干嘛|你能干什么|你可以帮我做什么|帮我做什么|你会什么|有哪些功能|功能列表|能力清单|怎么问|有什么提示词|提示词有哪些|菜单|帮助|^help$|^\?$|^？$)/i.test(t)) {
+      return { isHelp: true, mode: 'menu' };
+    }
+    if (inHelpContext && /^(?:0|返回|目录|主菜单)$/.test(t)) {
+      return { isHelp: true, mode: 'menu' };
+    }
+    const explicitNum = t.match(/^(?:功能|模块|查看|第)?\s*([1-9]|10)\s*(?:号|项|个)?$/);
+    if (explicitNum && (inHelpContext || /^(?:功能|模块|查看|第)/.test(t))) {
+      return { isHelp: true, mode: 'detail', moduleId: parseInt(explicitNum[1], 10) };
+    }
+    return null;
+  }
+
+  function buildGuessYouWantIntent(rawText) {
+    const t = String(rawText || '').trim();
+    if (/(?:够花|断流|现金流|缺口|余粮|能撑|几天|下个月)/.test(t)) {
+      return {
+        matchedFuzzy: true,
+        headline: '猜你想了解「未来现金流或余粮测算」：',
+        moduleIds: [4, 9],
+        prompts: ['未来现金流怎么样', '余粮还能吃几天', '设置预算 3000']
+      };
+    }
+    if (/(?:吃|饭|买|花|消费|支出|账单|记账|记一笔|奶茶|咖啡|打车)/.test(t)) {
+      return {
+        matchedFuzzy: true,
+        headline: '猜你想「记一笔」或「查账单」，是不是忘了写金额或时间？',
+        moduleIds: [1, 3],
+        prompts: ['午饭 25', '本月花了多少', '今年奶茶花了多少']
+      };
+    }
+    if (/(?:转|还|欠|借|卡|额度|余额|资产|钱)/.test(t)) {
+      return {
+        matchedFuzzy: true,
+        headline: '猜你想操作「转账/还款」或「查询资产与欠款」：',
+        moduleIds: [2, 5],
+        prompts: ['微信转账花呗 200', '总资产多少', '谁欠我钱']
+      };
+    }
+    if (/(?:常付|订阅|包月|物记|摸鱼|工时)/.test(t)) {
+      return {
+        matchedFuzzy: true,
+        headline: '猜你想使用「常付订阅 / 物记 / 带薪摸鱼」：',
+        moduleIds: [6, 7, 8],
+        prompts: ['每月15日房租 2500 记入常付', '买了个耳机 299 记入物记', '开始摸鱼']
+      };
+    }
+    if (/(?:皮肤|主题|密码|暗号|指南|不会|怎么用|设置|导出|导入|极简|全能|提醒)/.test(t)) {
+      return {
+        matchedFuzzy: true,
+        headline: '猜你想调整「软件设置或查看教程」：',
+        moduleIds: [9, 10],
+        prompts: ['换皮肤', '新手指南', '导入账单', '提前3天提醒']
+      };
+    }
+    return {
+      matchedFuzzy: false,
+      headline: '喵呜~ 暂时没太明白这句话的意思，以下有没有你想找的功能？',
+      moduleIds: [1, 3, 4, 5],
+      prompts: ['午饭 25', '本月花了多少', '未来现金流怎么样', '总资产多少']
+    };
+  }
+
   const parserApi = {
     ICON_ALIAS,
+    CAT_HELP_MODULES,
+    parseHelpOrFallbackIntent,
+    buildGuessYouWantIntent,
     buildParentIdSet, resolveAccountToLeaf, getAccountTypeDisplayLabel, getDefaultIconForType, inferAccountVisual,
     getRecurringPeriodKey, queryRecurringSummary, formatLocalToday, calcLoanInterestHelper,
     queryReimbursementSummary, queryNetWorthOrAccountBalance,

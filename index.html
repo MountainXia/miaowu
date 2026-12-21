@@ -27,16 +27,16 @@
   <script src="./db.js?v=5"></script>
   <script src="./icloudSync.js"></script>
   <script src="./biometricLock.js"></script>
-  <script src="./utils/catButlerParser.js?v=6.3.2"></script>
-  <script src="./components/CatButler.js?v=6.0.14"></script>
+  <script src="./utils/catButlerParser.js?v=6.3.7"></script>
+  <script src="./components/CatButler.js?v=6.0.17"></script>
   <script src="./components/GuideModal.js?v=6.3.1"></script>
   <script src="./components/CsvImportModal.js?v=6.3.1"></script>
-  <script src="./components/SettingsModal.js?v=6.3.3"></script>
+  <script src="./components/SettingsModal.js?v=6.3.4"></script>
   <script src="./components/AnalyticsTab.js?v=6.3.1"></script>
   <script src="./components/TxModals.js?v=6.3.2"></script>
   <script src="./components/AccountModals.js?v=6.3.2"></script>
-  <script src="./data/changelog.js?v=6.3.1"></script>
-  <script src="./utils/financeCalc.js?v=6.3.1"></script>
+  <script src="./data/changelog.js?v=6.4.0"></script>
+  <script src="./utils/financeCalc.js?v=6.3.5"></script>
   <script src="./utils/csvImporter.js?v=6.3.3"></script>
 
   <link rel="stylesheet" href="./styles/main.css?v=6.3.3">
@@ -557,6 +557,194 @@
             style="margin-top: 10px; padding: 8px 10px; border-radius: 10px; background: var(--bg-subtle); border: 1px solid var(--border-subtle); font-size: 11px; color: var(--text-secondary); line-height: 1.55;"
           >
             💡 <strong>活期可用算法</strong>：汇总银行卡、零钱夹及现钞现金正余额，扣除信用卡待还欠款，并剔除股票基金、定期存单、黄金、房产等非活期资产（日均花销亦不含投资理财与校准流水）。
+          </div>
+        </section>
+
+        <!-- 1.3 未来现金流预警雷达 (按日推演未来已知刚性收支与资金缺口) -->
+        <section v-if="showCashflowRadar && !overviewMinimalMode" class="card" :style="{ order: getOverviewModuleOrder('cashflowRadar') }" style="padding: 14px 16px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap;">
+            <div style="display: flex; align-items: center; gap: 6px; min-width: 0;">
+              <span style="font-size: 16px;">📡</span>
+              <span style="font-weight: 800; font-size: 14.5px; color: var(--text-main);">未来现金流预警雷达</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 5px; flex-shrink: 0;">
+              <div v-if="isEditingOverviewOrder" class="overview-sort-controls">
+                <button type="button" class="btn-sm overview-sort-btn" :disabled="!canMoveOverviewModule('cashflowRadar', -1)" @click.stop="moveOverviewModule('cashflowRadar', -1)" title="上移">⬆️</button>
+                <button type="button" class="btn-sm overview-sort-btn" :disabled="!canMoveOverviewModule('cashflowRadar', 1)" @click.stop="moveOverviewModule('cashflowRadar', 1)" title="下移">⬇️</button>
+              </div>
+              <template v-else>
+                <button
+                  v-for="h in [30, 60]"
+                  :key="'cf_h_' + h"
+                  type="button"
+                  class="btn-sm"
+                  @click="cashflowHorizonDays = h"
+                  :style="{
+                    padding: '2px 8px',
+                    fontSize: '11px',
+                    borderRadius: '999px',
+                    fontWeight: 700,
+                    background: cashflowHorizonDays === h ? 'var(--primary)' : 'var(--bg-subtle)',
+                    color: cashflowHorizonDays === h ? '#fff' : 'var(--text-muted)',
+                    borderColor: cashflowHorizonDays === h ? 'var(--primary)' : 'var(--border-subtle)'
+                  }"
+                >
+                  {{ h }}天
+                </button>
+                <button
+                  type="button"
+                  class="btn-sm"
+                  @click="cashflowPaydayOpen = !cashflowPaydayOpen"
+                  style="padding: 2px 8px; font-size: 11px; border-radius: 999px;"
+                  title="配置每月预计发薪日与金额"
+                >
+                  💰 发薪
+                </button>
+              </template>
+            </div>
+          </div>
+
+          <!-- 可选预计发薪日配置条 -->
+          <div v-if="cashflowPaydayOpen" style="margin-bottom: 10px; padding: 9px 10px; border-radius: 10px; background: var(--bg-subtle); border: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: 7px;">
+            <div style="font-size: 11.5px; font-weight: 700; color: var(--text-main);">💰 预计发薪日（建议填保底工资，本月已记工资流水会自动跳过）</div>
+            <div style="display: grid; grid-template-columns: 1fr 1.3fr auto; gap: 6px; align-items: center;">
+              <input type="number" min="0" max="31" v-model.number="cashflowPaydayDay" class="form-input" style="height: 32px; font-size: 12px; padding: 0 8px;" placeholder="每月几号(如10)" />
+              <input type="number" min="0" step="100" v-model.number="cashflowPaydayAmount" class="form-input" style="height: 32px; font-size: 12px; padding: 0 8px;" placeholder="保底到手(¥)" />
+              <button type="button" class="btn-primary" style="height: 32px; padding: 0 10px; font-size: 11.5px; border-radius: 8px;" @click="saveCashflowPaydayConfig">保存</button>
+            </div>
+            <div v-if="salaryBaselineInfo.monthCount > 0" style="display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; font-size: 11px; color: var(--text-muted);">
+              <span>近 {{ salaryBaselineInfo.monthCount }} 月工资：最低 ¥{{ formatNumber(salaryBaselineInfo.minMonthly) }} · 均值 ¥{{ formatNumber(salaryBaselineInfo.avgMonthly) }}</span>
+              <div style="display: flex; gap: 5px;">
+                <button type="button" class="btn-sm" style="padding: 2px 7px; font-size: 10.5px; border-radius: 999px;" @click="cashflowPaydayAmount = salaryBaselineInfo.minMonthly">填保底</button>
+                <button type="button" class="btn-sm" style="padding: 2px 7px; font-size: 10.5px; border-radius: 999px;" @click="cashflowPaydayAmount = salaryBaselineInfo.avgMonthly">填均值</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 核心预警结论横幅 -->
+          <div
+            style="padding: 9px 11px; border-radius: 12px; font-size: 12px; font-weight: 700; line-height: 1.5; margin-bottom: 10px;"
+            :style="{
+              background: cashflowRadarData.status === 'danger' ? 'rgba(239, 68, 68, 0.09)' : (cashflowRadarData.status === 'warning' ? 'rgba(245, 158, 11, 0.1)' : 'rgba(16, 185, 129, 0.09)'),
+              border: '1px solid ' + (cashflowRadarData.status === 'danger' ? 'rgba(239, 68, 68, 0.3)' : (cashflowRadarData.status === 'warning' ? 'rgba(245, 158, 11, 0.32)' : 'rgba(16, 185, 129, 0.28)')),
+              color: cashflowRadarData.status === 'danger' ? '#b91c1c' : (cashflowRadarData.status === 'warning' ? '#b45309' : '#047857')
+            }"
+          >
+            <template v-if="cashflowRadarData.status === 'danger' && cashflowRadarData.firstDeficitDay">
+              ⚠️ 预计 <b>{{ cashflowRadarData.firstDeficitDay.shortLabel }}</b> 出现资金缺口 <b>{{ hideAmount ? '¥•••' : '¥' + formatNumber(cashflowRadarData.minPoint.balance) }}</b>，建议提前从理财或备用金调拨！
+            </template>
+            <template v-else-if="cashflowRadarData.status === 'warning' && cashflowRadarData.minPoint">
+              ⚡ <b>{{ cashflowRadarData.minPoint.shortLabel }}</b> 扣款后活期将降至 <b>{{ hideAmount ? '¥•••' : '¥' + formatNumber(cashflowRadarData.minPoint.balance) }}</b>（未来{{ cashflowHorizonDays }}天最低水位）
+            </template>
+            <template v-else-if="cashflowRadarData.minPoint">
+              ✅ 未来 {{ cashflowHorizonDays }} 天已知刚性开支可全额覆盖，最低活期余额 <b>{{ hideAmount ? '¥•••' : '¥' + formatNumber(cashflowRadarData.minPoint.balance) }}</b>（{{ cashflowRadarData.minPoint.shortLabel }}）
+            </template>
+          </div>
+
+          <!-- 3 项关键指标 -->
+          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px;">
+            <div style="padding: 8px 9px; border-radius: 10px; background: var(--bg-subtle); border: 1px solid var(--border-subtle);">
+              <div style="font-size: 10.5px; color: var(--text-muted);">当前活期</div>
+              <div style="font-size: 13px; font-weight: 800; color: var(--text-main); margin-top: 2px;">{{ hideAmount ? '••••' : '¥' + formatNumber(cashflowRadarData.startingCash) }}</div>
+            </div>
+            <div style="padding: 8px 9px; border-radius: 10px; background: var(--bg-subtle); border: 1px solid var(--border-subtle);">
+              <div style="font-size: 10.5px; color: var(--text-muted);">已知待付</div>
+              <div style="font-size: 13px; font-weight: 800; color: #dc2626; margin-top: 2px;">{{ hideAmount ? '••••' : '-¥' + formatNumber(cashflowRadarData.totalOutflow) }}</div>
+            </div>
+            <div style="padding: 8px 9px; border-radius: 10px; background: var(--bg-subtle); border: 1px solid var(--border-subtle);">
+              <div style="font-size: 10.5px; color: var(--text-muted);">最低谷余额</div>
+              <div style="font-size: 13px; font-weight: 800; margin-top: 2px;" :style="{ color: cashflowRadarData.minPoint && cashflowRadarData.minPoint.balance < 0 ? '#dc2626' : '#059669' }">
+                {{ hideAmount ? '••••' : '¥' + formatNumber(cashflowRadarData.minPoint ? cashflowRadarData.minPoint.balance : 0) }}
+              </div>
+            </div>
+          </div>
+
+          <!-- SVG 未来现金流推演折线图（含 ¥0 警戒线） -->
+          <div v-if="cashflowChartSvg.path" style="padding: 8px 6px 4px; border-radius: 12px; background: var(--bg-subtle); border: 1px solid var(--border-subtle); margin-bottom: 10px;">
+            <svg :viewBox="`0 0 ${cashflowChartSvg.W} ${cashflowChartSvg.H}`" style="width: 100%; height: 96px; display: block; overflow: visible;">
+              <!-- ¥0 资金断流警戒虚线 -->
+              <line
+                v-if="cashflowChartSvg.zeroY !== null"
+                x1="8"
+                :x2="cashflowChartSvg.W - 8"
+                :y1="cashflowChartSvg.zeroY"
+                :y2="cashflowChartSvg.zeroY"
+                stroke="#ef4444"
+                stroke-width="1"
+                stroke-dasharray="4 3"
+                opacity="0.7"
+              />
+              <text
+                v-if="cashflowChartSvg.zeroY !== null"
+                x="10"
+                :y="Math.max(10, cashflowChartSvg.zeroY - 3)"
+                font-size="9"
+                fill="#ef4444"
+                font-weight="700"
+              >¥0 警戒线</text>
+              <path
+                :d="cashflowChartSvg.path"
+                fill="none"
+                :stroke="cashflowRadarData.status === 'danger' ? '#e11d48' : (cashflowRadarData.status === 'warning' ? '#d97706' : '#10b981')"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+              <!-- 最低谷圆点标记 -->
+              <circle
+                v-if="cashflowChartSvg.minDot"
+                :cx="cashflowChartSvg.minDot.x"
+                :cy="cashflowChartSvg.minDot.y"
+                r="4"
+                :fill="cashflowRadarData.status === 'danger' ? '#e11d48' : '#d97706'"
+                stroke="#fff"
+                stroke-width="1.5"
+              />
+            </svg>
+            <div style="display: flex; justify-content: space-between; font-size: 10px; color: var(--text-muted); padding: 2px 6px 0;">
+              <span>今天</span>
+              <span v-if="cashflowRadarData.minPoint">最低点: {{ cashflowRadarData.minPoint.shortLabel }}</span>
+              <span>{{ cashflowHorizonDays }}天后</span>
+            </div>
+          </div>
+
+          <!-- 关键资金节点明细 -->
+          <div v-if="cashflowRadarData.timelineNodes.length > 0" style="display: flex; flex-direction: column; gap: 6px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; font-weight: 700; color: var(--text-muted);">
+              <span>📅 关键资金节点 ({{ cashflowRadarData.timelineNodes.length }} 天有变动)</span>
+              <button
+                v-if="cashflowRadarData.timelineNodes.length > 4"
+                type="button"
+                @click="cashflowTimelineExpanded = !cashflowTimelineExpanded"
+                style="border: none; background: none; color: var(--primary); font-size: 11px; font-weight: 700; cursor: pointer;"
+              >
+                {{ cashflowTimelineExpanded ? '收起 ▴' : '展开全部 ▾' }}
+              </button>
+            </div>
+            <div
+              v-for="node in (cashflowTimelineExpanded ? cashflowRadarData.timelineNodes : cashflowRadarData.timelineNodes.slice(0, 4))"
+              :key="'cf_node_' + node.dateStr"
+              style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; border-radius: 10px; background: var(--bg-subtle); font-size: 11.5px;"
+              :style="node.balance < 0 ? 'border: 1px solid rgba(239,68,68,0.3); background: rgba(239,68,68,0.05);' : 'border: 1px solid var(--border-subtle);'"
+            >
+              <div style="min-width: 0; flex: 1;">
+                <div style="font-weight: 700; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                  <span style="color: var(--primary); margin-right: 4px;">{{ node.dayOffset === 0 ? '今天' : node.shortLabel }}</span>
+                  <span>{{ node.events.map(e => e.label).join(' + ') }}</span>
+                </div>
+              </div>
+              <div style="text-align: right; flex-shrink: 0;">
+                <span :style="{ fontWeight: 700, color: node.delta >= 0 ? '#059669' : '#dc2626' }">
+                  {{ hideAmount ? '•••' : ((node.delta >= 0 ? '+' : '-') + '¥' + formatNumber(Math.abs(node.delta))) }}
+                </span>
+                <span style="font-size: 10.5px; color: var(--text-muted); margin-left: 5px;">
+                  余 {{ hideAmount ? '•••' : '¥' + formatNumber(node.balance) }}
+                </span>
+              </div>
+            </div>
+          </div>
+          <div v-else style="font-size: 11.5px; color: var(--text-muted); text-align: center; padding: 6px 0;">
+            未来 {{ cashflowHorizonDays }} 天暂无已排期的信用卡还款、借贷或常付扣款
           </div>
         </section>
 
@@ -2469,7 +2657,7 @@
         const hideAmount = ref(localStorage.getItem('hideAmount') === 'true');
         const toastMessage = ref('');
         const toastFading = ref(false);
-        const DEFAULT_OVERVIEW_ORDER = ['netWorth', 'runway', 'moyu', 'market', 'assetDonut', 'recentFlow', 'trend'];
+        const DEFAULT_OVERVIEW_ORDER = ['netWorth', 'runway', 'cashflowRadar', 'moyu', 'market', 'assetDonut', 'recentFlow', 'trend'];
         function loadOverviewModuleOrder() {
           try {
             const raw = localStorage.getItem('miaowu_overview_module_order');
@@ -2526,7 +2714,7 @@
             }
           }
         });
-        const currentVersion = ref('v6.3.3');
+        const currentVersion = ref('v6.4.0');
         const versionHistoryList = window.MIAOWU_VERSION_HISTORY || [];
 
         // 当前运行版本对应的发布时间 (自动与最新版本历程保持同步)
@@ -2767,6 +2955,62 @@
         // ==========================================
         const showMarketBoard = ref(localStorage.getItem('cat_show_market') !== 'false');
         const showRunwayBoard = ref(localStorage.getItem('cat_show_runway') !== 'false');
+        const showCashflowRadar = ref(localStorage.getItem('cat_show_cashflow_radar') !== 'false');
+        const cashflowHorizonDays = ref(30);
+        const cashflowPaydayOpen = ref(false);
+        const cashflowTimelineExpanded = ref(false);
+        const CASHFLOW_PAYDAY_KEY = 'miaowu_cashflow_payday';
+        const initPayday = (() => {
+          try {
+            const raw = localStorage.getItem(CASHFLOW_PAYDAY_KEY);
+            return raw ? JSON.parse(raw) : {};
+          } catch (_) { return {}; }
+        })();
+        const cashflowPaydayDay = ref(Number(initPayday.day) > 0 ? Number(initPayday.day) : '');
+        const cashflowPaydayAmount = ref(Number(initPayday.amount) > 0 ? Number(initPayday.amount) : '');
+        function saveCashflowPaydayConfig() {
+          const d = Math.min(31, Math.max(0, parseInt(cashflowPaydayDay.value, 10) || 0));
+          const a = Math.max(0, Number(cashflowPaydayAmount.value) || 0);
+          cashflowPaydayDay.value = d > 0 ? d : '';
+          cashflowPaydayAmount.value = a > 0 ? +a.toFixed(2) : '';
+          try {
+            localStorage.setItem(CASHFLOW_PAYDAY_KEY, JSON.stringify({ day: d, amount: a }));
+          } catch (_) {}
+          cashflowPaydayOpen.value = false;
+          triggerHaptic('success');
+          showToast(d > 0 && a > 0 ? `💰 已设为每月 ${d} 日预计发薪 ¥${formatNumber(a)}` : '已清空发薪日预测');
+        }
+        function saveCashflowRadarSetting() {
+          try { localStorage.setItem('cat_show_cashflow_radar', showCashflowRadar.value ? 'true' : 'false'); } catch (_) {}
+        }
+        const salaryBaselineInfo = computed(() => window.FinanceCalc.estimateSalaryBaseline(transactions.value));
+        const cashflowRadarData = computed(() => {
+          return window.FinanceCalc.calcCashflowRadar({
+            accounts: accounts.value,
+            recurringBills: enrichedRecurringBills.value,
+            transactions: transactions.value,
+            horizonDays: cashflowHorizonDays.value,
+            paydayDay: cashflowPaydayDay.value,
+            paydayAmount: cashflowPaydayAmount.value
+          });
+        });
+        const cashflowChartSvg = computed(() => {
+          const series = cashflowRadarData.value.dailySeries || [];
+          const W = 320, H = 96, padX = 10, padY = 12;
+          if (series.length < 2) return { W, H, path: '', zeroY: null, minDot: null };
+          const vals = series.map(p => p.balance);
+          let minV = Math.min(...vals, 0);
+          let maxV = Math.max(...vals, 0);
+          if (maxV === minV) { maxV += 100; minV = Math.min(0, minV - 100); }
+          const span = maxV - minV || 1;
+          const toX = (i) => +(padX + (i / (series.length - 1)) * (W - padX * 2)).toFixed(1);
+          const toY = (v) => +(H - padY - ((v - minV) / span) * (H - padY * 2)).toFixed(1);
+          const path = series.map((p, i) => `${i === 0 ? 'M' : 'L'}${toX(i)},${toY(p.balance)}`).join(' ');
+          const zeroY = (minV <= 0 && maxV >= 0) ? toY(0) : null;
+          const minPt = cashflowRadarData.value.minPoint;
+          const minDot = minPt ? { x: toX(minPt.dayOffset), y: toY(minPt.balance) } : null;
+          return { W, H, path, zeroY, minDot };
+        });
         const showMoyuBoard = ref(localStorage.getItem('cat_show_moyu_board') !== 'false');
         const overviewMinimalMode = ref(localStorage.getItem('cat_overview_minimal') === 'true');
         function toggleOverviewMinimalMode() {
@@ -5329,12 +5573,12 @@
             txForm.accountId = normalAcc.id;
             txForm.toAccountId = acc.id;
             txForm.notes = `归还 ${acc.counterparty || acc.name}`;
-            txAutoBanner.value = `📝 私借归还：请核对转出账户与归还金额`;
+            txAutoBanner.value = `📝 私借归还本金：转入后待还负债同步清零（净资产不变）；若有额外利息请另记一笔支出`;
           } else {
             txForm.accountId = acc.id;
             txForm.toAccountId = normalAcc.id;
             txForm.notes = `收回 ${acc.counterparty || acc.name}`;
-            txAutoBanner.value = `🤝 借出收回：请核对收款账户与收回金额`;
+            txAutoBanner.value = `🤝 借出收回本金：收回后债权转为活期现金（总资产不变）；若有额外利息请另记一笔收入`;
           }
           txForm.amount = +(Math.abs(Number(acc.balance || 0))).toFixed(2);
         }
@@ -5869,6 +6113,7 @@
           overviewModuleOrder.value.filter((k) =>
             (k !== 'market' || showMarketBoard.value) &&
             (k !== 'runway' || showRunwayBoard.value) &&
+            (k !== 'cashflowRadar' || showCashflowRadar.value) &&
             (k !== 'moyu' || showMoyuBoard.value)
           )
         );
@@ -7930,6 +8175,29 @@
             triggerHaptic('error');
             showToast('转账必须选择不同的转入账户');
             return;
+          }
+
+          if (txForm.type === 'transfer' && !editingTxId.value) {
+            const fromAcc = accounts.value.find(a => a && String(a.id) === String(txForm.accountId));
+            const toAcc = accounts.value.find(a => a && String(a.id) === String(txForm.toAccountId));
+            if (toAcc && toAcc.type === 'payable') {
+              const owed = Math.abs(Number(toAcc.balance || 0));
+              if (owed > 0 && amt > owed) {
+                const ok = window.confirm(
+                  `「${toAcc.name}」当前待还本金为 ¥${owed.toFixed(2)}，本次转账 ¥${amt.toFixed(2)} 超出本金 ¥${(amt - owed).toFixed(2)}。\n\n超出的利息部分建议单独记一笔「支出」，否则多还金额会被反向计入欠款。\n是否仍要继续按 ¥${amt.toFixed(2)} 转账？`
+                );
+                if (!ok) return;
+              }
+            }
+            if (fromAcc && fromAcc.type === 'receivable') {
+              const lent = Math.max(0, Number(fromAcc.balance || 0));
+              if (amt > lent) {
+                const ok = window.confirm(
+                  `「${fromAcc.name}」当前待收回本金为 ¥${lent.toFixed(2)}，本次转出 ¥${amt.toFixed(2)} 超出本金 ¥${(amt - lent).toFixed(2)}。\n\n多收回的利息建议单独记一笔「收入」，否则借出账户余额变为负数会被误算为负债。\n是否仍要继续按 ¥${amt.toFixed(2)} 转账？`
+                );
+                if (!ok) return;
+              }
+            }
           }
 
           isSubmittingTx = true;
@@ -10242,7 +10510,8 @@
           dueReminderDisplayMode, setDueReminderDisplayMode,
           openDueTodoSheet, unifiedDueTodos,
           showBudgetOnOverview, saveShowBudgetOnOverview,
-          showMarketBoard, showRunwayBoard, showMoyuBoard,
+          showMarketBoard, showRunwayBoard, showCashflowRadar, showMoyuBoard,
+          saveCashflowRadarSetting,
           overviewMinimalMode, toggleOverviewMinimalMode,
           saveMoyuBoardSetting, saveRunwayBoardSetting,
           showWorkHours, workMonthlyIncome, workMonthlyHours, hourlyWage, formatWorkHours, saveWorkHoursSettings,
@@ -10647,6 +10916,17 @@
           monthlyCategoryIncomes,
           showMarketBoard,
           showRunwayBoard,
+          showCashflowRadar,
+          saveCashflowRadarSetting,
+          cashflowHorizonDays,
+          cashflowPaydayOpen,
+          cashflowTimelineExpanded,
+          cashflowPaydayDay,
+          cashflowPaydayAmount,
+          saveCashflowPaydayConfig,
+          salaryBaselineInfo,
+          cashflowRadarData,
+          cashflowChartSvg,
           showMoyuBoard,
           overviewMinimalMode,
           toggleOverviewMinimalMode,
