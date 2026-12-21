@@ -121,6 +121,131 @@
     }
   }
 
+  // 纯 JS RFC 1951 DEFLATE-RAW 解压兜底（兼容 iOS < 16.4 等无 DecompressionStream 环境）
+  function inflateRaw(src) {
+    let pos = 0;
+    let bitBuf = 0;
+    let bitLen = 0;
+    const out = [];
+
+    function need(n) {
+      while (bitLen < n) {
+        if (pos >= src.length) throw new Error('XLSX 数据流不完整');
+        bitBuf |= src[pos++] << bitLen;
+        bitLen += 8;
+      }
+    }
+    function bits(n) {
+      need(n);
+      const v = bitBuf & ((1 << n) - 1);
+      bitBuf >>>= n;
+      bitLen -= n;
+      return v;
+    }
+    function buildTree(lengths) {
+      const maxLen = Math.max(0, ...lengths);
+      if (maxLen === 0) return null;
+      const counts = new Int32Array(maxLen + 1);
+      for (let i = 0; i < lengths.length; i++) counts[lengths[i]]++;
+      counts[0] = 0;
+      const offs = new Int32Array(maxLen + 1);
+      for (let len = 1; len <= maxLen; len++) offs[len] = offs[len - 1] + counts[len - 1];
+      const syms = new Int32Array(lengths.length);
+      for (let i = 0; i < lengths.length; i++) {
+        const l = lengths[i];
+        if (l) syms[offs[l]++] = i;
+      }
+      return { counts, syms, maxLen };
+    }
+    function decodeSym(tree) {
+      let code = 0, first = 0, index = 0;
+      for (let len = 1; len <= tree.maxLen; len++) {
+        code |= bits(1);
+        const count = tree.counts[len];
+        if (code - count < first) return tree.syms[index + (code - first)];
+        index += count;
+        first = (first + count) << 1;
+        code <<= 1;
+      }
+      throw new Error('无效的 Huffman 编码');
+    }
+
+    const LEN_BASE = [3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258];
+    const LEN_EXT = [0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0];
+    const DIST_BASE = [1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577];
+    const DIST_EXT = [0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];
+    const CL_ORDER = [16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];
+
+    let fixedLit = null, fixedDist = null;
+    function getFixed() {
+      if (!fixedLit) {
+        const ll = new Uint8Array(288);
+        ll.fill(8, 0, 144); ll.fill(9, 144, 256); ll.fill(7, 256, 280); ll.fill(8, 280, 288);
+        fixedLit = buildTree(ll);
+        const dl = new Uint8Array(32).fill(5);
+        fixedDist = buildTree(dl);
+      }
+      return [fixedLit, fixedDist];
+    }
+
+    let bfinal = 0;
+    while (!bfinal) {
+      bfinal = bits(1);
+      const btype = bits(2);
+      if (btype === 0) {
+        bitBuf = 0; bitLen = 0;
+        if (pos + 4 > src.length) throw new Error('非压缩块数据异常');
+        const len = src[pos] | (src[pos + 1] << 8);
+        pos += 4;
+        for (let i = 0; i < len; i++) out.push(src[pos++]);
+      } else if (btype === 1 || btype === 2) {
+        let litTree, distTree;
+        if (btype === 1) {
+          [litTree, distTree] = getFixed();
+        } else {
+          const hlit = bits(5) + 257;
+          const hdist = bits(5) + 1;
+          const hclen = bits(4) + 4;
+          const clLens = new Uint8Array(19);
+          for (let i = 0; i < hclen; i++) clLens[CL_ORDER[i]] = bits(3);
+          const clTree = buildTree(clLens);
+          const lens = new Uint8Array(hlit + hdist);
+          let idx = 0;
+          while (idx < hlit + hdist) {
+            const sym = decodeSym(clTree);
+            if (sym < 16) {
+              lens[idx++] = sym;
+            } else {
+              let rep = 0, val = 0;
+              if (sym === 16) { rep = 3 + bits(2); val = lens[idx - 1]; }
+              else if (sym === 17) { rep = 3 + bits(3); }
+              else { rep = 11 + bits(7); }
+              while (rep--) lens[idx++] = val;
+            }
+          }
+          litTree = buildTree(lens.subarray(0, hlit));
+          distTree = buildTree(lens.subarray(hlit));
+        }
+        while (true) {
+          const sym = decodeSym(litTree);
+          if (sym === 256) break;
+          if (sym < 256) {
+            out.push(sym);
+          } else {
+            const lIdx = sym - 257;
+            const len = LEN_BASE[lIdx] + bits(LEN_EXT[lIdx]);
+            const dIdx = decodeSym(distTree);
+            const dist = DIST_BASE[dIdx] + bits(DIST_EXT[dIdx]);
+            for (let i = 0; i < len; i++) out.push(out[out.length - dist]);
+          }
+        }
+      } else {
+        throw new Error('不支持的 DEFLATE 块类型');
+      }
+    }
+    return new Uint8Array(out);
+  }
+
   async function parseXlsxToGrid(buf) {
     const bytes = new Uint8Array(buf);
     const view = new DataView(buf);
@@ -158,13 +283,13 @@
       const slice = bytes.subarray(dataStart, dataStart + ent.compSize);
       if (ent.method === 0) return decUtf8.decode(slice);
       if (ent.method === 8) {
-        if (typeof DecompressionStream === 'undefined') {
-          throw new Error('当前浏览器不支持原生解压 XLSX，请另存为 CSV 后导入');
+        if (typeof DecompressionStream !== 'undefined') {
+          const ds = new DecompressionStream('deflate-raw');
+          const stream = new Blob([slice]).stream().pipeThrough(ds);
+          const ab = await new Response(stream).arrayBuffer();
+          return decUtf8.decode(ab);
         }
-        const ds = new DecompressionStream('deflate-raw');
-        const stream = new Blob([slice]).stream().pipeThrough(ds);
-        const ab = await new Response(stream).arrayBuffer();
-        return decUtf8.decode(ab);
+        return decUtf8.decode(inflateRaw(slice));
       }
       throw new Error('不支持的压缩方式: ' + ent.method);
     }
@@ -232,6 +357,7 @@
     isValidExternalOrderId,
     buildTxFingerprint,
     decodeCsvBuffer,
+    inflateRaw,
     parseXlsxToGrid
   };
 });

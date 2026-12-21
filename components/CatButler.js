@@ -7,6 +7,7 @@
 
   const P = global.CatButlerParser || (typeof require === 'function' ? require('../utils/catButlerParser.js') : {});
   const {
+    ICON_ALIAS,
     EXPENSE_CATEGORIES, INCOME_CATEGORIES, ACCOUNT_TYPE_OPTIONS, DEFAULT_ACCOUNT_ICON_LIST,
     buildParentIdSet, resolveAccountToLeaf, getAccountTypeDisplayLabel, getDefaultIconForType, inferAccountVisual,
     getRecurringPeriodKey, queryRecurringSummary, formatLocalToday, calcLoanInterestHelper,
@@ -128,7 +129,8 @@
   .cb-type-pills{display:flex;flex-wrap:wrap;gap:6px}
   .cb-type-pill{display:inline-flex;align-items:center;gap:4px;padding:6px 9px;border-radius:10px;border:1.5px solid var(--border-subtle,#ddd);background:var(--bg-subtle,#f7f7f7);color:var(--text-main,#111);font-size:12px;font-weight:700;cursor:pointer;transition:all .15s ease}
   .cb-type-pill.cb-selected{border-color:var(--primary,#3b82f6);background:rgba(59,130,246,.14);color:var(--primary,#3b82f6)}
-  .cb-acc-form input,.cb-acc-form select{width:100%;height:38px;box-sizing:border-box;padding:0 9px;line-height:normal;border-radius:9px;border:1px solid var(--border-subtle,#ddd);background:var(--bg-subtle,#f7f7f7);color:var(--text-main,#111);font-size:13px;font-family:inherit;cursor:pointer}
+  .cb-acc-form input,.cb-acc-form select{width:100%;height:38px;box-sizing:border-box;padding:0 9px;line-height:normal;border-radius:9px;border:1px solid var(--border-subtle,#ddd);background:var(--bg-subtle,#f7f7f7);color:var(--text-main,#111);font-size:13px;font-family:inherit;cursor:pointer;touch-action:manipulation;-webkit-user-select:auto;user-select:auto}
+  .cb-card input[type="date"],.cb-acc-form input[type="date"],.cb-radio-subform input[type="date"]{display:inline-flex;align-items:center;touch-action:manipulation;-webkit-user-select:auto;user-select:auto}
   .cb-acc-form input.cb-input-err{border-color:#ea580c}
   .cb-acc-err{font-size:11.5px;font-weight:700;color:#ea580c;padding:4px 8px;border-radius:8px;background:rgba(249,115,22,.1)}
   .cb-radio-card{border:1.5px solid var(--border-subtle,#ddd);background:var(--bg-subtle,#f7f7f7);border-radius:12px;padding:10px 12px;cursor:pointer;transition:all .15s ease;margin-bottom:9px}

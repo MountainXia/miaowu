@@ -158,6 +158,11 @@
       -webkit-user-select: auto;
       user-select: auto;
       -webkit-touch-callout: default;
+      touch-action: manipulation;
+    }
+
+    button, a, label {
+      touch-action: manipulation;
     }
 
     body {
@@ -1949,7 +1954,8 @@
       appearance: none !important;
       -webkit-appearance: none !important;
       -moz-appearance: none !important;
-      display: block !important;
+      display: flex !important;
+      align-items: center !important;
       width: 100% !important;
       max-width: 100% !important;
       min-width: 0 !important;
@@ -1959,7 +1965,6 @@
       padding: 0 12px !important;
       margin: 0 !important;
       box-sizing: border-box !important;
-      line-height: 40px !important;
       font-size: 13.5px !important;
       font-weight: 600;
       font-family: inherit !important;
@@ -1969,6 +1974,11 @@
       border-radius: 12px !important;
       outline: none;
       cursor: pointer;
+      touch-action: manipulation !important;
+      -webkit-user-select: auto !important;
+      user-select: auto !important;
+      position: relative;
+      z-index: 2;
     }
 
     .form-input[type="date"]:focus,
@@ -1980,10 +1990,10 @@
     /* 移动端 WebKit (iOS Safari) 内部文字与日期值重置对齐 */
     .form-input[type="date"]::-webkit-date-and-time-value,
     .form-date-input::-webkit-date-and-time-value {
+      display: flex !important;
+      align-items: center !important;
+      width: 100% !important;
       text-align: left !important;
-      line-height: 40px !important;
-      height: 40px !important;
-      min-height: 40px !important;
       margin: 0 !important;
       padding: 0 !important;
       font-family: inherit !important;
@@ -1992,8 +2002,8 @@
     .form-input[type="date"]::-webkit-datetime-edit,
     .form-date-input::-webkit-datetime-edit {
       padding: 0 !important;
-      line-height: 40px !important;
-      height: 40px !important;
+      display: inline-flex !important;
+      align-items: center !important;
     }
 
     .form-input[type="date"]::-webkit-datetime-edit-fields-wrapper,
@@ -2316,6 +2326,7 @@
       padding: 8px 0;
       border-radius: 8px;
       cursor: pointer;
+      touch-action: manipulation;
       transition: all 0.15s ease;
     }
 
@@ -2384,16 +2395,20 @@
     .nav-tab:active,
     .cat-btn:active,
     .tx-type-btn:active,
+    .btn-sm:active:not(:disabled),
+    .btn-ocr-trigger:active,
+    .receipt-upload-btn:active {
+      opacity: 0.78;
+      transition: opacity 0.08s ease;
+    }
+
     .icon-btn:active,
     .btn-primary:active:not(:disabled),
     .btn-secondary:active:not(:disabled),
-    .btn-sm:active:not(:disabled),
     .btn-close:active,
-    .btn-ocr-trigger:active,
-    .receipt-upload-btn:active,
     .lock-transparent-btn:active:not(:disabled),
     .cal-day-cell:active,
-    button:not([style*="translate"]):active:not(:disabled) {
+    button:not([style*="translate"]):not(.tx-type-btn):not(.btn-sm):not(.btn-ocr-trigger):not(.receipt-upload-btn):active:not(:disabled) {
       transform: scale(0.96);
       transition: transform 0.08s ease;
     }

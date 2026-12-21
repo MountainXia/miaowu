@@ -9,6 +9,17 @@
 })(typeof self !== "undefined" ? self : this, function () {
   const MIAOWU_VERSION_HISTORY = [
     {
+      version: 'v6.3.3',
+      date: '2026-12-21',
+      title: '📱 iPhone 13 / 旧版 iOS 兼容加固、管家记账修复与缺陷台账',
+      features: [
+        '修复拆分 CatButlerParser 后漏导出 ICON_ALIAS 导致管家记账确认卡崩溃闪退的问题，并补充回归单测；',
+        '修复 iPhone 13 / 旧版 WebKit 下「记一笔」日期选择器与类型切换按钮点击失效问题，全局补充 touch-action: manipulation 防误触与防缩走，优化隐藏文件选择器跨机型兼容性；',
+        '在 utils/csvImporter.js 内置纯 JS RFC 1951 inflateRaw 解压兜底，让 iOS 16.4 以下旧机型也能直接导入微信 .xlsx 官方账单；',
+        '新增 KNOWN_ISSUES.md 已知缺陷与技术待办台账（记录安卓定制浏览器权限限制与原生化待办），缓存升级至 personal-asset-pwa-v157。'
+      ]
+    },
+    {
       version: 'v6.3.2',
       date: '2026-12-18',
       title: '🛡️ 隐私合规、权限自主控制与核心代码模块化架构升级',

@@ -13,7 +13,14 @@
       ctx: { type: Object, required: true }
     },
     setup(props) {
-      const bindings = {};
+      const openDatePicker = (e) => {
+        try {
+          if (e && e.target && typeof e.target.showPicker === 'function') {
+            e.target.showPicker();
+          }
+        } catch (_) {}
+      };
+      const bindings = { openDatePicker };
       for (const k of Object.keys(props.ctx || {})) {
         bindings[k] = typeof props.ctx[k] === "function" ? props.ctx[k] : toRef(props.ctx, k);
       }
@@ -52,6 +59,7 @@
 
           <div class="tx-type-tabs">
             <button
+              type="button"
               class="tx-type-btn expense"
               :class="{ active: txForm.type === 'expense' }"
               @click="setTxType('expense')"
@@ -59,6 +67,7 @@
               支出
             </button>
             <button
+              type="button"
               class="tx-type-btn income"
               :class="{ active: txForm.type === 'income' }"
               @click="setTxType('income')"
@@ -66,6 +75,7 @@
               收入
             </button>
             <button
+              type="button"
               class="tx-type-btn transfer"
               :class="{ active: txForm.type === 'transfer' }"
               @click="setTxType('transfer')"
@@ -122,7 +132,7 @@
 
             <div class="form-group" style="min-width: 0; width: 100%; box-sizing: border-box;">
               <label class="form-label">记账日期</label>
-              <input type="date" v-model="txForm.date" class="form-input form-date-input" style="min-width: 0; width: 100%; box-sizing: border-box;" />
+              <input type="date" v-model="txForm.date" @click="openDatePicker" class="form-input form-date-input" style="min-width: 0; width: 100%; box-sizing: border-box;" />
             </div>
           </div>
 
@@ -176,7 +186,7 @@
 
             <div class="form-group" style="grid-column: span 2; min-width: 0; width: 100%; box-sizing: border-box;">
               <label class="form-label">记账日期</label>
-              <input type="date" v-model="txForm.date" class="form-input form-date-input" style="min-width: 0; width: 100%; box-sizing: border-box;" />
+              <input type="date" v-model="txForm.date" @click="openDatePicker" class="form-input form-date-input" style="min-width: 0; width: 100%; box-sizing: border-box;" />
             </div>
           </div>
 

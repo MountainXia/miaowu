@@ -27,19 +27,19 @@
   <script src="./db.js?v=5"></script>
   <script src="./icloudSync.js"></script>
   <script src="./biometricLock.js"></script>
-  <script src="./utils/catButlerParser.js?v=6.3.1"></script>
-  <script src="./components/CatButler.js?v=6.0.12"></script>
+  <script src="./utils/catButlerParser.js?v=6.3.2"></script>
+  <script src="./components/CatButler.js?v=6.0.14"></script>
   <script src="./components/GuideModal.js?v=6.3.1"></script>
   <script src="./components/CsvImportModal.js?v=6.3.1"></script>
-  <script src="./components/SettingsModal.js?v=6.3.2"></script>
+  <script src="./components/SettingsModal.js?v=6.3.3"></script>
   <script src="./components/AnalyticsTab.js?v=6.3.1"></script>
-  <script src="./components/TxModals.js?v=6.3.1"></script>
+  <script src="./components/TxModals.js?v=6.3.2"></script>
   <script src="./components/AccountModals.js?v=6.3.2"></script>
   <script src="./data/changelog.js?v=6.3.1"></script>
   <script src="./utils/financeCalc.js?v=6.3.1"></script>
-  <script src="./utils/csvImporter.js?v=6.3.1"></script>
+  <script src="./utils/csvImporter.js?v=6.3.3"></script>
 
-  <link rel="stylesheet" href="./styles/main.css?v=6.3.1">
+  <link rel="stylesheet" href="./styles/main.css?v=6.3.3">
 </head>
 <body>
   <div id="app">
@@ -1641,7 +1641,7 @@
       accept="image/*"
       ref="ocrFileInputRef"
       @change="handleOcrImageUpload"
-      style="position: fixed; left: -9999px; top: -9999px; width: 1px; height: 1px; opacity: 0.001; pointer-events: none;"
+      style="position: fixed; left: 0; top: 0; width: 1px; height: 1px; opacity: 0.001; z-index: -1;"
     />
 
     <!-- 凭据图片选择器 (支持拍照与相册) -->
@@ -1651,7 +1651,7 @@
       accept="image/*"
       ref="receiptFileInputRef"
       @change="handleReceiptImageUpload"
-      style="position: fixed; left: -9999px; top: -9999px; width: 1px; height: 1px; opacity: 0.001; pointer-events: none;"
+      style="position: fixed; left: 0; top: 0; width: 1px; height: 1px; opacity: 0.001; z-index: -1;"
     />
 
     <tx-modals :ctx="txCtx"></tx-modals>
@@ -2526,7 +2526,7 @@
             }
           }
         });
-        const currentVersion = ref('v6.3.2');
+        const currentVersion = ref('v6.3.3');
         const versionHistoryList = window.MIAOWU_VERSION_HISTORY || [];
 
         // 当前运行版本对应的发布时间 (自动与最新版本历程保持同步)

@@ -38,3 +38,4 @@ npm test
 | [icloudSync.js](icloudSync.js) | 备份同步辅助模块 |
 | [manifest.json](manifest.json) | PWA 应用清单（图标、名称、主题色与展示模式） |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | 架构设计、账务不变量与接手指南 |
+| [KNOWN_ISSUES.md](KNOWN_ISSUES.md) | 已知缺陷与技术待办（跨机型系统限制与原生化排期） |

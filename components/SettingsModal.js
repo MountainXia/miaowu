@@ -269,8 +269,8 @@
             <div class="settings-module-desc">点击下方标签展开对应的数据迁移、备份与维护操作：</div>
           </div>
 
-          <input id="backup-file-input" type="file" ref="backupFileInputRef" accept=".json,application/json" style="position: fixed; left: -9999px; top: -9999px; width: 1px; height: 1px; opacity: 0.001; pointer-events: none;" @change="handleImportBackupFile" />
-          <input id="csv-file-input" type="file" ref="csvFileInputRef" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="position: fixed; left: -9999px; top: -9999px; width: 1px; height: 1px; opacity: 0.001; pointer-events: none;" @change="handleCsvFileSelected" />
+          <input id="backup-file-input" type="file" ref="backupFileInputRef" accept=".json,application/json" style="position: fixed; left: 0; top: 0; width: 1px; height: 1px; opacity: 0.001; z-index: -1;" @change="handleImportBackupFile" />
+          <input id="csv-file-input" type="file" ref="csvFileInputRef" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="position: fixed; left: 0; top: 0; width: 1px; height: 1px; opacity: 0.001; z-index: -1;" @change="handleCsvFileSelected" />
 
           <!-- 维护选项 0: 全量数据导出备份与导入恢复 -->
           <div class="settings-card-box" style="margin-bottom: 10px;">

@@ -2520,6 +2520,7 @@
   }
 
   const parserApi = {
+    ICON_ALIAS,
     buildParentIdSet, resolveAccountToLeaf, getAccountTypeDisplayLabel, getDefaultIconForType, inferAccountVisual,
     getRecurringPeriodKey, queryRecurringSummary, formatLocalToday, calcLoanInterestHelper,
     queryReimbursementSummary, queryNetWorthOrAccountBalance,

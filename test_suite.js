@@ -640,8 +640,8 @@ async function runAllTests() {
     assert.ok(html.includes('version-date'), '应包含迭代日期');
     assert.ok(html.includes('version-features-list'), '应包含功能列表');
 
-    // 5. 检查版本历程数据完整性 (从 v1.0 到 v6.3.2)
-    const expectedVersions = ['v6.3.2', 'v6.3.1', 'v6.3.0', 'v6.2.0', 'v6.1.1', 'v6.1.0', 'v6.0.0', 'v5.11.0', 'v5.10.0', 'v5.9.0', 'v5.8.0', 'v5.7.0', 'v5.6.0', 'v5.5.1', 'v5.5.0', 'v5.4.3', 'v5.4.2', 'v5.4.1', 'v5.4.0', 'v5.3.0', 'v5.2.0', 'v5.1.0', 'v5.0.9', 'v5.0.8', 'v5.0.7', 'v5.0.6', 'v5.0.5', 'v5.0.4', 'v5.0.3', 'v5.0.2', 'v5.0.1', 'v5.0.0', 'v4.8.6', 'v4.8.5', 'v4.8.4', 'v4.8.3', 'v4.8.2', 'v4.8.1', 'v4.8.0', 'v4.7.2', 'v4.7.1', 'v4.7', 'v4.6', 'v4.5', 'v4.4', 'v4.3', 'v4.2', 'v4.1', 'v4.0', 'v3.9', 'v3.8', 'v3.7', 'v3.2', 'v3.1', 'v3.0', 'v2.9', 'v2.6', 'v2.5', 'v2.3', 'v2.0', 'v1.0'];
+    // 5. 检查版本历程数据完整性 (从 v1.0 到 v6.3.3)
+    const expectedVersions = ['v6.3.3', 'v6.3.2', 'v6.3.1', 'v6.3.0', 'v6.2.0', 'v6.1.1', 'v6.1.0', 'v6.0.0', 'v5.11.0', 'v5.10.0', 'v5.9.0', 'v5.8.0', 'v5.7.0', 'v5.6.0', 'v5.5.1', 'v5.5.0', 'v5.4.3', 'v5.4.2', 'v5.4.1', 'v5.4.0', 'v5.3.0', 'v5.2.0', 'v5.1.0', 'v5.0.9', 'v5.0.8', 'v5.0.7', 'v5.0.6', 'v5.0.5', 'v5.0.4', 'v5.0.3', 'v5.0.2', 'v5.0.1', 'v5.0.0', 'v4.8.6', 'v4.8.5', 'v4.8.4', 'v4.8.3', 'v4.8.2', 'v4.8.1', 'v4.8.0', 'v4.7.2', 'v4.7.1', 'v4.7', 'v4.6', 'v4.5', 'v4.4', 'v4.3', 'v4.2', 'v4.1', 'v4.0', 'v3.9', 'v3.8', 'v3.7', 'v3.2', 'v3.1', 'v3.0', 'v2.9', 'v2.6', 'v2.5', 'v2.3', 'v2.0', 'v1.0'];
     for (const ver of expectedVersions) {
       assert.ok(html.includes(`version: '${ver}'`), `版本历史列表中应包含 ${ver}`);
     }
@@ -650,7 +650,7 @@ async function runAllTests() {
     assert.ok(html.includes('settingsTab'), 'Vue 状态中应包含 settingsTab');
     assert.ok(html.includes('openSettingsModal'), 'Vue 状态中应包含 openSettingsModal');
     assert.ok(html.includes('currentVersion'), 'Vue 状态中应包含 currentVersion');
-    assert.ok(html.includes("currentVersion = ref('v6.3.2')"), '当前运行版本应为 v6.3.2');
+    assert.ok(html.includes("currentVersion = ref('v6.3.3')"), '当前运行版本应为 v6.3.3');
     assert.ok(html.includes('versionHistoryList'), 'Vue 状态中应包含 versionHistoryList');
     assert.ok(html.includes('creditLimit'), 'index.html 应包含 creditLimit 信用额度支持');
     assert.ok(html.includes('getCreditCardRemainingLimit'), 'index.html 应包含信用卡额度剩余计算');
@@ -788,6 +788,11 @@ async function runAllTests() {
     assert.strictEqual(csvGrid[1][2], '鲜味汤粉', 'CSV 单元格引号与文本解析正确');
     assert.strictEqual(CsvImporter.refineCsvCategoryByNotes('其他支出', 'expense', '美团猫粮'), '日用百货', '猫粮备注应精修为日用百货');
     assert.strictEqual(CsvImporter.inferCsvAccountType('花呗').type, 'credit', '花呗应识别为 credit 类型');
+    const zlib = require('zlib');
+    const sampleXml = '<si><t>微信支付账单明细：鲜味汤粉 ¥12.50，微信支付账单明细：鲜味汤粉 ¥12.50</t></si>';
+    const deflated = zlib.deflateRawSync(Buffer.from(sampleXml, 'utf8'));
+    const inflated = Buffer.from(CsvImporter.inflateRaw(new Uint8Array(deflated))).toString('utf8');
+    assert.strictEqual(inflated, sampleXml, 'inflateRaw 纯 JS 解压应与 zlib.deflateRawSync 完全一致（兼容 iOS < 16.4）');
 
     // 11.7 utils/catButlerParser.js 自然语言意图引擎单测
     const CatButlerParser = require(path.join(ROOT, 'utils/catButlerParser.js'));
@@ -797,6 +802,10 @@ async function runAllTests() {
     const leadShortcut = CatButlerParser.parseActionShortcutIntent('提前3天提醒');
     assert.strictEqual(leadShortcut.actionType, 'due_reminder', '提前3天提醒应命中 due_reminder');
     assert.strictEqual(leadShortcut.leadDays, 3, '提前天数应解析为 3');
+    assert.ok(CatButlerParser.ICON_ALIAS && CatButlerParser.ICON_ALIAS['退款返回'] === '退款返还', 'CatButlerParser 应导出 ICON_ALIAS');
+    const cbUiSrc = fs.readFileSync(path.join(ROOT, 'components/CatButler.js'), 'utf8');
+    const cbDestructure = cbUiSrc.slice(0, cbUiSrc.indexOf('const CSS ='));
+    assert.ok(cbDestructure.includes('ICON_ALIAS'), 'CatButler.js 应从 CatButlerParser 解构 ICON_ALIAS');
   });
 
   console.log(`\n测试完成: 共 ${total} 项测试，通过 ${passed} 项，失败 ${total - passed} 项。`);
