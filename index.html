@@ -32,7 +32,7 @@
   <script src="./components/CatButler.js?v=6.0.24"></script>
   <script src="./components/GuideModal.js?v=6.3.2"></script>
   <script src="./components/CsvImportModal.js?v=6.3.3"></script>
-  <script src="./components/SettingsModal.js?v=6.4.0"></script>
+  <script src="./components/SettingsModal.js?v=6.4.1"></script>
   <script src="./components/AnalyticsTab.js?v=6.3.6"></script>
   <script src="./components/TxModals.js?v=6.3.6"></script>
   <script src="./components/AccountModals.js?v=6.3.5"></script>
@@ -582,15 +582,15 @@
                   :key="'cf_h_' + h"
                   type="button"
                   class="btn-sm"
-                  @click="cashflowHorizonDays = h"
+                  @click="cashflowHorizonDays = h; cashflowPaydayOpen = false"
                   :style="{
                     padding: '2px 8px',
                     fontSize: '11px',
                     borderRadius: '999px',
                     fontWeight: 700,
-                    background: cashflowHorizonDays === h ? 'var(--primary)' : 'var(--bg-subtle)',
-                    color: cashflowHorizonDays === h ? '#fff' : 'var(--text-muted)',
-                    borderColor: cashflowHorizonDays === h ? 'var(--primary)' : 'var(--border-subtle)'
+                    background: !cashflowPaydayOpen && cashflowHorizonDays === h ? 'var(--primary)' : 'var(--bg-subtle)',
+                    color: !cashflowPaydayOpen && cashflowHorizonDays === h ? '#fff' : 'var(--text-muted)',
+                    borderColor: !cashflowPaydayOpen && cashflowHorizonDays === h ? 'var(--primary)' : 'var(--border-subtle)'
                   }"
                 >
                   {{ h }}天
@@ -599,7 +599,15 @@
                   type="button"
                   class="btn-sm"
                   @click="cashflowPaydayOpen = !cashflowPaydayOpen"
-                  style="padding: 2px 8px; font-size: 11px; border-radius: 999px;"
+                  :style="{
+                    padding: '2px 8px',
+                    fontSize: '11px',
+                    borderRadius: '999px',
+                    fontWeight: 700,
+                    background: cashflowPaydayOpen ? 'var(--primary)' : 'var(--bg-subtle)',
+                    color: cashflowPaydayOpen ? '#fff' : (Number(cashflowPaydayDay) > 0 && Number(cashflowPaydayAmount) > 0 ? 'var(--primary)' : 'var(--text-muted)'),
+                    borderColor: cashflowPaydayOpen || (Number(cashflowPaydayDay) > 0 && Number(cashflowPaydayAmount) > 0) ? 'var(--primary)' : 'var(--border-subtle)'
+                  }"
                   title="配置每月预计发薪日与金额"
                 >
                   发薪
@@ -806,18 +814,45 @@
             </div>
 
             <!-- 摸鱼姿势小标签 -->
-            <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px;">
+            <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; align-items: center;">
               <button
                 v-for="tag in moyuTags"
                 :key="'mtag-' + tag"
                 type="button"
                 @click="selectedMoyuTag = tag"
                 class="pill"
-                style="height: 26px; line-height: 24px; padding: 0 10px; font-size: 11.5px;"
+                style="height: 26px; line-height: 24px; padding: 0 10px; font-size: 11.5px; display: inline-flex; align-items: center; gap: 4px;"
                 :class="{ active: selectedMoyuTag === tag }"
               >
-                {{ tag }}
+                <span>{{ tag }}</span>
+                <span
+                  v-if="customMoyuTags.includes(tag)"
+                  @click.stop="removeCustomMoyuTag(tag)"
+                  style="font-size: 12px; line-height: 1; opacity: 0.7; padding-left: 2px;"
+                  title="删除自定义分类"
+                >×</span>
               </button>
+              <button
+                type="button"
+                @click="showMoyuTagInput = !showMoyuTagInput"
+                class="pill"
+                style="height: 26px; line-height: 24px; padding: 0 9px; font-size: 11.5px; border-style: dashed;"
+                :class="{ active: showMoyuTagInput }"
+              >
+                + 自定义
+              </button>
+            </div>
+            <div v-if="showMoyuTagInput" style="display: flex; gap: 6px; margin-bottom: 10px; align-items: center;">
+              <input
+                type="text"
+                v-model="newMoyuTagInput"
+                class="form-input"
+                maxlength="12"
+                placeholder="输入摸鱼分类名（如：带薪学习）"
+                style="flex: 1; height: 30px; font-size: 12px; padding: 0 10px;"
+                @keyup.enter="addCustomMoyuTag"
+              />
+              <button type="button" class="btn-primary" style="height: 30px; padding: 0 12px; font-size: 11.5px; border-radius: 8px;" @click="addCustomMoyuTag">添加</button>
             </div>
 
             <!-- 正在摸鱼实时提示 -->
@@ -855,10 +890,19 @@
                   type="button"
                   class="btn-sm"
                   @click="openMoyuQuickAdd(pMin)"
-                  style="height: 32px; padding: 0 9px; font-size: 11.5px; border-radius: 9px; white-space: nowrap;"
+                  style="height: 32px; padding: 0 8px; font-size: 11.5px; border-radius: 9px; white-space: nowrap;"
                   title="一键摸鱼：直接计入对应时长汇总"
                 >
                   {{ pMin }}分
+                </button>
+                <button
+                  type="button"
+                  class="btn-sm"
+                  @click="openMoyuCustomAdd()"
+                  style="height: 32px; padding: 0 8px; font-size: 11.5px; border-radius: 9px; white-space: nowrap;"
+                  title="自定义摸鱼时长（可选分钟或小时）"
+                >
+                  自定义
                 </button>
               </div>
             </div>
@@ -2498,12 +2542,35 @@
           <button class="btn-close" @click="showMoyuQuickModal = false">✕</button>
         </div>
 
+        <div style="padding: 12px; border-radius: 12px; background: var(--bg-subtle); border: 1px solid var(--border-subtle); margin-bottom: 12px;">
+          <div style="font-size: 12px; font-weight: 700; color: var(--text-secondary); margin-bottom: 8px;">摸鱼时长与单位</div>
+          <div style="display: flex; gap: 8px; align-items: center;">
+            <input
+              type="number"
+              min="0.1"
+              step="any"
+              v-model.number="moyuQuickValue"
+              class="form-input"
+              style="flex: 1; height: 34px; font-size: 13px; padding: 0 10px;"
+              placeholder="输入时长"
+            />
+            <select
+              v-model="moyuQuickUnit"
+              class="form-select"
+              style="width: 92px; height: 34px; font-size: 12.5px; padding: 0 24px 0 10px; border-radius: 8px;"
+            >
+              <option value="minute">分钟</option>
+              <option value="hour">小时</option>
+            </select>
+          </div>
+        </div>
+
         <div style="padding: 12px; border-radius: 12px; background: var(--bg-subtle); border: 1px solid var(--border-subtle); margin-bottom: 14px; text-align: center;">
           <div style="font-size: 12.5px; color: var(--text-secondary);">
-            {{ selectedMoyuTag }} · <b>{{ moyuQuickAddMinutes }} 分钟</b>
+            {{ selectedMoyuTag }} · <b>{{ moyuQuickUnit === 'hour' ? `${Number(moyuQuickValue) || 0} 小时 (${moyuQuickTotalMinutes} 分钟)` : `${moyuQuickTotalMinutes} 分钟` }}</b>
           </div>
           <div style="font-size: 24px; font-weight: 900; color: #059669; margin-top: 4px;">
-            +¥{{ ((moyuQuickAddMinutes / 60) * moyuHourlyWage).toFixed(2) }}
+            +¥{{ ((moyuQuickTotalMinutes / 60) * moyuHourlyWage).toFixed(2) }}
           </div>
           <div style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">确认后将直接计入今日 / 本月 / 本年摸鱼回本汇总</div>
         </div>
@@ -2698,9 +2765,12 @@
           reset_icloud: false,
           reset_sw: false,
           reset_danger: false,
+          mkt_minimal: false,
+          mkt_clipboard: false,
           mkt_budget: false,
           mkt_reminder: false,
           mkt_runway: false,
+          mkt_radar: false,
           mkt_moyu: false,
           mkt_board: false,
           mkt_work: false,
@@ -2983,10 +3053,14 @@
         function saveCashflowPaydayConfig() {
           const d = Math.min(31, Math.max(0, parseInt(cashflowPaydayDay.value, 10) || 0));
           const a = Math.max(0, Number(cashflowPaydayAmount.value) || 0);
+          if (d > 0 && a <= 0) {
+            showToast('请填写保底发薪金额', 'warning');
+            return;
+          }
           cashflowPaydayDay.value = d > 0 ? d : '';
-          cashflowPaydayAmount.value = a > 0 ? +a.toFixed(2) : '';
+          cashflowPaydayAmount.value = d > 0 && a > 0 ? +a.toFixed(2) : '';
           try {
-            localStorage.setItem(CASHFLOW_PAYDAY_KEY, JSON.stringify({ day: d, amount: a }));
+            localStorage.setItem(CASHFLOW_PAYDAY_KEY, JSON.stringify({ day: d > 0 && a > 0 ? d : 0, amount: d > 0 && a > 0 ? a : 0 }));
           } catch (_) {}
           cashflowPaydayOpen.value = false;
           triggerHaptic('success');
@@ -3063,11 +3137,53 @@
         // ==========================================
         // 1.1 带薪摸鱼回本计算（独立娱乐统计，不计入真实资产余额）
         // ==========================================
-        const moyuTags = ['蹲坑放空', '续命发呆', '刷刷手机', '闲聊摸鱼', '零食补给', '活动活动'];
-        const selectedMoyuTag = ref(moyuTags[0]);
+        const DEFAULT_MOYU_TAGS = ['蹲坑放空', '续命发呆', '刷刷手机', '闲聊摸鱼', '零食补给', '活动活动'];
+        const MOYU_CUSTOM_TAGS_KEY = 'cat_moyu_custom_tags';
+        const customMoyuTags = ref((() => {
+          try {
+            const raw = localStorage.getItem(MOYU_CUSTOM_TAGS_KEY);
+            const parsed = raw ? JSON.parse(raw) : [];
+            return Array.isArray(parsed) ? parsed.filter(t => typeof t === 'string' && t.trim() && !DEFAULT_MOYU_TAGS.includes(t.trim())) : [];
+          } catch (_) { return []; }
+        })());
+        const moyuTags = computed(() => [...DEFAULT_MOYU_TAGS, ...customMoyuTags.value]);
+        const selectedMoyuTag = ref(DEFAULT_MOYU_TAGS[0]);
+        const showMoyuTagInput = ref(false);
+        const newMoyuTagInput = ref('');
         const showMoyuModal = ref(false);
         const showMoyuQuickModal = ref(false);
         const moyuQuickAddMinutes = ref(15);
+        const moyuQuickValue = ref(15);
+        const moyuQuickUnit = ref('minute'); // 'minute' | 'hour'
+        const moyuQuickTotalMinutes = computed(() => {
+          const val = Math.max(0, Number(moyuQuickValue.value) || 0);
+          const mins = moyuQuickUnit.value === 'hour' ? Math.round(val * 60) : Math.round(val);
+          return Math.max(1, Math.min(1440, mins || 1));
+        });
+        function addCustomMoyuTag() {
+          const tag = String(newMoyuTagInput.value || '').trim();
+          if (!tag) {
+            showToast('请输入自定义分类名称', 'warning');
+            return;
+          }
+          if (moyuTags.value.includes(tag)) {
+            selectedMoyuTag.value = tag;
+            newMoyuTagInput.value = '';
+            showMoyuTagInput.value = false;
+            return;
+          }
+          customMoyuTags.value.push(tag);
+          try { localStorage.setItem(MOYU_CUSTOM_TAGS_KEY, JSON.stringify(customMoyuTags.value)); } catch (_) {}
+          selectedMoyuTag.value = tag;
+          newMoyuTagInput.value = '';
+          showMoyuTagInput.value = false;
+          triggerHaptic('success');
+        }
+        function removeCustomMoyuTag(tag) {
+          customMoyuTags.value = customMoyuTags.value.filter(t => t !== tag);
+          try { localStorage.setItem(MOYU_CUSTOM_TAGS_KEY, JSON.stringify(customMoyuTags.value)); } catch (_) {}
+          if (selectedMoyuTag.value === tag) selectedMoyuTag.value = DEFAULT_MOYU_TAGS[0];
+        }
         const showMoyuForgotModal = ref(false);
         const moyuCustomForgotMin = ref(25);
         const moyuElapsedSec = ref(0);
@@ -3205,12 +3321,30 @@
             openWorkHoursFromMoyu();
             return;
           }
-          moyuQuickAddMinutes.value = Math.max(1, Math.min(480, Math.round(Number(mins) || 15)));
+          const m = Math.max(1, Math.min(1440, Math.round(Number(mins) || 15)));
+          moyuQuickUnit.value = 'minute';
+          moyuQuickValue.value = m;
+          moyuQuickAddMinutes.value = m;
+          showMoyuQuickModal.value = true;
+        }
+
+        function openMoyuCustomAdd() {
+          if (moyuHourlyWage.value <= 0) {
+            openWorkHoursFromMoyu();
+            return;
+          }
+          moyuQuickUnit.value = 'minute';
+          moyuQuickValue.value = 30;
           showMoyuQuickModal.value = true;
         }
 
         function confirmMoyuQuickAdd() {
-          const mins = moyuQuickAddMinutes.value;
+          const val = Number(moyuQuickValue.value);
+          if (!val || val <= 0) {
+            showToast('请输入大于 0 的摸鱼时长', 'warning');
+            return;
+          }
+          const mins = moyuQuickTotalMinutes.value;
           const seconds = mins * 60;
           const wage = moyuHourlyWage.value;
           const amount = +((seconds / 3600) * wage).toFixed(2);
@@ -3233,7 +3367,8 @@
           persistMoyuRecords();
           showMoyuQuickModal.value = false;
           triggerHaptic('success');
-          showToast(`一键摸鱼 ${mins} 分钟「${selectedMoyuTag.value}」+¥${amount.toFixed(2)}`);
+          const label = moyuQuickUnit.value === 'hour' ? `${val} 小时` : `${mins} 分钟`;
+          showToast(`一键摸鱼 ${label}「${selectedMoyuTag.value}」+¥${amount.toFixed(2)}`);
           scheduleCloudAutoBackup();
         }
 
@@ -7870,7 +8005,7 @@
             const names = { orange: '大橘为重', cow: '小小神金', business: '我很成熟' };
             showToast(`已切换主题：${names[payload.theme] || payload.theme}`);
           } else if (payload.type === 'start_moyu') {
-            const matchedMoyuTag = payload.tag ? moyuTags.find(t => t.includes(payload.tag)) : '';
+            const matchedMoyuTag = payload.tag ? moyuTags.value.find(t => t.includes(payload.tag)) : '';
             if (matchedMoyuTag) {
               selectedMoyuTag.value = matchedMoyuTag;
             }
@@ -10970,11 +11105,20 @@
           dismissClipboardPromptBar,
           moyuHourlyWage,
           moyuTags,
+          customMoyuTags,
           selectedMoyuTag,
+          showMoyuTagInput,
+          newMoyuTagInput,
+          addCustomMoyuTag,
+          removeCustomMoyuTag,
           showMoyuModal,
           showMoyuQuickModal,
           moyuQuickAddMinutes,
+          moyuQuickValue,
+          moyuQuickUnit,
+          moyuQuickTotalMinutes,
           openMoyuQuickAdd,
+          openMoyuCustomAdd,
           confirmMoyuQuickAdd,
           showMoyuForgotModal,
           moyuCustomForgotMin,
