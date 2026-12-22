@@ -194,8 +194,8 @@
                 <span style="font-size: 13.5px; font-weight: 700; color: var(--text-main);">本地隐私暗号保护</span>
               </div>
               <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
-                <span class="version-current-badge" :style="{ background: hasPasswordRecord ? 'rgba(34, 197, 94, 0.1)' : 'rgba(245, 158, 11, 0.1)', color: hasPasswordRecord ? '#16a34a' : '#d97706', border: '1px solid ' + (hasPasswordRecord ? 'rgba(34,197,94,0.3)' : 'rgba(245,158,11,0.3)') }">
-                  {{ hasPasswordRecord ? '已防护' : '未保护' }}
+                <span style="font-size: 11.5px; font-weight: 600;" :style="{ color: hasPasswordRecord ? '#16a34a' : 'var(--text-muted)' }">
+                  {{ hasPasswordRecord ? '已开启' : '已关闭' }}
                 </span>
                 <span style="font-size: 12px; color: var(--text-muted);">{{ settingsExpanded.sec_pwd ? '▾' : '▸' }}</span>
               </div>
@@ -236,7 +236,7 @@
               </div>
               <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
                 <span style="font-size: 11.5px; font-weight: 600;" :style="{ color: biometricEnabled ? '#16a34a' : 'var(--text-muted)' }">
-                  {{ biometricEnabled ? '已开启' : '未开启' }}
+                  {{ biometricEnabled ? '已开启' : '已关闭' }}
                 </span>
                 <span style="font-size: 12px; color: var(--text-muted);">{{ settingsExpanded.sec_bio ? '▾' : '▸' }}</span>
               </div>
@@ -338,7 +338,7 @@
               <span style="font-size: 13.5px; font-weight: 700; color: var(--text-main);"><app-icon name="cloud" :size="14" /> iCloud 云端自动备份</span>
               <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
                 <span style="font-size: 11.5px; font-weight: 600;" :style="{ color: icloudAutoBackup ? '#16a34a' : 'var(--text-muted)' }">
-                  {{ icloudAutoBackup ? '已开启' : '未开启' }}
+                  {{ icloudAutoBackup ? '已开启' : '已关闭' }}
                 </span>
                 <span style="font-size: 12px; color: var(--text-muted);">{{ settingsExpanded.reset_icloud ? '▾' : '▸' }}</span>
               </div>
@@ -588,25 +588,21 @@
                   <app-icon name="calendar" :size="12"></app-icon> 首页直接展开
                 </button>
               </div>
-              <div style="font-size: 11.5px; color: var(--text-muted);">统一收纳信用卡还款日、借出款收回日、私借归还日及常付到期账单（默认提前 2 天）：</div>
-              <div style="display: flex; flex-wrap: wrap; gap: 6px;">
-                <button
-                  v-for="d in [0, 1, 2, 3, 5, 7]"
-                  :key="'rem_day_' + d"
-                  type="button"
-                  class="btn-sm"
-                  @click="setReminderLeadDays(d)"
-                  :style="{
-                    padding: '5px 10px',
-                    fontSize: '11.5px',
-                    borderRadius: '999px',
-                    background: reminderLeadDays === d ? 'var(--primary)' : 'var(--bg-subtle)',
-                    color: reminderLeadDays === d ? '#fff' : 'var(--text-main)',
-                    borderColor: reminderLeadDays === d ? 'var(--primary)' : 'var(--border-subtle)'
-                  }"
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+                <span style="font-size: 11.5px; color: var(--text-muted);">提醒提前天数（信用卡/借贷/常付）</span>
+                <select
+                  :value="reminderLeadDays"
+                  @change="setReminderLeadDays(Number($event.target.value))"
+                  class="form-select"
+                  style="width: auto; min-width: 128px; height: 32px; font-size: 12px; padding: 0 26px 0 10px; border-radius: 8px;"
                 >
-                  {{ d === 0 ? '仅当天' : \`提前 \${d} 天\` }}
-                </button>
+                  <option :value="0">仅当天提醒</option>
+                  <option :value="1">提前 1 天</option>
+                  <option :value="2">提前 2 天</option>
+                  <option :value="3">提前 3 天</option>
+                  <option :value="5">提前 5 天</option>
+                  <option :value="7">提前 7 天</option>
+                </select>
               </div>
               <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
                 <span style="font-size: 11.5px; color: var(--text-muted);">当前待办：{{ unifiedDueTodos.length }} 笔</span>
@@ -620,7 +616,7 @@
           <!-- 折叠项 1：粮仓余粮 -->
           <div class="settings-card-box" style="margin-bottom: 10px;">
             <div @click="toggleSettingSection('mkt_runway')" style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; gap: 8px;">
-              <span style="font-weight: 700; font-size: 13.5px; color: var(--text-main); display:inline-flex; align-items:center; gap:6px;"><img src="icons/category/粮仓.png" style="width:16px;height:16px;object-fit:contain;" alt=""> 「粮仓余粮」卡片</span>
+              <span style="font-weight: 700; font-size: 13.5px; color: var(--text-main); display:inline-flex; align-items:center; gap:6px;"><img src="icons/category/粮仓.png" style="width:16px;height:16px;object-fit:contain;" alt=""> 粮仓余粮</span>
               <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
                 <span style="font-size: 11.5px; font-weight: 600;" :style="{ color: showRunwayBoard ? '#16a34a' : 'var(--text-muted)' }">
                   {{ showRunwayBoard ? '已开启' : '已关闭' }}
@@ -640,7 +636,7 @@
           <!-- 折叠项 1.2：未来现金流预警雷达 -->
           <div class="settings-card-box" style="margin-bottom: 10px;">
             <div @click="toggleSettingSection('mkt_radar')" style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; gap: 8px;">
-              <span style="font-weight: 700; font-size: 13.5px; color: var(--text-main); display:inline-flex; align-items:center; gap:6px;"><img src="icons/category/未来现金流预警雷达.png" style="width:16px;height:16px;object-fit:contain;" alt=""> 「未来现金流预警雷达」卡片</span>
+              <span style="font-weight: 700; font-size: 13.5px; color: var(--text-main); display:inline-flex; align-items:center; gap:6px;"><img src="icons/category/未来现金流预警雷达.png" style="width:16px;height:16px;object-fit:contain;" alt=""> 未来现金流预警雷达</span>
               <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
                 <span style="font-size: 11.5px; font-weight: 600;" :style="{ color: showCashflowRadar ? '#16a34a' : 'var(--text-muted)' }">
                   {{ showCashflowRadar ? '已开启' : '已关闭' }}
@@ -660,7 +656,7 @@
           <!-- 折叠项 1.5：带薪摸鱼回本卡片 -->
           <div class="settings-card-box" style="margin-bottom: 10px;">
             <div @click="toggleSettingSection('mkt_moyu')" style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; gap: 8px;">
-              <span style="font-weight: 700; font-size: 13.5px; color: var(--text-main); display:inline-flex; align-items:center; gap:6px;"><img src="icons/category/带薪摸鱼.png" style="width:16px;height:16px;object-fit:contain;" alt=""> 「带薪摸鱼」卡片</span>
+              <span style="font-weight: 700; font-size: 13.5px; color: var(--text-main); display:inline-flex; align-items:center; gap:6px;"><img src="icons/category/带薪摸鱼.png" style="width:16px;height:16px;object-fit:contain;" alt=""> 带薪摸鱼</span>
               <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
                 <span style="font-size: 11.5px; font-weight: 600;" :style="{ color: showMoyuBoard ? '#16a34a' : 'var(--text-muted)' }">
                   {{ showMoyuBoard ? '已开启' : '已关闭' }}
@@ -771,7 +767,7 @@
           <!-- 折叠项 3：生命工时折算 -->
           <div class="settings-card-box" style="margin-bottom: 10px;">
             <div @click="toggleSettingSection('mkt_work')" style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; gap: 8px;">
-              <span style="font-weight: 700; font-size: 13.5px; color: var(--text-main); display:inline-flex; align-items:center; gap:6px;"><img src="icons/category/带薪摸鱼.png" style="width:16px;height:16px;object-fit:contain;" alt=""> 「生命工时」视角</span>
+              <span style="font-weight: 700; font-size: 13.5px; color: var(--text-main); display:inline-flex; align-items:center; gap:6px;"><img src="icons/category/带薪摸鱼.png" style="width:16px;height:16px;object-fit:contain;" alt=""> 生命工时视角</span>
               <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
                 <span style="font-size: 11.5px; font-weight: 600;" :style="{ color: showWorkHours ? '#16a34a' : 'var(--text-muted)' }">
                   {{ showWorkHours ? '已开启' : '已关闭' }}
