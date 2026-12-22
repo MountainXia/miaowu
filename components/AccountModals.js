@@ -29,7 +29,7 @@
       <div class="modal-box">
         <div class="modal-header">
           <div class="modal-title">
-            <span>⚖️ 调整账户金额</span>
+            <span><app-icon name="balance" :size="15" /> 调整账户金额</span>
           </div>
           <button class="btn-close" @click="showAdjustModal = false">✕</button>
         </div>
@@ -56,7 +56,7 @@
             :class="{ active: adjustForm.mode === 'direct' }"
             @click="adjustForm.mode = 'direct'"
           >
-            🎯 直接填写总金额
+            直接填写总金额
           </button>
           <button
             type="button"
@@ -65,7 +65,7 @@
             :class="{ active: adjustForm.mode === 'delta' }"
             @click="adjustForm.mode = 'delta'"
           >
-            ➕➖ 按增减变动金额
+            按增减变动金额
           </button>
         </div>
 
@@ -138,7 +138,7 @@
               :style="adjustForm.deltaDirection === 'add' ? 'background: rgba(16, 185, 129, 0.15); border-color: #10b981; color: #10b981;' : 'background: var(--bg-subtle); color: var(--text-main);'"
               @click="adjustForm.deltaDirection = 'add'"
             >
-              <span style="font-size: 15px;">➕</span>
+              <app-icon name="plus" :size="14"></app-icon>
               <span>{{ targetAdjustAccount?.type === 'credit' ? '存入还款 / 增加' : '新增 / 增加金额' }}</span>
             </button>
             <button
@@ -148,7 +148,7 @@
               :style="adjustForm.deltaDirection === 'sub' ? 'background: rgba(239, 68, 68, 0.15); border-color: #ef4444; color: #ef4444;' : 'background: var(--bg-subtle); color: var(--text-main);'"
               @click="adjustForm.deltaDirection = 'sub'"
             >
-              <span style="font-size: 15px;">➖</span>
+              <span>−</span>
               <span>{{ targetAdjustAccount?.type === 'credit' ? '消费支出 / 减少' : '扣减 / 减少金额' }}</span>
             </button>
           </div>
@@ -181,14 +181,14 @@
             </div>
             <div style="border-top: 1px dashed var(--border-subtle); margin: 6px 0; padding-top: 6px; display: flex; justify-content: space-between; align-items: center;">
               <span style="font-size: 13px; font-weight: 700; color: var(--text-main);">
-                {{ targetAdjustAccount?.type === 'credit' ? (previewCalculatedBalance > 0 ? '➡️ 调整后多还余钱(溢缴):' : (previewCalculatedBalance < 0 ? '➡️ 调整后待还欠款:' : '➡️ 调整后状态:')) : '➡️ 预计调整后总金额:' }}
+                {{ targetAdjustAccount?.type === 'credit' ? (previewCalculatedBalance > 0 ? '调整后多还余钱(溢缴):' : (previewCalculatedBalance < 0 ? '调整后待还欠款:' : '调整后状态:')) : '预计调整后总金额:' }}
               </span>
               <strong style="font-size: 15.5px; font-weight: 800;" :style="{ color: targetAdjustAccount?.type === 'credit' ? (previewCalculatedBalance > 0 ? '#10b981' : (previewCalculatedBalance < 0 ? '#dc2626' : 'var(--text-main)')) : 'var(--primary)' }">
                 {{ targetAdjustAccount?.type === 'credit' ? (previewCalculatedBalance > 0 ? '+¥' + formatNumber(previewCalculatedBalance) : (previewCalculatedBalance < 0 ? '¥' + formatNumber(Math.abs(previewCalculatedBalance)) : '已还清 ¥0.00')) : ('¥' + formatNumber(previewCalculatedBalance)) }}
               </strong>
             </div>
             <div v-if="targetAdjustAccount?.type === 'credit' && previewCalculatedBalance > 0" style="font-size: 11px; color: #059669; margin-top: 3px;">
-              💡 已超过当前欠款，多出的 ¥{{ formatNumber(previewCalculatedBalance) }} 将作为溢缴余钱，下次刷卡优先扣除。
+              <app-icon name="info" :size="12"></app-icon> 已超过当前欠款，多出的 ¥{{ formatNumber(previewCalculatedBalance) }} 将作为溢缴余钱，下次刷卡优先扣除。
             </div>
             <div v-if="targetAdjustAccount?.type === 'credit' && targetAdjustAccount?.creditLimit > 0" style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #10b981; margin-top: 4px;">
               <span>预计调整后额度剩余:</span>
@@ -208,7 +208,7 @@
               :style="!adjustForm.recordAsTransaction ? 'background: rgba(16, 185, 129, 0.12); border-color: #10b981; color: var(--text-main);' : 'background: var(--bg-subtle); color: var(--text-muted);'"
             >
               <div style="display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 700; line-height: 1.4;">
-                <span>✨ 纯更正数额</span>
+                <span><app-icon name="sparkles" :size="13"></app-icon> 纯更正数额</span>
                 <span v-if="!adjustForm.recordAsTransaction" style="color: #10b981; font-weight: 900;">✓</span>
               </div>
               <div style="font-size: 11px; line-height: 1.35; opacity: 0.85; word-break: break-word;">
@@ -223,7 +223,7 @@
               :style="adjustForm.recordAsTransaction ? 'background: rgba(59, 130, 246, 0.12); border-color: #3b82f6; color: var(--text-main);' : 'background: var(--bg-subtle); color: var(--text-muted);'"
             >
               <div style="display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 700; line-height: 1.4;">
-                <span>📝 记入收支流水</span>
+                <span><app-icon name="receipt" :size="13"></app-icon> 记入收支流水</span>
                 <span v-if="adjustForm.recordAsTransaction" style="color: #3b82f6; font-weight: 900;">✓</span>
               </div>
               <div style="font-size: 11px; line-height: 1.35; opacity: 0.85; word-break: break-word;">
@@ -238,12 +238,12 @@
         <!-- 流水分类选择 (根据余额增减方向自动确定收入/支出，不再手动反向选择) -->
         <div v-if="adjustForm.recordAsTransaction" class="form-group" style="margin-top: 14px;">
           <div v-if="adjustDiff === 0" style="font-size: 12px; color: var(--text-muted); background: var(--bg-subtle); border: 1px dashed var(--border-subtle); border-radius: 10px; padding: 10px 12px;">
-            💡 目标金额与原金额相同（差额 ¥0.00），请调整金额后再生成对应收入或支出流水。
+            <app-icon name="info" :size="12"></app-icon> 目标金额与原金额相同（差额 ¥0.00），请调整金额后再生成对应收入或支出流水。
           </div>
           <template v-else>
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 6px; flex-wrap: wrap;">
               <label class="form-label" style="margin-bottom: 0; display: inline-flex; align-items: center; gap: 6px;">
-                <span>{{ effectiveAdjustTxType === 'income' ? '📈 收入分类选择' : '📉 支出分类选择' }}</span>
+                <span>{{ effectiveAdjustTxType === 'income' ? '收入分类选择' : '支出分类选择' }}</span>
                 <span
                   style="font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 999px;"
                   :style="effectiveAdjustTxType === 'income' ? 'background: rgba(16,185,129,0.14); color: #059669;' : 'background: rgba(239,68,68,0.12); color: #dc2626;'"
@@ -293,7 +293,7 @@
       <div class="modal-box">
         <div class="modal-header">
           <div class="modal-title">
-            <span>{{ isEditAccount ? '✏️ 编辑账户' : '➕ 快速添加新账户' }}</span>
+            <span><app-icon :name="isEditAccount ? 'edit' : 'plus'" :size="14"></app-icon> {{ isEditAccount ? '编辑账户' : '快速添加新账户' }}</span>
           </div>
           <button class="btn-close" @click="showAccountModal = false">✕</button>
         </div>
@@ -310,7 +310,7 @@
             placeholder="例如：招商银行工资卡、微信零钱"
           />
           <div v-if="accountNameError" style="font-size: 11.5px; font-weight: 700; color: #ea580c; margin-top: 5px;">
-            ⚠️ {{ accountNameError }}
+            <app-icon name="alert" :size="12" /> {{ accountNameError }}
           </div>
         </div>
 
@@ -332,7 +332,7 @@
             </option>
           </select>
           <div v-if="isEditAccount && hasChildAccounts(accountForm.id)" style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">
-            💡 该账户名下已挂载子账户，暂不可再设为其他账户的子账户。
+            <app-icon name="info" :size="12"></app-icon> 该账户名下已挂载子账户，暂不可再设为其他账户的子账户。
           </div>
         </div>
 
@@ -352,7 +352,10 @@
         <!-- 借出应收 / 借入欠款专属：对象、借贷日期、还款约定与利率利息 -->
         <div v-if="isLoanAccountType(accountForm.type)" class="form-group" :style="accountForm.type === 'payable' ? 'background: rgba(239, 68, 68, 0.05); border: 1px solid rgba(239, 68, 68, 0.22); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px;' : 'background: rgba(14, 165, 233, 0.05); border: 1px solid rgba(14, 165, 233, 0.22); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px;'">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-            <label class="form-label" style="margin-bottom: 0; color: var(--text-main); font-weight: 700;">🤝 {{ accountForm.type === 'payable' ? '债权人 (选填)' : '借款对象 (选填)' }}</label>
+            <label class="form-label" style="margin-bottom: 0; color: var(--text-main); font-weight: 700; display:inline-flex; align-items:center; gap:5px;">
+              <img :src="accountForm.type === 'payable' ? 'icons/category/私借欠款.png' : 'icons/category/借出应收.png'" style="width:15px;height:15px;object-fit:contain;" alt="">
+              {{ accountForm.type === 'payable' ? '债权人 (选填)' : '借款对象 (选填)' }}
+            </label>
             <span :style="accountForm.type === 'payable' ? 'font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(239, 68, 68, 0.12); color: #dc2626;' : 'font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(14, 165, 233, 0.12); color: #0284c7;'">{{ accountForm.type === 'payable' ? '计入负债' : '计入资产' }}</span>
           </div>
           <input
@@ -387,9 +390,9 @@
           </div>
           <div v-if="Number(accountForm.annualRate) > 0 && Math.abs(Number(accountForm.balance) || 0) > 0" style="margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: var(--bg-subtle); font-size: 11.5px; color: var(--text-main); line-height: 1.55;">
             <template v-for="info in [calcLoanInterest(accountForm.balance, accountForm.annualRate, accountForm.lendDate, accountForm.dueDateMode === 'date' ? accountForm.dueDate : '')]" :key="1">
-              <div>📊 按单利计息：当前已借 {{ info.elapsedDays }} 天，已计利息 <strong>¥{{ formatNumber(info.accruedInterest) }}</strong>（约 ¥{{ formatNumber(info.dailyInterest) }}/天）</div>
+              <div><app-icon name="info" :size="12"></app-icon> 按单利计息：当前已借 {{ info.elapsedDays }} 天，已计利息 <strong>¥{{ formatNumber(info.accruedInterest) }}</strong>（约 ¥{{ formatNumber(info.dailyInterest) }}/天）</div>
               <div v-if="info.termDays !== null && accountForm.dueDateMode === 'date' && accountForm.dueDate">
-                📅 约定借期 {{ info.termDays }} 天：到期预计总利息 <strong>¥{{ formatNumber(info.expectedInterest) }}</strong> · 本息合计 <strong>¥{{ formatNumber(info.expectedTotal) }}</strong>
+                <app-icon name="calendar" :size="12"></app-icon> 约定借期 {{ info.termDays }} 天：到期预计总利息 <strong>¥{{ formatNumber(info.expectedInterest) }}</strong> · 本息合计 <strong>¥{{ formatNumber(info.expectedTotal) }}</strong>
               </div>
             </template>
           </div>
@@ -401,7 +404,9 @@
         <!-- 信用卡专属：设置信用总额度 (创建或编辑时均可设置与修改) -->
         <div v-if="accountForm.type === 'credit'" class="form-group" style="background: rgba(239, 68, 68, 0.05); border: 1px solid rgba(239, 68, 68, 0.2); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-            <label class="form-label" style="margin-bottom: 0; color: var(--text-main); font-weight: 700;">💳 信用总额度 (¥)</label>
+            <label class="form-label" style="margin-bottom: 0; color: var(--text-main); font-weight: 700; display:inline-flex; align-items:center; gap:5px;">
+              <img src="icons/category/信用卡.png" style="width:15px;height:15px;object-fit:contain;" alt=""> 信用总额度 (¥)
+            </label>
             <span style="font-size: 11px; color: var(--text-muted);">用于计算额度剩余</span>
           </div>
           <div class="input-amount-wrapper">
@@ -416,7 +421,7 @@
             />
           </div>
           <div style="font-size: 11px; color: var(--text-muted); margin-top: 4px; line-height: 1.4;">
-            💡 提示：支出记账后信用卡余额为负数（欠款），系统自动计算：<strong style="color: var(--primary);">额度剩余 = 信用总额度 + 余额</strong>。
+            <app-icon name="info" :size="12"></app-icon> 提示：支出记账后信用卡余额为负数（欠款），系统自动计算：<strong style="color: var(--primary);">额度剩余 = 信用总额度 + 余额</strong>。
           </div>
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px;">
             <div>
@@ -433,7 +438,7 @@
         <!-- 账户余额更正与初始化输入框 (创建或编辑均支持直接修正，更正不计入流水) -->
         <div v-if="!isEditAccount && accountForm.type === 'credit' && accountForm.creditInitMode === 'zero'" class="form-group" style="background: rgba(16, 185, 129, 0.06); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 10px; padding: 10px 12px;">
           <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
-            <span style="font-size: 12.5px; font-weight: 700; color: #059669;">🌱 新卡默认 ¥0 起步（推荐）</span>
+            <span style="font-size: 12.5px; font-weight: 700; color: #059669;"><app-icon name="check-circle" :size="13"></app-icon> 新卡默认 ¥0 起步（推荐）</span>
             <button
               type="button"
               @click="accountForm.creditInitMode = 'custom'"
@@ -495,17 +500,17 @@
           />
           <div v-if="accountForm.type === 'credit'" style="font-size: 11px; margin-top: 4px; line-height: 1.45;" :style="{ color: accountForm.creditBalanceMode === 'overpay' ? '#059669' : 'var(--text-muted)' }">
             <template v-if="accountForm.creditBalanceMode === 'overpay'">
-              💡 溢缴余钱 +¥{{ formatNumber(Math.abs(Number(accountForm.balance) || 0)) }}：不计入负债，后续刷卡消费先扣这笔钱，超出后自动转回待还欠款。
+              <app-icon name="info" :size="12"></app-icon> 溢缴余钱 +¥{{ formatNumber(Math.abs(Number(accountForm.balance) || 0)) }}：不计入负债，后续刷卡消费先扣这笔钱，超出后自动转回待还欠款。
             </template>
             <template v-else-if="Number(accountForm.creditLimit) > 0">
               授信 ¥{{ formatNumber(accountForm.creditLimit) }} - 待还 ¥{{ formatNumber(Math.abs(Number(accountForm.balance) || 0)) }} = <strong style="color: #10b981;">剩余可用 ¥{{ formatNumber(Math.max(0, Number(accountForm.creditLimit) - Math.abs(Number(accountForm.balance) || 0))) }}</strong>（还清后欠款回到 ¥0）
             </template>
             <template v-else>
-              💡 直接填写当前待还金额即可（如欠 200 就填 200），新卡与还清后均为 ¥0。
+              <app-icon name="info" :size="12"></app-icon> 直接填写当前待还金额即可（如欠 200 就填 200），新卡与还清后均为 ¥0。
             </template>
           </div>
           <div v-if="isEditAccount" style="font-size: 11px; color: var(--text-muted); margin-top: 4px; line-height: 1.5;">
-            💡 提示：此处仅用于修正录入错误，不会产生日常流水。
+            <app-icon name="info" :size="12"></app-icon> 提示：此处仅用于修正录入错误，不会产生日常流水。
             <button
               type="button"
               @click="switchEditToAdjustModal"
@@ -685,7 +690,7 @@
         </div>
 
         <div v-if="balanceMigrateModal.errorMsg" style="font-size: 12px; font-weight: 700; color: #ea580c; background: rgba(249,115,22,0.1); padding: 7px 10px; border-radius: 8px; margin-top: 8px;">
-          ⚠️ {{ balanceMigrateModal.errorMsg }}
+          <app-icon name="alert" :size="13" /> {{ balanceMigrateModal.errorMsg }}
         </div>
 
         <div style="display: flex; gap: 8px; margin-top: 14px;">
@@ -799,7 +804,7 @@
       <div class="modal-box" style="max-width: 520px; max-height: 85vh; overflow-y: auto;">
         <div class="modal-header">
           <div class="modal-title" style="font-size: 15.5px;">
-            <span>⚖️ 拆分「{{ batchSplitModal.parentName }}」余额（总额 ¥{{ formatNumber(batchSplitModal.totalBalance) }}）</span>
+            <span><app-icon name="balance" :size="15" /> 拆分「{{ batchSplitModal.parentName }}」余额（总额 ¥{{ formatNumber(batchSplitModal.totalBalance) }}）</span>
           </div>
           <button class="btn-close" @click="closeBatchSplitModal">✕</button>
         </div>
@@ -893,10 +898,10 @@
               : 'background: rgba(59,130,246,0.07); border-color: rgba(59,130,246,0.35);')"
         >
           <div v-if="batchSplitHasNegative" style="font-size: 13px; font-weight: 800; color: #dc2626;">
-            ⚠️ 拆分辨目金额不能为负数，请修正后保存
+            <app-icon name="alert" :size="13"></app-icon> 拆分辨目金额不能为负数，请修正后保存
           </div>
           <div v-else-if="isBatchSplitOverBudget" style="font-size: 13px; font-weight: 800; color: #dc2626;">
-            ⚠️ 拆分辨目总额（¥{{ formatNumber(batchSplitRowsSum) }}）已超出账户总额 ¥{{ formatNumber(batchSplitModal.totalBalance) }}，超额 ¥{{ formatNumber(Math.abs(batchSplitRemainder)) }}，请调小各行金额
+            <app-icon name="alert" :size="13"></app-icon> 拆分辨目总额（¥{{ formatNumber(batchSplitRowsSum) }}）已超出账户总额 ¥{{ formatNumber(batchSplitModal.totalBalance) }}，超额 ¥{{ formatNumber(Math.abs(batchSplitRemainder)) }}，请调小各行金额
           </div>
           <template v-else>
             <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
@@ -975,7 +980,7 @@
         </div>
 
         <div v-if="batchSplitModal.errorMsg" style="font-size: 12px; font-weight: 700; color: #dc2626; background: rgba(239,68,68,0.09); padding: 7px 10px; border-radius: 8px; margin-bottom: 10px;">
-          ⚠️ {{ batchSplitModal.errorMsg }}
+          <app-icon name="alert" :size="13" /> {{ batchSplitModal.errorMsg }}
         </div>
 
         <div style="display: flex; align-items: center; gap: 8px;">
@@ -1007,8 +1012,9 @@
     <div v-if="showReorderModal" class="modal-backdrop" @click.self="showReorderModal = false">
       <div class="modal-box" style="max-width: 480px;">
         <div class="modal-header">
-          <div class="modal-title">
-            <span>↕️ 调整账户展示顺序</span>
+          <div class="modal-title" style="display: flex; align-items: center; gap: 6px;">
+            <app-icon name="sort" :size="15" />
+            <span>调整账户展示顺序</span>
           </div>
           <button class="btn-close" @click="showReorderModal = false">✕</button>
         </div>
@@ -1039,10 +1045,10 @@
 
             <!-- 操作按钮组: 置顶 / 上移 / 下移 / 置底 -->
             <div style="display: flex; align-items: center; gap: 4px; flex-shrink: 0;">
-              <button class="btn-sm" :disabled="index === 0" @click="moveAccount(acc.id, 'top')" title="置顶" style="padding: 4px 7px; font-size: 11px;">🔝</button>
-              <button class="btn-sm" :disabled="index === 0" @click="moveAccount(acc.id, -1)" title="上移" style="padding: 4px 7px; font-size: 11px;">⬆</button>
-              <button class="btn-sm" :disabled="index === accounts.length - 1" @click="moveAccount(acc.id, 1)" title="下移" style="padding: 4px 7px; font-size: 11px;">⬇</button>
-              <button class="btn-sm" :disabled="index === accounts.length - 1" @click="moveAccount(acc.id, 'bottom')" title="置底" style="padding: 4px 7px; font-size: 11px;">🔚</button>
+              <button class="btn-sm" :disabled="index === 0" @click="moveAccount(acc.id, 'top')" title="置顶" style="padding: 4px 7px; font-size: 11px;"><app-icon name="chevrons-up" :size="12" /></button>
+              <button class="btn-sm" :disabled="index === 0" @click="moveAccount(acc.id, -1)" title="上移" style="padding: 4px 7px; font-size: 11px;"><app-icon name="arrow-up" :size="12" /></button>
+              <button class="btn-sm" :disabled="index === accounts.length - 1" @click="moveAccount(acc.id, 1)" title="下移" style="padding: 4px 7px; font-size: 11px;"><app-icon name="arrow-down" :size="12" /></button>
+              <button class="btn-sm" :disabled="index === accounts.length - 1" @click="moveAccount(acc.id, 'bottom')" title="置底" style="padding: 4px 7px; font-size: 11px;"><app-icon name="chevrons-down" :size="12" /></button>
             </div>
           </div>
         </div>

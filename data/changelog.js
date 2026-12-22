@@ -9,6 +9,16 @@
 })(typeof self !== "undefined" ? self : this, function () {
   const MIAOWU_VERSION_HISTORY = [
     {
+      version: 'v6.4.1',
+      date: '2026-12-22',
+      title: '全局图标系统升级、总览设置对称重构与新手指南焕新',
+      features: [
+        '全面消除界面 emoji 图标：引入统一轻量内联 SVG 图标组件（AppIcon）并接入 18 套专属定制 .png 图标，流水、常付、统计、账户、管家与关键资金节点图标全面统一；',
+        '重构「设置 → 总览设置」页面结构：全部设置项统一为对称折叠卡片样式，详细配置收进下一层面板，外层仅保留简洁开关状态与展开箭头；',
+        '清理「新手指南」10 页文案中的 emoji 前缀，并在竖屏真实界面下重拍更新全套 10 张高清指南截图（含总览、带薪摸鱼计时中、专题账本等），缓存升级至 personal-asset-pwa-v177。'
+      ]
+    },
+    {
       version: 'v6.4.0',
       date: '2026-12-21',
       title: '📡 未来现金流预警雷达、管家三层能力引导与借贷防呆升级',
@@ -728,70 +738,70 @@
 
   const MIAOWU_GUIDE_SLIDES = [
     {
-      title: '总览全景 & 🐟 粮仓余粮',
+      title: '总览全景 & 粮仓余粮',
       img: 'assets/guide/guide-1.jpg',
       desc: '实时汇总全账户净资产与累计记账天数；「粮仓余粮」不卖投资，直接算出仅靠活期现金还能安稳维持多少天。',
       actionLabel: '去看看总览',
       actionType: 'overview'
     },
     {
-      title: '🐱 喵管家：一句话记账 & 本地查账',
+      title: '喵管家：一句话记账 & 本地查账',
       img: 'assets/guide/guide-2.jpg',
       desc: '点击右下角悬浮猫咪即可对话：说「午饭25」自动分类记账，问「本月餐饮花了多少」「余粮够吃几天」纯本地秒出统计。',
       actionLabel: '唤醒喵管家',
       actionType: 'butler'
     },
     {
-      title: '🏦 母子账户树 & 一键内部拆分',
+      title: '母子账户树 & 一键内部拆分',
       img: 'assets/guide/guide-3.jpg',
-      desc: '同一银行下可建活期/理财/存款子账户，母账户自动汇总绝不重复累加；支持用「⚖️ 拆分」将原余额一键划入多个子账户。',
+      desc: '同一银行下可建活期/理财/存款子账户，母账户自动汇总绝不重复累加；支持用「拆分」将原余额一键划入多个子账户。',
       actionLabel: '去管理账户',
       actionType: 'accounts'
     },
     {
-      title: '📷 离线 OCR 批量识别小票/长图',
+      title: '离线 OCR 批量识别小票/长图',
       img: 'assets/guide/guide-4.jpg',
       desc: '在流水页点击「智能识别票据/长图」，即可离线识别微信、支付宝账单长图或纸质小票，逐笔核对后一键批量入账。',
       actionLabel: '去流水识图',
       actionType: 'flow'
     },
     {
-      title: '📊 统计图表 · 日历 · 🧱 物记',
+      title: '统计图表 · 日历 · 物记',
       img: 'assets/guide/guide-5.jpg',
       desc: '同一行切换收支环形图、日历账单与「物记」；录入手机/电脑等实物购买日与价格，自动算清每天摊销成本。',
       actionLabel: '去看看物记',
       actionType: 'things'
     },
     {
-      title: '🔁 常付：周期固定支出与包月管理',
+      title: '常付：周期固定支出与包月管理',
       img: 'assets/guide/guide-11.jpg',
       desc: '在「统计 ➔ 常付」管理房租、话费、连续包月/季付/年卡等固定支出，自动折算月均保底成本；支持历史流水自动发现、到点「一键记入流水」，也可直接对喵管家说「常付 视频VIP 25 每月17号」。',
       actionLabel: '去看看常付',
       actionType: 'recurring'
     },
     {
-      title: '🔖 待报销 / 借出闭环',
+      title: '待报销 / 借出闭环',
       img: 'assets/guide/guide-7.jpg',
       desc: '记账或对喵管家说「吃饭299待报销 老李」「借给小王500」即可标记：账户真实扣款但不计入本月消费饼图；回款时可直接在总览或问管家一键核销恢复余额。',
       actionLabel: '查看待报销',
       actionType: 'reimbursement'
     },
     {
-      title: '💼 生命工时折算 & 🐟 带薪摸鱼回本',
+      title: '生命工时折算 & 带薪摸鱼回本',
       img: 'assets/guide/guide-8.jpg',
       desc: '在「设置 ➔ 总览设置」填入月到手收入与月工作时长后，支出与「物记」会自动折算成工资时长；总览「带薪摸鱼」卡片支持按秒打卡或固定时长预设（仅娱乐统计，不计入真实余额）。',
       actionLabel: '去设置工时',
       actionType: 'market'
     },
     {
-      title: '📖 专题账本 & 关键词自动归类',
+      title: '专题账本 & 关键词自动归类',
       img: 'assets/guide/guide-9.jpg',
       desc: '全局账户余额保持唯一，流水可按「日常 / 养宠 / 装修 / 旅行」等专题账本独立筛选与导出；设置关键词或对喵管家说「课本500学习账本」即可自动归类。',
       actionLabel: '去管理账本',
       actionType: 'books'
     },
     {
-      title: '🔒 本地隐私 · CSV 迁移 & JSON 备份',
+      title: '本地隐私 · CSV 迁移 & JSON 备份',
       img: 'assets/guide/guide-10.jpg',
       desc: '全部数据纯本地存储，支持暗号锁防护；在「设置 ➔ 重置设置」可一键导出/导入全量 JSON 备份，或导入第三方账本 CSV 账单（支持不改当前余额与自动去重）。',
       actionLabel: '打开数据与备份',

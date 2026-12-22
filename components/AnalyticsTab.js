@@ -30,7 +30,7 @@
             :class="{ active: analyticsSubView === 'chart' }"
             @click="analyticsSubView = 'chart'"
           >
-            📊 图表
+            <img src="icons/category/图表.png" style="width:15px;height:15px;object-fit:contain;vertical-align:-2px;margin-right:3px;" alt=""> 图表
           </button>
           <button
             class="pill"
@@ -38,7 +38,7 @@
             :class="{ active: analyticsSubView === 'calendar' }"
             @click="analyticsSubView = 'calendar'"
           >
-            📅 日历
+            <img src="icons/category/日历.png" style="width:15px;height:15px;object-fit:contain;vertical-align:-2px;margin-right:3px;" alt=""> 日历
           </button>
           <button
             class="pill"
@@ -46,7 +46,7 @@
             :class="{ active: analyticsSubView === 'things' }"
             @click="analyticsSubView = 'things'"
           >
-            🧱 物记
+            <img src="icons/category/物记实体资产.png" style="width:15px;height:15px;object-fit:contain;vertical-align:-2px;margin-right:3px;" alt=""> 物记
           </button>
           <button
             class="pill"
@@ -54,7 +54,7 @@
             :class="{ active: analyticsSubView === 'recurring' }"
             @click="analyticsSubView = 'recurring'"
           >
-            🔁 常付
+            <img src="icons/category/常付订阅.png" style="width:15px;height:15px;object-fit:contain;vertical-align:-2px;margin-right:3px;" alt=""> 常付
           </button>
         </div>
 
@@ -63,7 +63,7 @@
         <div class="card">
           <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
             <div style="display: flex; align-items: center; gap: 8px;">
-              <span style="font-size: 18px;">📊</span>
+              <img src="icons/category/图表.png" style="width:18px;height:18px;object-fit:contain;" alt="">
               <span style="font-weight: 800; font-size: 16px; color: var(--text-main);">{{ analyticsTimeMode === 'year' ? '年度流水统计分析' : '月度流水统计分析' }}</span>
             </div>
 
@@ -79,14 +79,14 @@
                 class="pill pill-select"
                 :class="{ active: analyticsFilterBook !== '' }"
               >
-                <option value="">📖 全部账本</option>
-                <option value="__daily__">📋 日常账本</option>
-                <option v-for="b in availableBooks" :key="b" :value="b">📖 {{ b }}</option>
+                <option value="">全部账本</option>
+                <option value="__daily__">日常账本</option>
+                <option v-for="b in availableBooks" :key="b" :value="b">{{ b }}</option>
               </select>
 
               <!-- 原生月份选择器 (胶囊视觉居中 + 原生月历选择器浮层) -->
               <div v-if="analyticsTimeMode === 'month'" style="display: flex; align-items: center; gap: 6px;">
-                <button class="btn-sm analytics-step-btn" @click="changeAnalyticsMonth(-1)" title="上个月">◀</button>
+                <button class="btn-sm analytics-step-btn" @click="changeAnalyticsMonth(-1)" title="上个月"><app-icon name="chevron-left" :size="13" /></button>
                 <label class="analytics-month-picker-wrap" title="选择统计月份">
                   <span class="analytics-period-pill">{{ formattedAnalyticsMonth }}</span>
                   <input
@@ -97,16 +97,16 @@
                     @click="openAnalyticsMonthPicker"
                   />
                 </label>
-                <button class="btn-sm analytics-step-btn" @click="changeAnalyticsMonth(1)" title="下个月">▶</button>
+                <button class="btn-sm analytics-step-btn" @click="changeAnalyticsMonth(1)" title="下个月"><app-icon name="chevron-right" :size="13" /></button>
               </div>
 
               <!-- 年度快速步进选择器 -->
               <div v-else style="display: flex; align-items: center; gap: 6px;">
-                <button class="btn-sm analytics-step-btn" @click="changeAnalyticsYear(-1)" title="上一年">◀</button>
+                <button class="btn-sm analytics-step-btn" @click="changeAnalyticsYear(-1)" title="上一年"><app-icon name="chevron-left" :size="13" /></button>
                 <span class="analytics-period-pill">
                   {{ selectedAnalyticsYear }} 年
                 </span>
-                <button class="btn-sm analytics-step-btn" @click="changeAnalyticsYear(1)" title="下一年">▶</button>
+                <button class="btn-sm analytics-step-btn" @click="changeAnalyticsYear(1)" title="下一年"><app-icon name="chevron-right" :size="13" /></button>
               </div>
             </div>
           </div>
@@ -155,7 +155,7 @@
           </div>
 
           <div v-if="monthlyCategoryExpenses.length === 0" class="empty-state">
-            <div class="empty-icon">🍃</div>
+            <div class="empty-icon"><app-icon name="info" :size="28"></app-icon></div>
             <div>该{{ analyticsTimeMode === 'year' ? '年份' : '月份' }}暂无支出流水记录</div>
           </div>
 
@@ -245,13 +245,13 @@
         <div class="card">
           <div class="card-header">
             <div class="card-title">
-              <span>💰 收入分类排行</span>
+              <span><app-icon name="trending-up" :size="14"></app-icon> 收入分类排行</span>
             </div>
             <span style="font-size: 12px; color: var(--text-muted);">按收入金额降序</span>
           </div>
 
           <div v-if="monthlyCategoryIncomes.length === 0" class="empty-state">
-            <div class="empty-icon">🌱</div>
+            <div class="empty-icon"><app-icon name="trending-up" :size="28"></app-icon></div>
             <div>该{{ analyticsTimeMode === 'year' ? '年份' : '月份' }}暂无收入流水记录</div>
           </div>
 
@@ -340,13 +340,13 @@
           <div class="card">
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
               <div style="display: flex; align-items: center; gap: 8px;">
-                <span style="font-size: 18px;">📅</span>
+                <img src="icons/category/日历.png" style="width:18px;height:18px;object-fit:contain;" alt="">
                 <span style="font-weight: 800; font-size: 16px; color: var(--text-main);">{{ calendarYear }} 年 {{ calendarMonth }} 月日账单</span>
               </div>
               <div style="display: flex; align-items: center; gap: 6px;">
-                <button class="btn-sm" @click="changeCalendarMonth(-1)" title="上个月">◀</button>
+                <button class="btn-sm" @click="changeCalendarMonth(-1)" title="上个月"><app-icon name="chevron-left" :size="13" /></button>
                 <button class="btn-sm" @click="jumpToToday" title="返回今天">今天</button>
-                <button class="btn-sm" @click="changeCalendarMonth(1)" title="下个月">▶</button>
+                <button class="btn-sm" @click="changeCalendarMonth(1)" title="下个月"><app-icon name="chevron-right" :size="13" /></button>
               </div>
             </div>
 
@@ -415,7 +415,7 @@
           <div class="card">
             <div class="card-header">
               <div class="card-title">
-                <span>📋 {{ selectedCalendarDate }} 账单明细</span>
+                <span><app-icon name="list" :size="14" /> {{ selectedCalendarDate }} 账单明细</span>
               </div>
               <div style="display: flex; align-items: center; gap: 8px;">
                 <span style="font-size: 11.5px; color: var(--text-muted);">
@@ -435,7 +435,7 @@
             </div>
 
             <div v-if="selectedDateTransactions.length === 0" class="empty-state" style="padding: 16px;">
-              <div class="empty-icon">🍃</div>
+              <div class="empty-icon"><app-icon name="info" :size="28"></app-icon></div>
               <div style="font-size: 12.5px; color: var(--text-muted);">当日无流水明细</div>
               <button class="btn-primary" style="margin-top: 8px; font-size: 12px; padding: 6px 12px;" @click="openNewTxWithDate(selectedCalendarDate)">
                 在该日记一笔
@@ -458,18 +458,18 @@
                   <div class="tx-details">
                     <div class="tx-category">
                       {{ item.category }}
-                      <span v-if="item.receiptImage" class="badge-receipt" @click.stop="previewReceipt(item.receiptImage)">🧾 凭证</span>
+                      <span v-if="item.receiptImage" class="badge-receipt" @click.stop="previewReceipt(item.receiptImage)"><app-icon name="receipt" :size="11" /> 凭证</span>
                       <span v-if="item.isAdjustment" class="tx-tag">校准</span>
-                      <span v-if="item.reimbursementStatus === 'pending'" class="tx-tag" style="background: rgba(245, 158, 11, 0.16); color: #b45309;">🔖 待报销</span>
-                      <span v-else-if="item.reimbursementStatus === 'settled'" class="tx-tag" style="background: rgba(16, 185, 129, 0.14); color: #059669;">✅ 已报销</span>
-                      <span v-else-if="item.isReimbursementSettlement" class="tx-tag" style="background: rgba(16, 185, 129, 0.14); color: #059669;">💰 报销回款</span>
-                  <span v-if="item.type === 'expense' && refundOffsetMap.get(item.id) > 0" class="tx-tag" style="background: rgba(16, 185, 129, 0.14); color: #059669;">↩️ 已退款冲销 ¥{{ formatNumber(refundOffsetMap.get(item.id)) }}</span>
-                  <span v-if="item.type === 'income' && item.refundForTxId" class="tx-tag" style="background: rgba(14, 165, 233, 0.14); color: #0284c7;">🔗 冲销原支出</span>
-                      <span v-if="item.book" class="tx-tag" style="background: rgba(99, 102, 241, 0.12); color: #4f46e5;">📖 {{ item.book }}</span>
+                      <span v-if="item.reimbursementStatus === 'pending'" class="tx-tag" style="background: rgba(245, 158, 11, 0.16); color: #b45309;"><img src="icons/category/待报销小账本.png" style="width:12px;height:12px;object-fit:contain;vertical-align:-2px;" alt=""> 待报销</span>
+                      <span v-else-if="item.reimbursementStatus === 'settled'" class="tx-tag" style="background: rgba(16, 185, 129, 0.14); color: #059669;"><app-icon name="check-circle" :size="11" /> 已报销</span>
+                      <span v-else-if="item.isReimbursementSettlement" class="tx-tag" style="background: rgba(16, 185, 129, 0.14); color: #059669;"><app-icon name="check-circle" :size="11"></app-icon> 报销回款</span>
+                  <span v-if="item.type === 'expense' && refundOffsetMap.get(item.id) > 0" class="tx-tag" style="background: rgba(16, 185, 129, 0.14); color: #059669;"><app-icon name="undo" :size="11" /> 已退款冲销 ¥{{ formatNumber(refundOffsetMap.get(item.id)) }}</span>
+                  <span v-if="item.type === 'income' && item.refundForTxId" class="tx-tag" style="background: rgba(14, 165, 233, 0.14); color: #0284c7;"><app-icon name="link" :size="11" /> 冲销原支出</span>
+                      <span v-if="item.book" class="tx-tag" style="background: rgba(99, 102, 241, 0.12); color: #4f46e5;"><app-icon name="book" :size="11" /> {{ item.book }}</span>
                     </div>
                     <div class="tx-meta">
-                      {{ item.accountId ? getAccountName(item.accountId) : '纯流水' }}
-                      <span v-if="item.toAccountId"> → {{ getAccountName(item.toAccountId) }}</span>
+                      <img v-if="item.accountId && getAccountIconById(item.accountId)" :src="getAccountIconById(item.accountId)" style="width:12px;height:12px;object-fit:contain;vertical-align:-2px;margin-right:2px;" alt="">{{ item.accountId ? getAccountName(item.accountId) : '纯流水' }}
+                      <span v-if="item.toAccountId"> → <img v-if="getAccountIconById(item.toAccountId)" :src="getAccountIconById(item.toAccountId)" style="width:12px;height:12px;object-fit:contain;vertical-align:-2px;margin-right:2px;" alt="">{{ getAccountName(item.toAccountId) }}</span>
                       <span v-if="item.reimbursementTarget"> · 报销方: {{ item.reimbursementTarget }}</span>
                       <span v-if="item.notes"> ({{ item.notes }})</span>
                     </div>
@@ -482,7 +482,7 @@
                     ¥ {{ hideAmount ? '•••' : formatNumber(item.amount) }}
                   </div>
                   <div v-if="!hideAmount && item.type === 'expense' && formatWorkHours(item.amount)" style="font-size: 11px; line-height: 17px; color: var(--text-muted);">
-                    💼 抵 {{ formatWorkHours(item.amount) }}
+                    <img src="icons/category/带薪摸鱼.png" style="width:12px;height:12px;object-fit:contain;vertical-align:-2px;margin-right:2px;" alt="">抵 {{ formatWorkHours(item.amount) }}
                   </div>
                   <button
                     class="btn-sm danger"
@@ -569,7 +569,7 @@
 
           <!-- 陪伴中列表 -->
           <div v-if="filteredActivePhysicalAssets.length === 0" class="card empty-state" style="padding: 36px 20px;">
-            <div class="empty-icon">🧱</div>
+            <div class="empty-icon"><img src="icons/category/物记实体资产.png" style="width:36px;height:36px;object-fit:contain;" alt=""></div>
             <div>当前暂无陪伴中物品记录，点击右上角「＋ 新增」记录你的第一件实体资产吧</div>
           </div>
 
@@ -603,7 +603,7 @@
                   已用 {{ item.usedDays }} 天
                 </span>
                 <div v-if="!hideAmount && formatWorkHours(item.price)" style="font-size: 10.5px; color: var(--text-muted); margin-top: 3px;">
-                  💼 购入抵 {{ formatWorkHours(item.price) }}
+                  <img src="icons/category/带薪摸鱼.png" style="width:12px;height:12px;object-fit:contain;vertical-align:-2px;margin-right:2px;" alt="">购入抵 {{ formatWorkHours(item.price) }}
                 </div>
               </div>
             </div>
@@ -612,7 +612,7 @@
           <!-- 历史已告别折叠区 -->
           <div v-if="retiredPhysicalAssets.length > 0" style="margin-top: 4px;">
             <button type="button" class="things-retired-toggle" @click="thingsRetiredExpanded = !thingsRetiredExpanded">
-              <span>📦 历史已告别物品 ({{ retiredPhysicalAssets.length }} 件 · 不计入当前每日支出)</span>
+              <span><app-icon name="box" :size="14" /> 历史已告别物品 ({{ retiredPhysicalAssets.length }} 件 · 不计入当前每日支出)</span>
               <span>{{ thingsRetiredExpanded ? '收起 ▴' : '展开 ▾' }}</span>
             </button>
             <div v-if="thingsRetiredExpanded" style="display: flex; flex-direction: column; gap: 10px; margin-top: 10px;">
@@ -672,15 +672,15 @@
 
             <div class="analytics-summary-grid" style="margin-top: 0;">
               <div class="analytics-stat-card">
-                <span class="analytics-stat-label">🏠 刚性开支</span>
+                <span class="analytics-stat-label" style="display:inline-flex;align-items:center;gap:4px;"><img src="icons/category/刚性支出.png" style="width:14px;height:14px;object-fit:contain;" alt=""> 刚性开支</span>
                 <span class="analytics-stat-val">¥{{ hideAmount ? '•••' : formatNumber(recurringSummary.fixedSum) }}</span>
               </div>
               <div class="analytics-stat-card">
-                <span class="analytics-stat-label">📱 会员订阅</span>
+                <span class="analytics-stat-label" style="display:inline-flex;align-items:center;gap:4px;"><img src="icons/category/会员订阅.png" style="width:14px;height:14px;object-fit:contain;" alt=""> 会员订阅</span>
                 <span class="analytics-stat-val">¥{{ hideAmount ? '•••' : formatNumber(recurringSummary.softSum) }}</span>
               </div>
               <div class="analytics-stat-card">
-                <span class="analytics-stat-label">⚠️ 临近扣费</span>
+                <span class="analytics-stat-label" style="display:inline-flex;align-items:center;gap:4px;"><img src="icons/category/临近扣费.png" style="width:14px;height:14px;object-fit:contain;" alt=""> 临近扣费</span>
                 <span class="analytics-stat-val nowrap-stat" :style="{ color: recurringSummary.dueSoonCount > 0 ? '#d97706' : 'var(--text-main)' }">
                   {{ recurringSummary.dueSoonCount }} 项
                 </span>
@@ -691,7 +691,7 @@
           <!-- 历史流水自动发现 -->
           <div v-if="detectedRecurringBills.length > 0" class="card" style="background: linear-gradient(135deg, rgba(239, 246, 255, 0.9), rgba(245, 243, 255, 0.9)); border: 1px solid rgba(59, 130, 246, 0.22);">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-              <span style="font-size: 12.5px; font-weight: 800; color: #1d4ed8;">🔍 检测到周期重复扣款</span>
+              <span style="font-size: 12.5px; font-weight: 800; color: #1d4ed8;"><app-icon name="search" :size="13" /> 检测到周期重复扣款</span>
               <span style="font-size: 11px; color: var(--text-muted);">可一键纳入常付</span>
             </div>
             <div style="display: flex; flex-direction: column; gap: 7px;">
@@ -718,7 +718,7 @@
 
           <!-- 空状态 -->
           <div v-if="activeSoftRecurring.length === 0 && activeFixedRecurring.length === 0 && pausedRecurringBills.length === 0" class="card" style="text-align: center; padding: 28px 16px;">
-            <div style="font-size: 32px; margin-bottom: 8px;">🔁</div>
+            <div style="margin-bottom: 8px;"><img src="icons/category/常付订阅.png" style="width:34px;height:34px;object-fit:contain;" alt=""></div>
             <div style="font-size: 14px; font-weight: 700; color: var(--text-main);">还没有添加常付项目</div>
             <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px; line-height: 1.5;">
               支持按月、按季、按年登记房租、话费、年卡/月卡会员等固定支出；也可以直接对「喵管家」说「常付 视频VIP 25 每月17号」。
@@ -730,12 +730,12 @@
 
           <!-- 会员与软件订阅 + 刚性固定开支（统一对称卡片结构） -->
           <template v-for="sec in [
-            { key: 'soft', title: '📱 会员与软件订阅（防忘退订）', icon: '📱', items: activeSoftRecurring },
-            { key: 'fixed', title: '🏠 刚性固定开支（到期一键入账）', icon: '🏠', items: activeFixedRecurring }
+            { key: 'soft', title: '会员与软件订阅（防忘退订）', pngIcon: 'icons/category/会员订阅.png', items: activeSoftRecurring },
+            { key: 'fixed', title: '刚性固定开支（到期一键入账）', pngIcon: 'icons/category/刚性支出.png', items: activeFixedRecurring }
           ]" :key="sec.key">
             <template v-if="sec.items.length > 0">
               <div style="display: flex; justify-content: space-between; align-items: center; padding: 0 2px; font-size: 12px; font-weight: 700; color: var(--text-muted);">
-                <span>{{ sec.title }}</span>
+                <span style="display:inline-flex;align-items:center;gap:5px;"><img :src="sec.pngIcon" style="width:15px;height:15px;object-fit:contain;" alt=""> {{ sec.title }}</span>
                 <span>{{ sec.items.length }} 项</span>
               </div>
               <div style="display: flex; flex-direction: column; gap: 9px;">
@@ -752,7 +752,7 @@
                   <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
                     <div style="display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1;">
                       <div class="tx-icon-badge" style="width: 38px; height: 38px; flex-shrink: 0;">
-                        <span>{{ sec.icon }}</span>
+                        <img :src="getCategoryImg(item.category) || sec.pngIcon" class="w-10 h-10 object-contain" :alt="item.category || sec.title" />
                       </div>
                       <div style="min-width: 0;">
                         <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
@@ -762,7 +762,7 @@
                           <span v-else-if="item.isDueSoon" style="font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 6px; background: rgba(245, 158, 11, 0.18); color: #b45309;">{{ item.dueDaysLeft === 0 ? '今日扣费' : item.dueDaysLeft + '天内扣费' }}</span>
                         </div>
                         <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">
-                          {{ item.scheduleText }} · {{ item.category || '其他支出' }} · {{ getAccountLabelById(item.accountId) }}
+                          {{ item.scheduleText }} · {{ item.category || '其他支出' }} · <img v-if="item.accountId && getAccountIconById(item.accountId)" :src="getAccountIconById(item.accountId)" style="width:12px;height:12px;object-fit:contain;vertical-align:-2px;margin-right:2px;" alt="">{{ getAccountLabelById(item.accountId) }}
                         </div>
                       </div>
                     </div>
@@ -814,7 +814,7 @@
               style="width: 100%; height: 36px; justify-content: space-between; padding: 0 12px; border-style: dashed; border-radius: 12px; font-size: 12px;"
               @click="showArchivedRecurring = !showArchivedRecurring"
             >
-              <span>📦 已停用 / 已退订（{{ pausedRecurringBills.length }} 项）</span>
+              <span><app-icon name="box" :size="14" /> 已停用 / 已退订（{{ pausedRecurringBills.length }} 项）</span>
               <span>{{ showArchivedRecurring ? '收起 ▴' : '展开 ▾' }}</span>
             </button>
             <div v-if="showArchivedRecurring" style="display: flex; flex-direction: column; gap: 8px; margin-top: 8px;">

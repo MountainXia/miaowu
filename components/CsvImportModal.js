@@ -34,7 +34,7 @@
         <div class="modal-box" style="max-width: 520px; max-height: 88vh; display: flex; flex-direction: column;">
           <div class="modal-header" style="margin-bottom: 10px;">
             <div class="modal-title" style="display: flex; align-items: center; gap: 6px;">
-              <span>📥</span>
+              <app-icon name="download" :size="16" />
               <span>{{ csvImportState.sourceType === 'wechat' ? '导入微信支付账单 (CSV)' : (csvImportState.sourceType === 'alipay' ? '导入支付宝回单 (CSV)' : '导入第三方账单 (CSV)') }}</span>
             </div>
             <button class="btn-close" :disabled="csvImportState.importing" @click="$emit('close')">✕</button>
@@ -44,7 +44,7 @@
             <!-- 1. 文件汇总概览 -->
             <div style="padding: 11px 13px; border-radius: 12px; background: var(--bg-subtle); border: 1px solid var(--border-subtle);">
               <div style="font-size: 12.5px; font-weight: 700; color: var(--text-main); display: flex; justify-content: space-between; align-items: center; gap: 8px;">
-                <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">📄 {{ csvImportState.fileName }}</span>
+                <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"><app-icon name="file" :size="13" /> {{ csvImportState.fileName }}</span>
                 <span style="font-size: 11px; color: var(--primary); flex-shrink: 0;">{{ csvImportState.dateRange }}</span>
               </div>
               <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; font-size: 12px;">
@@ -56,14 +56,14 @@
                 <span style="color: #10b981;">收入 ¥{{ formatNumber(csvImportPreview.incomeSum) }}</span>
               </div>
               <div v-if="csvImportState.uniqueBooks && csvImportState.uniqueBooks.length > 0" style="margin-top: 6px; font-size: 11px; color: #4f46e5; font-weight: 600;">
-                📖 识别到账本：{{ csvImportState.uniqueBooks.join('、') }}（将自动写入「所属账本」，可在流水/统计独立筛选与导出）
+                <app-icon name="book" :size="12"></app-icon> 识别到账本：{{ csvImportState.uniqueBooks.join('、') }}（将自动写入「所属账本」，可在流水/统计独立筛选与导出）
               </div>
             </div>
 
             <!-- 1.5 低置信度待确认聚合区 -->
             <div v-if="csvPendingGroups.length > 0" style="padding: 10px 12px; border-radius: 12px; background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.35);">
               <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap;">
-                <span style="font-size: 12px; font-weight: 800; color: #b45309;">⚠️ 待确认商户/好友 ({{ csvPendingGroups.length }} 项)</span>
+                <span style="font-size: 12px; font-weight: 800; color: #b45309;"><app-icon name="alert" :size="13" /> 待确认商户/好友 ({{ csvPendingGroups.length }} 项)</span>
                 <div style="display: flex; align-items: center; gap: 5px;">
                   <button type="button" class="btn-sm" style="padding: 2px 7px; font-size: 10.5px; border-radius: 6px;" @click="$emit('select-unassigned')">选未归类</button>
                   <button type="button" class="btn-sm" style="padding: 2px 7px; font-size: 10.5px; border-radius: 6px;" @click="$emit('select-all')">全选</button>
@@ -94,7 +94,7 @@
                         <span style="font-size: 10.5px; padding: 1px 5px; border-radius: 4px; flex-shrink: 0;" :style="{ background: grp.type === 'income' ? 'rgba(16,185,129,0.14)' : 'rgba(239,68,68,0.12)', color: grp.type === 'income' ? '#059669' : '#dc2626' }">{{ grp.type === 'income' ? '收' : '支' }}</span>
                         <span style="overflow: hidden; text-overflow: ellipsis;">{{ grp.label }}</span>
                         <span style="font-size: 10px; padding: 1px 6px; border-radius: 999px; flex-shrink: 0; font-weight: 600;" :style="grp.isFriendAction ? 'background: rgba(148,163,184,0.18); color: #475569;' : 'background: rgba(14,165,233,0.12); color: #0284c7;'">
-                          {{ grp.isFriendAction ? '👤 仅本次' : '🏪 记住商铺' }}
+                          {{ grp.isFriendAction ? '仅本次' : '记住商铺' }}
                         </span>
                       </div>
                       <div style="font-size: 10.5px; color: var(--text-muted); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
@@ -129,7 +129,7 @@
 
             <!-- 2. 余额处理模式 -->
             <div style="padding: 10px 12px; border-radius: 12px; background: rgba(59, 130, 246, 0.06); border: 1px solid rgba(59, 130, 246, 0.22);">
-              <div style="font-size: 12px; font-weight: 700; color: var(--text-main); margin-bottom: 6px;">⚖️ 余额处理方式</div>
+              <div style="font-size: 12px; font-weight: 700; color: var(--text-main); margin-bottom: 6px;"><app-icon name="balance" :size="13" /> 余额处理方式</div>
               <label style="display: flex; align-items: flex-start; gap: 8px; cursor: pointer; font-size: 12px; margin-bottom: 6px;">
                 <input type="radio" value="skip" v-model="csvImportState.balanceMode" style="margin-top: 2px; accent-color: var(--primary);" />
                 <span>
@@ -149,9 +149,9 @@
             <!-- 3. 账户映射 -->
             <div v-if="csvImportState.uniqueAccounts.length > 0" style="padding: 10px 12px; border-radius: 12px; background: var(--bg-subtle); border: 1px solid var(--border-subtle);">
               <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap;">
-                <span style="font-size: 12px; font-weight: 700; color: var(--text-main);">🏦 账户映射 ({{ csvImportState.uniqueAccounts.length }} 个)</span>
+                <span style="font-size: 12px; font-weight: 700; color: var(--text-main);"><app-icon name="bank" :size="13"></app-icon> 账户映射 ({{ csvImportState.uniqueAccounts.length }} 个)</span>
                 <button type="button" class="btn-sm" style="padding: 2px 8px; font-size: 11px; border-radius: 999px; color: var(--primary); border-color: var(--primary); font-weight: 700;" @click="$emit('set-all-pure')">
-                  ⚡ 全部只记纯流水（不改任何账户）
+                  <app-icon name="zap" :size="12" /> 全部只记纯流水（不改任何账户）
                 </button>
               </div>
               <div style="display: flex; flex-direction: column; gap: 7px;">
@@ -159,8 +159,8 @@
                   <span style="flex: 1; min-width: 0; font-size: 12px; color: var(--text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" :title="extAcc">{{ extAcc }}</span>
                   <span style="font-size: 11px; color: var(--text-muted);">➔</span>
                   <select v-model="csvImportState.accountMap[extAcc]" class="form-select" style="width: 54%; height: 32px; min-height: 32px; font-size: 11.5px; padding: 0 24px 0 8px;">
-                    <option value="__create__">✨ 自动新建「{{ extAcc }}」</option>
-                    <option value="__pure__">⚡ 导入为纯流水（不绑账户）</option>
+                    <option value="__create__">自动新建「{{ extAcc }}」</option>
+                    <option value="__pure__">导入为纯流水（不绑账户）</option>
                     <template v-for="sec in groupedTxAccountSections" :key="sec.key">
                       <optgroup v-if="sec.isGroup" :label="sec.label">
                         <option v-for="acc in sec.items" :key="acc.id" :value="acc.id">归入：{{ acc.label }}</option>
@@ -175,7 +175,7 @@
             <!-- 4. 分类映射与备注智能修正 -->
             <div v-if="csvImportState.uniqueCatKeys.length > 0" style="padding: 10px 12px; border-radius: 12px; background: var(--bg-subtle); border: 1px solid var(--border-subtle);">
               <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap;">
-                <span style="font-size: 12px; font-weight: 700; color: var(--text-main);">🏷️ 分类映射 ({{ csvImportState.uniqueCatKeys.length }} 项)</span>
+                <span style="font-size: 12px; font-weight: 700; color: var(--text-main);"><app-icon name="tag" :size="13"></app-icon> 分类映射 ({{ csvImportState.uniqueCatKeys.length }} 项)</span>
                 <label style="display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--primary); font-weight: 600; cursor: pointer;">
                   <input type="checkbox" v-model="csvImportState.smartRefineByNotes" style="accent-color: var(--primary);" />
                   <span>按备注智能修正（如打车➔交通出行、猫粮➔日用百货）</span>
@@ -192,7 +192,7 @@
                   <span style="font-size: 11px; color: var(--text-muted);">➔</span>
                   <select v-model="csvImportState.categoryMap[ck.key]" class="form-select" style="width: 54%; height: 32px; min-height: 32px; font-size: 11.5px; padding: 0 24px 0 8px;">
                     <option v-for="cat in (ck.type === 'income' ? incomeCategories : expenseCategories)" :key="cat.name" :value="cat.name">
-                      {{ cat.emoji }} {{ cat.name }}
+                      {{ cat.name }}
                     </option>
                   </select>
                 </div>
@@ -201,7 +201,7 @@
 
             <!-- 5. 抽样预览前 5 笔 -->
             <div v-if="csvImportPreview.sampleRows.length > 0" style="padding: 10px 12px; border-radius: 12px; background: var(--bg-card); border: 1px solid var(--border-subtle);">
-              <div style="font-size: 11.5px; font-weight: 700; color: var(--text-muted); margin-bottom: 6px;">👀 预览前 {{ csvImportPreview.sampleRows.length }} 笔解析结果</div>
+              <div style="font-size: 11.5px; font-weight: 700; color: var(--text-muted); margin-bottom: 6px;"><app-icon name="eye" :size="12"></app-icon> 预览前 {{ csvImportPreview.sampleRows.length }} 笔解析结果</div>
               <div v-for="(r, idx) in csvImportPreview.sampleRows" :key="idx" style="display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px dashed var(--border-subtle); font-size: 11.5px;">
                 <div style="min-width: 0;">
                   <div style="font-weight: 700; color: var(--text-main);">
@@ -220,7 +220,7 @@
 
             <!-- 6. 简明导入规则说明 -->
             <div style="padding: 9px 11px; border-radius: 10px; background: var(--bg-subtle); border: 1px dashed var(--border-subtle); font-size: 11px; color: var(--text-muted); line-height: 1.55;">
-              <div style="font-weight: 700; color: var(--text-main); margin-bottom: 3px;">💡 导入后说明</div>
+              <div style="font-weight: 700; color: var(--text-main); margin-bottom: 3px;"><app-icon name="info" :size="12"></app-icon> 导入后说明</div>
               <div>1. <b>防重与余额</b>：按官方单号及流水指纹自动去重；默认「仅补录历史流水」不改现有账户余额，也可点「全部只记纯流水」。</div>
               <div>2. <b>智能归类</b>：商铺选一次分类会永久记住；好友转账/群收款仅本次生效（≤¥30 默认餐饮）；还款自动转为「内部转账」不重复计支出。</div>
               <div>3. <b>随时可撤</b>：24 小时内可在「流水顶部」或「设置 → 数据管理」按批次一键撤销删除本次导入。</div>

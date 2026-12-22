@@ -53,7 +53,7 @@
           <!-- 📷 OCR 智能识别票据/长图快捷入口 -->
           <div v-if="!editingTxId" style="margin-bottom: 12px;">
             <label for="ocr-file-input" class="btn-ocr-trigger" @click="ocrFileInputRef && (ocrFileInputRef.value = '')">
-              <span style="font-size: 16px;">📷</span> 智能识别票据/长图 (OCR 批量入账)
+              <app-icon name="camera" :size="15" /> 智能识别票据/长图 (OCR 批量入账)
             </label>
           </div>
 
@@ -99,7 +99,7 @@
               />
             </div>
             <div v-if="txForm.type === 'expense' && Number(txForm.amount) > 0 && formatWorkHours(txForm.amount)" style="margin-top: 6px; font-size: 12px; font-weight: 600; color: #b45309; background: rgba(245, 158, 11, 0.12); padding: 4px 10px; border-radius: 8px; display: inline-flex; align-items: center; gap: 4px;">
-              💼 这笔支出 ≈ {{ formatWorkHours(txForm.amount) }}
+              <img src="icons/category/带薪摸鱼.png" style="width:14px;height:14px;object-fit:contain;vertical-align:-2px;margin-right:4px;" alt="">这笔支出 ≈ {{ formatWorkHours(txForm.amount) }}
             </div>
           </div>
 
@@ -112,7 +112,7 @@
                   <img v-if="getSelectedAccount(txForm.accountId) && getAccountIconImg(getSelectedAccount(txForm.accountId))" :src="getAccountIconImg(getSelectedAccount(txForm.accountId))" class="w-10 h-10 object-contain" style="width: 20px; height: 20px;" alt="" />
                   <span v-else-if="getSelectedAccount(txForm.accountId)" style="font-size: 16px;">{{ getSelectedAccount(txForm.accountId).icon }}</span>
                   <img v-else-if="getCategoryImg('wallet')" :src="getCategoryImg('wallet')" class="w-10 h-10 object-contain" style="width: 20px; height: 20px;" alt="" />
-                  <span v-else style="font-size: 15px;">🏷️</span>
+                  <app-icon v-else name="tag" :size="15"></app-icon>
                 </span>
                 <select v-model="txForm.accountId" class="form-select" style="min-width: 0; width: 100%; box-sizing: border-box; padding-left: 36px;">
                   <option value="">纯流水 (不计入账户)</option>
@@ -144,7 +144,7 @@
                 <span style="position: absolute; left: 10px; pointer-events: none; display: flex; align-items: center; z-index: 1;">
                   <img v-if="getSelectedAccount(txForm.accountId) && getAccountIconImg(getSelectedAccount(txForm.accountId))" :src="getAccountIconImg(getSelectedAccount(txForm.accountId))" class="w-10 h-10 object-contain" style="width: 20px; height: 20px;" alt="" />
                   <span v-else-if="getSelectedAccount(txForm.accountId)" style="font-size: 16px;">{{ getSelectedAccount(txForm.accountId).icon }}</span>
-                  <span v-else style="font-size: 15px;">💳</span>
+                  <app-icon v-else name="bank" :size="15"></app-icon>
                 </span>
                 <select v-model="txForm.accountId" class="form-select" style="min-width: 0; width: 100%; box-sizing: border-box; padding-left: 36px;">
                   <template v-for="sec in groupedTxAccountSections" :key="sec.key">
@@ -167,7 +167,7 @@
                 <span style="position: absolute; left: 10px; pointer-events: none; display: flex; align-items: center; z-index: 1;">
                   <img v-if="getSelectedAccount(txForm.toAccountId) && getAccountIconImg(getSelectedAccount(txForm.toAccountId))" :src="getAccountIconImg(getSelectedAccount(txForm.toAccountId))" class="w-10 h-10 object-contain" style="width: 20px; height: 20px;" alt="" />
                   <span v-else-if="getSelectedAccount(txForm.toAccountId)" style="font-size: 16px;">{{ getSelectedAccount(txForm.toAccountId).icon }}</span>
-                  <span v-else style="font-size: 15px;">💳</span>
+                  <app-icon v-else name="bank" :size="15"></app-icon>
                 </span>
                 <select v-model="txForm.toAccountId" class="form-select" style="min-width: 0; width: 100%; box-sizing: border-box; padding-left: 36px;">
                   <template v-for="sec in groupedTxAccountSections" :key="sec.key">
@@ -192,7 +192,7 @@
 
           <!-- 💡 内部转账不计入收支流水说明提示 -->
           <p v-if="txForm.type === 'transfer'" class="text-xs text-gray-400 mt-2" style="font-size: 11.5px; color: var(--text-muted); line-height: 1.5; margin-top: -4px; margin-bottom: 12px; display: flex; align-items: flex-start; gap: 4px;">
-            <span>💡</span>
+            <app-icon name="info" :size="13"></app-icon>
             <span>提示：内部转账仅调整资金分布，不会计入月度/年度收支流水与统计图表。</span>
           </p>
 
@@ -232,7 +232,7 @@
 
           <!-- 🔗 退款关联冲销原支出（收入且为退款返还时可选） -->
           <div v-if="txForm.type === 'income' && txForm.category === '退款返还'" style="margin: 8px 0; padding: 9px 11px; border-radius: 10px; background: rgba(14, 165, 233, 0.08); border: 1px solid rgba(14, 165, 233, 0.28);">
-            <label class="form-label" style="color: #0284c7; font-weight: 700; margin-bottom: 4px;">🔗 关联冲销原支出（可选）</label>
+            <label class="form-label" style="color: #0284c7; font-weight: 700; margin-bottom: 4px;"><app-icon name="link" :size="13" /> 关联冲销原支出（可选）</label>
             <select v-model="txForm.refundForTxId" class="form-select" style="height: 36px; min-height: 36px; font-size: 12px;">
               <option value="">不关联（普通退款/返现收入）</option>
               <option v-for="exp in recentExpensesForRefund" :key="exp.id" :value="exp.id">
@@ -253,7 +253,7 @@
                 style="margin-top: 2px; accent-color: #d97706; width: 15px; height: 15px; flex-shrink: 0;"
               />
               <span style="font-size: 12px; color: var(--text-main); line-height: 1.45;">
-                <b style="color: #b45309;">🔖 标记为待报销 / 借出</b>
+                <b style="color: #b45309; display: inline-flex; align-items: center; gap: 4px;"><img src="icons/category/待报销小账本.png" style="width:14px;height:14px;object-fit:contain;" alt=""> 标记为待报销 / 借出</b>
                 <span style="display: block; font-size: 11px; color: var(--text-muted); margin-top: 2px;">
                   账户会真实扣款，但不计入本月消费饼图与日均花销；到账后可在首页「待报销 / 借出」一键核销回款。
                 </span>
@@ -295,7 +295,7 @@
           <!-- 🧾 账单凭据上传与强力压缩控件 -->
           <div class="form-group" style="margin-bottom: 8px;">
             <label class="form-label" style="display: flex; justify-content: space-between; align-items: center;">
-              <span>🧾 账单凭据 (拍照/相册)</span>
+              <span><app-icon name="receipt" :size="14" /> 账单凭据 (拍照/相册)</span>
               <span v-if="txForm.receiptImage" style="font-size: 11px; color: var(--primary); font-weight: 700;">{{ receiptCompressInfo }}</span>
             </label>
 
@@ -307,7 +307,7 @@
                 @click="receiptFileInputRef && (receiptFileInputRef.value = '')"
                 style="width: 100%; padding: 8px 12px; border: 1.5px dashed var(--border-subtle); border-radius: 10px; background: var(--bg-card); color: var(--text-main); font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; transition: all 0.2s ease; touch-action: manipulation;"
               >
-                <span>📷</span>
+                <app-icon name="camera" :size="18" />
                 <span>拍照 / 从相册选择凭据图片 (Canvas 强力压缩)</span>
               </label>
             </div>
@@ -352,7 +352,7 @@
       <div class="modal-box" style="max-width: 420px;">
         <div class="modal-header">
           <div class="modal-title">
-            <span>🧾 流水详情</span>
+            <span><app-icon name="receipt" :size="15" /> 流水详情</span>
           </div>
           <button class="btn-close" @click="showTxDetailModal = false">✕</button>
         </div>
@@ -380,8 +380,8 @@
               <span style="color: var(--text-muted);">结算账户:</span>
               <span style="font-weight: 600; color: var(--text-main); display: flex; align-items: center; gap: 4px;">
                 <img v-if="selectedTx.accountId && getSelectedAccount(selectedTx.accountId) && getAccountIconImg(getSelectedAccount(selectedTx.accountId))" :src="getAccountIconImg(getSelectedAccount(selectedTx.accountId))" class="w-10 h-10 object-contain" style="width: 16px; height: 16px;" alt="" />
-                <span>{{ selectedTx.accountId ? getAccountName(selectedTx.accountId) : '纯流水 (不计入资产)' }}</span>
-                <span v-if="selectedTx.toAccountId"> → {{ getAccountName(selectedTx.toAccountId) }}</span>
+                <span><img v-if="selectedTx.accountId && getAccountIconById(selectedTx.accountId)" :src="getAccountIconById(selectedTx.accountId)" style="width:13px;height:13px;object-fit:contain;vertical-align:-2px;margin-right:3px;" alt="">{{ selectedTx.accountId ? getAccountName(selectedTx.accountId) : '纯流水 (不计入资产)' }}</span>
+                <span v-if="selectedTx.toAccountId"> → <img v-if="getAccountIconById(selectedTx.toAccountId)" :src="getAccountIconById(selectedTx.toAccountId)" style="width:13px;height:13px;object-fit:contain;vertical-align:-2px;margin-right:3px;" alt="">{{ getAccountName(selectedTx.toAccountId) }}</span>
               </span>
             </div>
             <div v-if="selectedTx.notes" style="display: flex; justify-content: space-between;">
@@ -390,7 +390,7 @@
             </div>
             <div v-if="selectedTx.book" style="display: flex; justify-content: space-between;">
               <span style="color: var(--text-muted);">所属账本:</span>
-              <span style="font-weight: 700; color: #4f46e5;">📖 {{ selectedTx.book }}</span>
+              <span style="font-weight: 700; color: #4f46e5;"><app-icon name="book" :size="13" /> {{ selectedTx.book }}</span>
             </div>
             <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
               <span style="color: var(--text-muted); flex-shrink: 0;">流水编号:</span>
@@ -417,7 +417,7 @@
           <!-- 凭证图片展示区域 -->
           <div v-if="selectedTx.receiptImage" style="margin-top: 4px;">
             <div style="font-size: 12px; font-weight: 700; color: var(--text-main); margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center;">
-              <span>🖼️ 交易凭证图片</span>
+              <span><app-icon name="image" :size="14" /> 交易凭证图片</span>
               <span style="font-size: 11px; color: var(--text-muted);">点击可全屏缩放</span>
             </div>
             <div
@@ -432,20 +432,20 @@
             </div>
           </div>
           <div v-else style="font-size: 12px; color: var(--text-muted); text-align: center; padding: 6px 0;">
-            🍃 该笔账单未上传凭据图片
+            该笔账单未上传凭据图片
           </div>
         </div>
 
         <div class="modal-footer" style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
           <button class="btn-sm danger" @click="deleteAndCloseTxDetail(selectedTx)">
-            🗑️ 删除
+            <app-icon name="trash" :size="13" /> 删除
           </button>
           <div style="display: flex; align-items: center; gap: 8px;">
             <button v-if="selectedTx.type === 'expense'" class="btn-sm" style="padding: 7px 11px; font-size: 12px; color: #0284c7; border-color: rgba(14,165,233,0.4);" @click="openRefundForTx(selectedTx)">
-              ↩️ 退款冲销
+              <app-icon name="undo" :size="13" /> 退款冲销
             </button>
             <button class="btn-secondary" style="padding: 8px 14px;" @click="openEditTxModal(selectedTx)">
-              ✏️ 编辑
+              <app-icon name="edit" :size="13" /> 编辑
             </button>
             <button class="btn-primary" @click="showTxDetailModal = false">
               关闭
@@ -462,7 +462,7 @@
       <div class="modal-box" style="max-width: 420px;">
         <div class="modal-header">
           <div class="modal-title" style="font-size: 16px;">
-            <span>🗑️ 删除该笔流水记录？</span>
+            <span><app-icon name="trash" :size="15" /> 删除该笔流水记录？</span>
           </div>
           <button class="btn-close" @click="txDeleteModal.visible = false">✕</button>
         </div>
@@ -476,10 +476,10 @@
           </div>
           <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 4px;">
             <template v-if="txDeleteModal.item.accountId">
-              关联账户：{{ getAccountName(txDeleteModal.item.accountId) }}
-              <template v-if="txDeleteModal.item.toAccountId"> → {{ getAccountName(txDeleteModal.item.toAccountId) }}</template>
+              关联账户：<img v-if="txDeleteModal.item.accountId && getAccountIconById(txDeleteModal.item.accountId)" :src="getAccountIconById(txDeleteModal.item.accountId)" style="width:13px;height:13px;object-fit:contain;vertical-align:-2px;margin-right:2px;" alt="">{{ getAccountName(txDeleteModal.item.accountId) }}
+              <template v-if="txDeleteModal.item.toAccountId"> → <img v-if="getAccountIconById(txDeleteModal.item.toAccountId)" :src="getAccountIconById(txDeleteModal.item.toAccountId)" style="width:13px;height:13px;object-fit:contain;vertical-align:-2px;margin-right:2px;" alt="">{{ getAccountName(txDeleteModal.item.toAccountId) }}</template>
             </template>
-            <template v-else>⚡ 纯流水记录（未关联账户余额）</template>
+            <template v-else><app-icon name="zap" :size="13" /> 纯流水记录（未关联账户余额）</template>
           </div>
         </div>
 
@@ -540,14 +540,14 @@
       <div class="modal-box batch-modal-box">
         <div class="modal-header">
           <div class="modal-title">
-            <span>🧾 智能票据识别核对 (共 {{ batchTxList.length }} 笔)</span>
+            <span><app-icon name="receipt" :size="15" /> 智能票据识别核对 (共 {{ batchTxList.length }} 笔)</span>
           </div>
           <button class="btn-close" @click="showBatchModal = false">✕</button>
         </div>
 
         <!-- 全局设置区：统一下扣款结算账户 -->
         <div class="batch-global-account">
-          <label class="form-label" style="font-weight: 700; margin-bottom: 6px;">💳 统一下扣款账户</label>
+          <label class="form-label" style="font-weight: 700; margin-bottom: 6px;"><app-icon name="bank" :size="14"></app-icon> 统一下扣款账户</label>
           <select v-model="batchAccountId" class="form-select" style="font-weight: 600;">
             <option value="">仅记录流水 (不计入资产)</option>
             <template v-for="sec in groupedTxAccountSections" :key="sec.key">
@@ -576,11 +576,11 @@
                   @click="item.type = (item.type === 'income' ? 'expense' : 'income')"
                   title="点击切换支出/收入"
                 >
-                  {{ item.type === 'income' ? '🟢 收入' : '🔴 支出' }}
+                  {{ item.type === 'income' ? '收入' : '支出' }}
                 </button>
               </div>
               <button type="button" class="btn-delete-row" @click="removeBatchItem(idx)" title="删除此行">
-                🗑️ 删除此行
+                <app-icon name="trash" :size="12" /> 删除此行
               </button>
             </div>
 
@@ -627,7 +627,7 @@
         <!-- 补充行与统计区 -->
         <div style="display: flex; justify-content: space-between; align-items: center; margin: 12px 0 16px;">
           <button type="button" class="btn-sm" @click="addEmptyBatchItem" style="border-radius: 8px; font-size: 12px; padding: 7px 14px; background: var(--bg-subtle); border: 1px dashed var(--border-subtle); cursor: pointer; color: var(--text-main);">
-            ➕ 补充一笔流水
+            <app-icon name="plus" :size="13" /> 补充一笔流水
           </button>
           <span style="font-size: 12px; color: var(--text-muted);">
             合计金额: <strong style="color: var(--primary); font-size: 14px;">¥{{ formatNumber(batchTotalAmount) }}</strong>
