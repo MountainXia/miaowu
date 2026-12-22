@@ -179,7 +179,8 @@
         if (offset >= 0 && offset <= days) {
           addEvent(offset, {
             kind: 'credit',
-            label: `💳 ${a.name} 还款`,
+            iconImg: 'icons/category/信用卡.png',
+            label: `${a.name} 还款`,
             amount: -Math.abs(+bal.toFixed(2))
           });
         }
@@ -199,20 +200,23 @@
         if (offset < 0) {
           addEvent(0, {
             kind: 'loan',
-            label: `⚠️ 已逾期私借 · ${who}`,
+            iconImg: 'icons/category/私借欠款.png',
+            label: `已逾期私借 · ${who}`,
             amount: -(+amt.toFixed(2))
           });
         } else if (offset <= days) {
           addEvent(offset, {
             kind: 'loan',
-            label: `📝 私借归还 · ${who}`,
+            iconImg: 'icons/category/私借欠款.png',
+            label: `私借归还 · ${who}`,
             amount: -(+amt.toFixed(2))
           });
         }
       } else if (a.type === 'receivable' && offset >= 0 && offset <= days) {
         addEvent(offset, {
           kind: 'loan',
-          label: `🤝 借出收回 · ${who}`,
+          iconImg: 'icons/category/借出应收.png',
+          label: `借出收回 · ${who}`,
           amount: +amt.toFixed(2) * 1
         });
       }
@@ -234,7 +238,8 @@
           if (offset >= 0 && offset <= days) {
             addEvent(offset, {
               kind: 'recurring',
-              label: `🔄 ${b.name}`,
+              iconImg: b.kind === 'fixed' ? 'icons/category/刚性支出.png' : 'icons/category/会员订阅.png',
+              label: `${b.name}`,
               amount: -(+amt.toFixed(2))
             });
           }
@@ -242,7 +247,8 @@
       } else if (!b.loggedThisPeriod && typeof b.dueDaysLeft === 'number' && b.dueDaysLeft >= 0 && b.dueDaysLeft <= days) {
         addEvent(b.dueDaysLeft, {
           kind: 'recurring',
-          label: `🔄 ${b.name}`,
+          iconImg: b.kind === 'fixed' ? 'icons/category/刚性支出.png' : 'icons/category/会员订阅.png',
+          label: `${b.name}`,
           amount: -(+amt.toFixed(2))
         });
       }
@@ -264,7 +270,8 @@
         if (offset >= 1 && offset <= days) {
           addEvent(offset, {
             kind: 'payday',
-            label: '💰 预计发薪(保底参考)',
+            iconImg: 'icons/category/工资薪酬.png',
+            label: '预计发薪(保底参考)',
             amount: +pAmt.toFixed(2)
           });
         }

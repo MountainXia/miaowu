@@ -64,7 +64,7 @@
         >
           <div class="modal-header" style="margin-bottom: 10px;">
             <div class="modal-title" style="display: flex; align-items: center; gap: 6px;">
-              <span>📖</span>
+              <app-icon name="book" :size="16"></app-icon>
               <span>使用指南</span>
               <span style="font-size: 11.5px; font-weight: 700; color: var(--text-muted); margin-left: 4px;">
                 ({{ slideIndex + 1 }} / {{ slides.length }})

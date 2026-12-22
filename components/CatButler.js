@@ -463,7 +463,7 @@
         return acc.name;
       };
       const accountName = (id) => {
-        if (id === null || id === undefined || id === '') return '⚡ 纯流水';
+        if (id === null || id === undefined || id === '') return '纯流水';
         const acc = (props.accounts || []).find((a) => sameId(a.id, id));
         return acc ? accountHierarchyName(acc) : '未知账户';
       };
@@ -1153,7 +1153,7 @@
         try {
           await executeRecurringTransaction(msg.resultRecurring);
           msg.loggedThisPeriod = true;
-          catSay(`已记入流水：${msg.resultRecurring.name} -¥${fmtMoney(msg.resultRecurring.amount)} ✅`);
+          catSay(`已记入流水：${msg.resultRecurring.name} -¥${fmtMoney(msg.resultRecurring.amount)}`);
         } catch (err) {
           catSay('入账失败：' + ((err && err.message) || '未知错误'));
         } finally {
@@ -1167,7 +1167,7 @@
         try {
           await executeRecurringTransaction(item);
           item.loggedThisPeriod = true;
-          catSay(`已记入流水：${item.name} -¥${fmtMoney(item.amount)} ✅`);
+          catSay(`已记入流水：${item.name} -¥${fmtMoney(item.amount)}`);
         } catch (err) {
           catSay('入账失败：' + ((err && err.message) || '未知错误'));
         } finally {
@@ -1304,7 +1304,7 @@
           await db.settleReimbursement(item.id, item.accountId || null);
           item.settled = true;
           emit('saved');
-          catSay(`✅ 已核销待报销款 ¥${fmtMoney(item.amount)}，对应账户余额已恢复`);
+          catSay(`已核销待报销款 ¥${fmtMoney(item.amount)}，对应账户余额已恢复`);
         } catch (err) {
           catSay('核销失败：' + ((err && err.message) || '未知错误'));
         } finally {
@@ -1359,7 +1359,7 @@
             type: 'query_result_card',
             isQuery: true,
             queryType: 'moyu',
-            title: `🐟 本次摸鱼已结算 · ${latest.tag || fallbackTag || '摸鱼'}`,
+            title: `本次摸鱼已结算 · ${latest.tag || fallbackTag || '摸鱼'}`,
             badge: dur,
             mainValue: `+¥${amt.toFixed(2)}`,
             subLabel: `本次摸鱼时长 ${dur} · 按时薪 ¥${Number(latest.hourlyWage || props.hourlyWage || 0).toFixed(2)} 结算`,
@@ -1367,7 +1367,7 @@
           });
           scrollBottom();
         } else {
-          catSay('🐟 已为你结算本次带薪摸鱼，回本金额已入账！');
+          catSay('已为你结算本次带薪摸鱼，回本金额已入账！');
         }
       }
 
@@ -1504,7 +1504,7 @@
         const wh = (rawMain.includes('¥') && numVal > 0 && props.hourlyWage > 0) ? workHoursHint(numVal) : '';
         let curY = pad + 322;
         if (wh) {
-          const whText = `💼 相当于 ${wh}`;
+          const whText = `相当于 ${wh}`;
           ctx.font = 'bold 20px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
           const ww = ctx.measureText(whText).width + 30;
           rRect(pad + 30, curY, ww, 44, 14);
@@ -1546,7 +1546,7 @@
         ctx.font = '18px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
         ctx.fillText('纯本地记账 · 不上传云端', pad + 30, pad + ch - 32);
         ctx.textAlign = 'right';
-        ctx.fillText('生成于 喵的粮仓 🐾', pad + cw - 30, pad + ch - 32);
+        ctx.fillText('生成于 喵的粮仓', pad + cw - 30, pad + ch - 32);
 
         return canvas.toDataURL('image/png');
       }
@@ -1592,7 +1592,7 @@
           if (err && err.name === 'AbortError') return;
         }
         downloadShareCard();
-        catSay('图片已保存，打开微信选择相册即可发给好友 🐾');
+        catSay('图片已保存，打开微信选择相册即可发给好友');
       }
 
       async function resolveMigrationConfirm() {
@@ -1843,7 +1843,7 @@
               type: 'query_result_card',
               isQuery: true,
               queryType: 'moyu',
-              title: `🐟 摸鱼回血记录 · ${newRec.tag}`,
+              title: `摸鱼回血记录 · ${newRec.tag}`,
               badge: `${moyuIntent.minutes} 分钟`,
               mainValue: `+¥${amount.toFixed(2)}`,
               subLabel: `按时薪 ¥${wage.toFixed(2)} 结算（仅供娱乐统计，不影响真实余额）`,
@@ -2004,7 +2004,7 @@
         scrollBottom();
         } catch (err) {
           console.error('[CatButler] send error:', err);
-          catSay('喵呜，刚才解析指令时出了点小状况，请换个说法再试试~ 🐱');
+          catSay('喵呜，刚才解析指令时出了点小状况，请换个说法再试试~');
         }
       }
       function onKeydown(e) {
@@ -2095,7 +2095,7 @@
         nextTick(() => {
           if (inputEl.value && typeof inputEl.value.focus === 'function') inputEl.value.focus();
         });
-        catSay('当前浏览器语音服务受限，已为您弹起键盘，直接点输入法上的「🎤话筒」说话就能秒转文字喵~');
+        catSay('当前浏览器语音服务受限，已为您弹起键盘，直接点输入法上的「话筒」说话就能秒转文字喵~');
       }
       function toggleVoice() {
         if (isListening.value && recognition) {
@@ -2205,7 +2205,7 @@
           msg.savedCount = saved;
           msg.status = 'confirmed';
           emit('saved', saved);
-          catSay(`喵呜~ 已成功入账 ${saved} 笔，账户余额已同步 ✨`);
+          catSay(`喵呜~ 已成功入账 ${saved} 笔，账户余额已同步`);
         } catch (err) {
           if (saved > 0) {
             msg.draftBills.splice(0, saved); // 已入账部分移出卡片，杜绝重复扣款
@@ -2291,7 +2291,7 @@
             messages.value.push({
               role: 'cat',
               type: 'text',
-              text: '喵~ 管家刚刚初始化完毕，直接输入一句话就能记账、查账或查余粮天数啦 🐾'
+              text: '喵~ 管家刚刚初始化完毕，直接输入一句话就能记账、查账或查余粮天数啦'
             });
           } catch (_) {}
         }
@@ -2507,9 +2507,9 @@
           style="margin-left:auto;margin-right:6px;max-width:128px;padding:3px 8px;border-radius:9999px;border:1px solid rgba(99,102,241,.28);background:rgba(99,102,241,.1);color:#4f46e5;font-size:11px;font-weight:700;cursor:pointer;"
           title="选择默认入账账本"
         >
-          <option value="">📖 自动账本</option>
-          <option value="__daily__">📋 锁定: 日常</option>
-          <option v-for="bk in books" :key="'hd-' + bk" :value="bk">📖 锁定: {{ bk }}</option>
+          <option value="">自动账本</option>
+          <option value="__daily__">锁定: 日常</option>
+          <option v-for="bk in books" :key="'hd-' + bk" :value="bk">锁定: {{ bk }}</option>
         </select>
         <button class="cb-close" @click="closeSheet">×</button>
       </div>
@@ -2530,7 +2530,7 @@
             <img class="cb-ava" :src="AVATAR" alt="">
             <div class="cb-card">
               <div class="cb-q-head">
-                <div class="cb-card-title" style="padding:0;border:0;margin:0">{{ msg.title }}</div>
+                <div class="cb-card-title" style="padding:0;border:0;margin:0;display:inline-flex;align-items:center;gap:5px"><img v-if="msg.iconImg" :src="msg.iconImg" style="width:16px;height:16px;object-fit:contain;" alt="">{{ msg.title }}</div>
                 <span v-if="msg.badge" class="cb-q-badge">{{ msg.badge }}</span>
               </div>
               <div class="cb-q-body">
@@ -2554,7 +2554,7 @@
                   </template>
                   <template v-else-if="msg.querySubType === 'reimbursement_list'">
                     <div v-for="it in msg.items" :key="it.id" class="cb-q-item" style="gap:6px">
-                      <span class="cb-q-item-left" style="flex:1">{{ it.isLendAccount ? '💳' : it.date.slice(5) }} {{ it.category }}{{ it.notes ? ' · ' + it.notes : '' }}</span>
+                      <span class="cb-q-item-left" style="flex:1">{{ it.isLendAccount ? '借贷' : it.date.slice(5) }} {{ it.category }}{{ it.notes ? ' · ' + it.notes : '' }}</span>
                       <span class="cb-q-item-amt" style="color:#d97706">¥{{ Number(it.amount).toFixed(2) }}</span>
                       <button
                         v-if="!it.isLendAccount"
@@ -2585,7 +2585,7 @@
                     style="flex:none;padding:4px 10px;font-size:11px;border-radius:8px;background:rgba(225,29,72,.1);color:#e11d48;border:1px solid rgba(225,29,72,.24)"
                     @click="openShareCardPreview(msg)"
                   >
-                    📸 生成分享图
+                    <app-icon name="camera" :size="13" /> 生成分享图
                   </button>
                 </div>
               </div>
@@ -2596,14 +2596,14 @@
             <img class="cb-ava" :src="AVATAR" alt="">
             <div class="cb-card">
               <div class="cb-card-title">
-                <span v-if="msg.actionType === 'guide'">📖 新手图文指南</span>
-                <span v-else-if="msg.actionType === 'security'">🔒 隐私暗号与锁屏设置</span>
-                <span v-else-if="msg.actionType === 'theme'">🎨 切换软件皮肤主题</span>
-                <span v-else-if="msg.actionType === 'budget'">🎯 月度预算管理</span>
-                <span v-else-if="msg.actionType === 'due_reminder'">🔔 还款与借贷到期提醒</span>
-                <span v-else-if="msg.actionType === 'data_manage'">💾 数据导入与备份管理</span>
-                <span v-else-if="msg.actionType === 'minimal_mode'">🍃 总览视图模式已切换</span>
-                <span v-else>💼 需要先设置生命工时</span>
+                <span v-if="msg.actionType === 'guide'"><app-icon name="book" :size="13" /> 新手图文指南</span>
+                <span v-else-if="msg.actionType === 'security'"><app-icon name="lock" :size="13"></app-icon> 隐私暗号与锁屏设置</span>
+                <span v-else-if="msg.actionType === 'theme'"><app-icon name="sparkles" :size="13"></app-icon> 切换软件皮肤主题</span>
+                <span v-else-if="msg.actionType === 'budget'" style="display:inline-flex;align-items:center;gap:5px;"><img src="icons/category/月度预算.png" style="width:15px;height:15px;object-fit:contain;" alt=""> 月度预算管理</span>
+                <span v-else-if="msg.actionType === 'due_reminder'" style="display:inline-flex;align-items:center;gap:5px;"><img src="icons/category/还款与借贷到期提醒.png" style="width:15px;height:15px;object-fit:contain;" alt=""> 还款与借贷到期提醒</span>
+                <span v-else-if="msg.actionType === 'data_manage'"><app-icon name="download" :size="13"></app-icon> 数据导入与备份管理</span>
+                <span v-else-if="msg.actionType === 'minimal_mode'"><app-icon name="tag" :size="13"></app-icon> 总览视图模式已切换</span>
+                <span v-else style="display:inline-flex;align-items:center;gap:5px;"><img src="icons/category/带薪摸鱼.png" style="width:15px;height:15px;object-fit:contain;" alt=""> 需要先设置生命工时</span>
               </div>
               <div class="cb-q-body" style="padding-top:10px">
                 <div v-if="msg.actionType === 'budget'">
@@ -2616,10 +2616,10 @@
                   <div v-else class="cb-q-sub">设置本月总预算与分类预算后，总览会实时计算剩余额度与日均还能花多少钱，也支持自由隐藏或展示。</div>
                   <div style="display:flex;gap:8px;margin-top:10px">
                     <button type="button" class="cb-btn cb-btn-primary" style="flex:1" @click="triggerButlerAction('open_budget')">
-                      🎯 打开预算设置
+                      <img src="icons/category/月度预算.png" style="width:13px;height:13px;object-fit:contain;vertical-align:-2px;" alt=""> 打开预算设置
                     </button>
                     <button type="button" class="cb-btn" style="flex:1" @click="triggerButlerAction('set_budget_visibility', { show: msg.subMode === 'visibility' ? !msg.showBudget : false })">
-                      {{ msg.subMode === 'visibility' && !msg.showBudget ? '恢复首页展示' : '🙈 首页隐藏' }}
+                      {{ msg.subMode === 'visibility' && !msg.showBudget ? '恢复首页展示' : '首页隐藏' }}
                     </button>
                   </div>
                 </div>
@@ -2633,17 +2633,17 @@
                   <div v-else class="cb-q-sub">统一收纳信用卡还款日、借出款收回日、私借归还日与常付账单，支持切换「角标收起 / 首页展开」及提前天数。</div>
                   <div style="display:flex;gap:8px;margin-top:10px">
                     <button type="button" class="cb-btn cb-btn-primary" style="flex:1" @click="triggerButlerAction('open_due_todo')">
-                      🔔 查看待办事项
+                      <img src="icons/category/还款与借贷到期提醒.png" style="width:13px;height:13px;object-fit:contain;vertical-align:-2px;" alt=""> 查看待办事项
                     </button>
                     <button type="button" class="cb-btn" style="flex:1" @click="triggerButlerAction('open_settings', { tab: 'market' })">
-                      ⚙️ 总览设置
+                      <app-icon name="settings" :size="13"></app-icon> 总览设置
                     </button>
                   </div>
                 </div>
                 <div v-else-if="msg.actionType === 'data_manage'">
                   <div class="cb-q-sub">支持微信 (.xlsx/.csv)、支付宝回单直接导入，以及分账本导出和全量 JSON 备份恢复。</div>
                   <button type="button" class="cb-btn cb-btn-primary" style="width:100%;margin-top:10px" @click="triggerButlerAction('open_settings', { tab: 'reset' })">
-                    💾 前往数据管理面板
+                    <app-icon name="download" :size="13"></app-icon> 前往数据管理面板
                   </button>
                 </div>
                 <div v-else-if="msg.actionType === 'minimal_mode'">
@@ -2652,27 +2652,27 @@
                 <div v-else-if="msg.actionType === 'guide'">
                   <div class="cb-q-sub">包含 10 页全功能实景图文说明：余粮测算、喵管家、物记、待报销、摸鱼回本、常付、专题账本与备份迁移。</div>
                   <button type="button" class="cb-btn cb-btn-primary" style="width:100%;margin-top:10px" @click="triggerButlerAction('open_guide')">
-                    📖 打开新手图文指南
+                    <app-icon name="book" :size="13" /> 打开新手图文指南
                   </button>
                 </div>
                 <div v-else-if="msg.actionType === 'security'">
                   <div class="cb-q-sub">为保护隐私安全，密码与密保问题需在加密设置面板中配置或修改。</div>
                   <button type="button" class="cb-btn cb-btn-primary" style="width:100%;margin-top:10px" @click="triggerButlerAction('open_settings', { tab: 'security' })">
-                    🔒 前往暗号与锁屏设置
+                    <app-icon name="lock" :size="13"></app-icon> 前往暗号与锁屏设置
                   </button>
                 </div>
                 <div v-else-if="msg.actionType === 'theme'">
                   <div class="cb-q-sub" style="margin-bottom:8px">点击下方按钮即可秒切当前主题皮肤：</div>
                   <div class="cb-type-pills">
-                    <button type="button" class="cb-type-pill" :class="{ 'cb-selected': currentTheme === 'orange' }" @click="triggerButlerAction('set_theme', { theme: 'orange' })">🍊 大橘为重</button>
-                    <button type="button" class="cb-type-pill" :class="{ 'cb-selected': currentTheme === 'cow' }" @click="triggerButlerAction('set_theme', { theme: 'cow' })">🐮 小小神金</button>
-                    <button type="button" class="cb-type-pill" :class="{ 'cb-selected': currentTheme === 'business' }" @click="triggerButlerAction('set_theme', { theme: 'business' })">💼 我很成熟</button>
+                    <button type="button" class="cb-type-pill" :class="{ 'cb-selected': currentTheme === 'orange' }" @click="triggerButlerAction('set_theme', { theme: 'orange' })">大橘为重</button>
+                    <button type="button" class="cb-type-pill" :class="{ 'cb-selected': currentTheme === 'cow' }" @click="triggerButlerAction('set_theme', { theme: 'cow' })">小小神金</button>
+                    <button type="button" class="cb-type-pill" :class="{ 'cb-selected': currentTheme === 'business' }" @click="triggerButlerAction('set_theme', { theme: 'business' })">我很成熟</button>
                   </div>
                 </div>
                 <div v-else>
                   <div class="cb-q-sub">摸鱼回本与生命工时折算需要先填入「月到手收入」和「月工作时长」哦~</div>
                   <button type="button" class="cb-btn cb-btn-primary" style="width:100%;margin-top:10px" @click="triggerButlerAction('open_settings', { tab: 'market' })">
-                    💼 去设置工作时薪
+                    <img src="icons/category/带薪摸鱼.png" style="width:13px;height:13px;object-fit:contain;vertical-align:-2px;" alt=""> 去设置工作时薪
                   </button>
                 </div>
               </div>
@@ -2683,7 +2683,7 @@
             <img class="cb-ava" :src="AVATAR" alt="">
             <div class="cb-card">
               <div class="cb-card-title">
-                <span>{{ msg.status === 'running' ? '🐟 正在带薪摸鱼计时中…' : '✅ 本次摸鱼已结算' }}</span>
+                <span style="display:inline-flex;align-items:center;gap:5px;"><img src="icons/category/带薪摸鱼.png" style="width:15px;height:15px;object-fit:contain;" alt=""> {{ msg.status === 'running' ? '正在带薪摸鱼计时中…' : '本次摸鱼已结算' }}</span>
               </div>
               <div class="cb-q-body" style="padding-top:10px">
                 <div class="cb-acc-label-row"><span>选择摸鱼类型</span></div>
@@ -2708,7 +2708,7 @@
                   style="width:100%"
                   @click="stopMoyuFromButler(msg)"
                 >
-                  🏁 结束摸鱼并结算回本
+                  <app-icon name="square" :size="12"></app-icon> 结束摸鱼并结算回本
                 </button>
               </div>
             </div>
@@ -2718,7 +2718,7 @@
             <img class="cb-ava" :src="AVATAR" alt="">
             <div class="cb-card">
               <div class="cb-card-title">
-                <span>{{ msg.status === 'confirmed' ? '✅ 已存入「统计 → 物记」' : (msg.status === 'cancelled' ? '已取消记录物记' : '🧱 确认加入物记资产') }}</span>
+                <span style="display:inline-flex;align-items:center;gap:5px;"><img src="icons/category/物记实体资产.png" style="width:15px;height:15px;object-fit:contain;" alt=""> {{ msg.status === 'confirmed' ? '已存入「统计 → 物记」' : (msg.status === 'cancelled' ? '已取消记录物记' : '确认加入物记资产') }}</span>
               </div>
               <template v-if="msg.status === 'pending'">
                 <div class="cb-acc-form" @click.stop>
@@ -2754,7 +2754,7 @@
                       </optgroup>
                     </select>
                   </div>
-                  <div v-if="msg.validationError" class="cb-acc-err">⚠️ {{ msg.validationError }}</div>
+                  <div v-if="msg.validationError" class="cb-acc-err"><app-icon name="alert" :size="12"></app-icon> {{ msg.validationError }}</div>
                 </div>
                 <div class="cb-card-foot">
                   <button type="button" class="cb-btn cb-btn-ghost" :disabled="msg.saving" @click="cancelPhysicalCard(msg)">取消</button>
@@ -2782,7 +2782,7 @@
             <img class="cb-ava" :src="AVATAR" alt="">
             <div class="cb-card">
               <div class="cb-card-title">
-                <span>{{ msg.status === 'confirmed' ? '✅ 内部转账已入账' : (msg.status === 'cancelled' ? '已取消内部转账' : '🔄 确认内部转账') }}</span>
+                <span>{{ msg.status === 'confirmed' ? '内部转账已入账' : (msg.status === 'cancelled' ? '已取消内部转账' : '确认内部转账') }}</span>
               </div>
               <template v-if="msg.status === 'pending'">
                 <div class="cb-acc-form" @click.stop>
@@ -2815,7 +2815,7 @@
                       <input type="date" v-model="msg.draftTransfer.date" />
                     </div>
                   </div>
-                  <div v-if="msg.validationError" class="cb-acc-err">⚠️ {{ msg.validationError }}</div>
+                  <div v-if="msg.validationError" class="cb-acc-err"><app-icon name="alert" :size="12"></app-icon> {{ msg.validationError }}</div>
                 </div>
                 <div class="cb-card-foot">
                   <button type="button" class="cb-btn cb-btn-ghost" :disabled="msg.saving" @click="cancelTransferCard(msg)">取消</button>
@@ -2863,14 +2863,14 @@
                       placeholder="请输入账户名称，如：工行储蓄卡"
                     />
                     <div v-if="msg.nameError" class="cb-acc-err" style="margin-top:4px">
-                      ⚠️ {{ msg.nameError }}
+                      <app-icon name="alert" :size="12"></app-icon> {{ msg.nameError }}
                     </div>
                   </div>
 
                   <div>
                     <div class="cb-acc-label-row">
                       <span>账户类型</span>
-                      <span v-if="!msg.draftAccount.type" class="cb-acc-tip-orange">⚠️ 请选择账户类型</span>
+                      <span v-if="!msg.draftAccount.type" class="cb-acc-tip-orange"><app-icon name="alert" :size="11"></app-icon> 请选择账户类型</span>
                     </div>
                     <div class="cb-type-pills">
                       <button
@@ -2917,7 +2917,7 @@
                   <template v-if="msg.draftAccount.type === 'credit'">
                     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
                       <div>
-                        <div class="cb-acc-label-row"><span>💳 总额度 (¥，选填)</span></div>
+                        <div class="cb-acc-label-row"><span>总额度 (¥，选填)</span></div>
                         <input
                           type="number"
                           step="100"
@@ -2940,7 +2940,7 @@
                     </div>
                     <div v-if="msg.draftAccount.creditInitMode === 'zero'" style="padding:8px 10px;border-radius:8px;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.25);font-size:11.5px;line-height:1.5">
                       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
-                        <span style="font-weight:700;color:#059669">🌱 新卡默认 ¥0 起步（推荐）</span>
+                        <span style="font-weight:700;color:#059669"><app-icon name="check-circle" :size="12"></app-icon> 新卡默认 ¥0 起步（推荐）</span>
                         <button type="button" @click="msg.draftAccount.creditInitMode = 'custom'" style="border:none;background:transparent;padding:0;font-size:10.5px;color:#64748b;text-decoration:underline;cursor:pointer">我有旧账未还？</button>
                       </div>
                       <div style="color:#64748b;margin-top:3px;font-size:11px">信用卡初始为 ¥0，还清所有欠款后也会回到 ¥0（还超才会变成多还余钱）。</div>
@@ -2978,7 +2978,7 @@
                   <div v-if="msg.draftAccount.type === 'receivable' || msg.draftAccount.type === 'payable'" style="display:flex;flex-direction:column;gap:8px">
                     <div>
                       <div class="cb-acc-label-row" style="display:flex;align-items:center;justify-content:space-between">
-                        <span>🤝 {{ msg.draftAccount.type === 'payable' ? '债权人 (选填)' : '借款对象 (选填)' }}</span>
+                        <span><img :src="msg.draftAccount.type === 'payable' ? 'icons/category/私借欠款.png' : 'icons/category/借出应收.png'" style="width:13px;height:13px;object-fit:contain;vertical-align:-2px;margin-right:3px;" alt="">{{ msg.draftAccount.type === 'payable' ? '债权人 (选填)' : '借款对象 (选填)' }}</span>
                         <span :style="msg.draftAccount.type === 'payable' ? 'padding:1px 7px;border-radius:999px;font-size:10.5px;font-weight:700;background:rgba(239,68,68,0.12);color:#dc2626' : 'padding:1px 7px;border-radius:999px;font-size:10.5px;font-weight:700;background:rgba(14,165,233,0.12);color:#0284c7'">{{ msg.draftAccount.type === 'payable' ? '计入负债' : '计入资产' }}</span>
                       </div>
                       <input
@@ -3010,8 +3010,8 @@
                     </div>
                     <div v-if="Number(msg.draftAccount.annualRate) > 0 && Math.abs(Number(msg.draftAccount.balance) || 0) > 0" style="font-size:11px;color:#475569;background:#f8fafc;padding:6px 8px;border-radius:8px;line-height:1.5">
                       <template v-for="info in [calcLoanInterestHelper(msg.draftAccount.balance, msg.draftAccount.annualRate, msg.draftAccount.lendDate, msg.draftAccount.dueDateMode === 'date' ? msg.draftAccount.dueDate : '')]" :key="1">
-                        <div>📊 已借 {{ info.elapsedDays }} 天，已计息 ¥{{ info.accruedInterest.toFixed(2) }}（约 ¥{{ info.dailyInterest.toFixed(2) }}/天）</div>
-                        <div v-if="info.termDays !== null && msg.draftAccount.dueDateMode === 'date' && msg.draftAccount.dueDate">📅 借期 {{ info.termDays }} 天：到期预计利息 ¥{{ info.expectedInterest.toFixed(2) }} · 本息合计 ¥{{ info.expectedTotal.toFixed(2) }}</div>
+                        <div>已借 {{ info.elapsedDays }} 天，已计息 ¥{{ info.accruedInterest.toFixed(2) }}（约 ¥{{ info.dailyInterest.toFixed(2) }}/天）</div>
+                        <div v-if="info.termDays !== null && msg.draftAccount.dueDateMode === 'date' && msg.draftAccount.dueDate"><app-icon name="calendar" :size="11"></app-icon> 借期 {{ info.termDays }} 天：到期预计利息 ¥{{ info.expectedInterest.toFixed(2) }} · 本息合计 ¥{{ info.expectedTotal.toFixed(2) }}</div>
                       </template>
                     </div>
                   </div>
@@ -3140,7 +3140,7 @@
             <img class="cb-ava" :src="AVATAR" alt="">
             <div class="cb-card">
               <div class="cb-card-title" style="display:flex;align-items:center;gap:6px">
-                <span>{{ msg.status === 'confirmed' ? '✅ 已加入「统计 → 常付」' : (msg.status === 'cancelled' ? '已取消添加常付' : '🔁 确认记录常付项目') }}</span>
+                <span style="display:inline-flex;align-items:center;gap:5px;"><img src="icons/category/常付订阅.png" style="width:15px;height:15px;object-fit:contain;" alt=""> {{ msg.status === 'confirmed' ? '已加入「统计 → 常付」' : (msg.status === 'cancelled' ? '已取消添加常付' : '确认记录常付项目') }}</span>
               </div>
 
               <template v-if="msg.status === 'pending'">
@@ -3205,7 +3205,7 @@
                       </select>
                     </div>
                   </div>
-                  <div v-if="msg.validationError" class="cb-acc-err">⚠️ {{ msg.validationError }}</div>
+                  <div v-if="msg.validationError" class="cb-acc-err"><app-icon name="alert" :size="12"></app-icon> {{ msg.validationError }}</div>
                 </div>
                 <div class="cb-card-foot">
                   <button type="button" class="cb-btn cb-btn-ghost" :disabled="msg.saving" @click="cancelRecurringCard(msg)">取消</button>
@@ -3220,7 +3220,7 @@
                   <div>
                     <div style="font-size:14px;font-weight:800">{{ msg.resultRecurring.name }}</div>
                     <div style="font-size:11.5px;color:var(--text-muted,#888);margin-top:2px">
-                      {{ msg.resultRecurring.cycle === 'yearly' ? ('每年 ' + (msg.resultRecurring.month || 1) + ' 月 ' + msg.resultRecurring.day + ' 日') : (msg.resultRecurring.cycle === 'quarterly' ? ('每季第' + (((Math.max(1, Number(msg.resultRecurring.month) || 1) - 1) % 3) + 1) + '个月 ' + msg.resultRecurring.day + ' 日') : ('每月 ' + msg.resultRecurring.day + ' 日')) }} · {{ msg.resultRecurring.category }} · {{ msg.resultRecurring.kind === 'fixed' ? '🏠 刚性开支' : '📱 会员订阅' }}
+                      {{ msg.resultRecurring.cycle === 'yearly' ? ('每年 ' + (msg.resultRecurring.month || 1) + ' 月 ' + msg.resultRecurring.day + ' 日') : (msg.resultRecurring.cycle === 'quarterly' ? ('每季第' + (((Math.max(1, Number(msg.resultRecurring.month) || 1) - 1) % 3) + 1) + '个月 ' + msg.resultRecurring.day + ' 日') : ('每月 ' + msg.resultRecurring.day + ' 日')) }} · {{ msg.resultRecurring.category }} · {{ msg.resultRecurring.kind === 'fixed' ? '刚性开支' : '会员订阅' }}
                     </div>
                   </div>
                   <div style="font-size:15px;font-weight:800;color:var(--primary,#3b82f6)">¥{{ fmtMoney(msg.resultRecurring.amount) }}{{ msg.resultRecurring.cycle === 'yearly' ? '/年' : (msg.resultRecurring.cycle === 'quarterly' ? '/季' : '/月') }}</div>
@@ -3233,7 +3233,7 @@
                     :disabled="msg.logging || msg.loggedThisPeriod"
                     @click="logRecurringFromButler(msg)"
                   >
-                    {{ msg.loggedThisPeriod ? '✅ 本期已记入流水' : (msg.logging ? '入账中…' : '一键记入流水') }}
+                    {{ msg.loggedThisPeriod ? '本期已记入流水' : (msg.logging ? '入账中…' : '一键记入流水') }}
                   </button>
                 </div>
               </template>
@@ -3258,18 +3258,18 @@
                     <div class="cb-bill-l1">
                       <span class="cb-tag" :class="bill.type === 'income' ? 'cb-inc' : 'cb-exp'">{{ bill.type === 'income' ? '收入' : '支出' }}</span>
                       <span>{{ bill.category }}</span>
-                      <span v-if="bill.type === 'expense' && bill.isReimbursement" class="cb-tag" style="background:rgba(245,158,11,.16);color:#b45309">🔖 待报销</span>
+                      <span v-if="bill.type === 'expense' && bill.isReimbursement" class="cb-tag" style="background:rgba(245,158,11,.16);color:#b45309"><img src="icons/category/待报销小账本.png" style="width:11px;height:11px;object-fit:contain;vertical-align:-1px;margin-right:2px;" alt="">待报销</span>
                       <span
                         v-if="bill.book"
                         class="cb-tag"
                         :style="bill.isNewBook ? 'background:rgba(16,185,129,.14);color:#059669;cursor:pointer;' : 'background:rgba(99,102,241,.14);color:#4f46e5;cursor:pointer;'"
                         @click.stop="msg.status === 'pending' && clearBillBook(bill)"
                         :title="msg.status === 'pending' ? '点击取消归入该账本（退回日常）' : ''"
-                      >{{ bill.isNewBook ? '📖 新建:' + bill.book : '📖 ' + bill.book }}</span>
+                      ><app-icon name="book" :size="11" /> {{ bill.isNewBook ? '新建:' + bill.book : bill.book }}</span>
                       <span v-if="msg.status === 'pending' && bill.routedFromParent" style="font-size:10px;font-weight:700;padding:1px 6px;border-radius:6px;background:rgba(59,130,246,.12);color:var(--primary,#3b82f6)">已自动落至子账户 · 点击切换</span>
                     </div>
                     <div class="cb-bill-l2">{{ accountName(bill.accountId) }} · {{ bill.date }}<template v-if="bill.notes"> · {{ bill.notes }}</template></div>
-                    <div v-if="bill.type === 'expense' && workHoursHint(bill.amount)" style="font-size:10.5px;color:#b45309;margin-top:2px;font-weight:600">💼 这笔支出 ≈ {{ workHoursHint(bill.amount) }}</div>
+                    <div v-if="bill.type === 'expense' && workHoursHint(bill.amount)" style="font-size:10.5px;color:#b45309;margin-top:2px;font-weight:600"><img src="icons/category/带薪摸鱼.png" style="width:11px;height:11px;object-fit:contain;vertical-align:-2px;margin-right:2px;" alt="">这笔支出 ≈ {{ workHoursHint(bill.amount) }}</div>
                   </div>
                   <div class="cb-amt" :class="bill.type === 'income' ? 'cb-inc' : 'cb-exp'">{{ bill.type === 'income' ? '+' : '-' }}¥{{ fmtMoney(bill.amount) }}</div>
                   <button v-if="msg.status === 'pending'" class="cb-del" title="删除" @click.stop="removeBill(msg, bi)">×</button>
@@ -3287,7 +3287,7 @@
                   </label>
                   <label>账户
                     <select v-model="bill.accountId" @change="bill.routedFromParent = ''">
-                      <option :value="null">⚡ 纯流水 (不计入资产)</option>
+                      <option :value="null">纯流水 (不计入资产)</option>
                       <template v-for="sec in groupedAccountSections" :key="sec.key">
                         <optgroup v-if="sec.isGroup" :label="sec.label">
                           <option v-for="item in sec.items" :key="item.id" :value="item.id">{{ item.label }}</option>
@@ -3308,7 +3308,7 @@
                   <div v-if="bill.type === 'expense'" class="cb-full" style="display:flex;flex-direction:column;gap:6px;padding:7px 9px;border-radius:8px;background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.24);">
                     <label style="display:flex;flex-direction:row;align-items:center;gap:6px;margin:0;cursor:pointer;font-size:11.5px;font-weight:700;color:#b45309;">
                       <input type="checkbox" v-model="bill.isReimbursement" style="width:14px;height:14px;accent-color:#d97706;margin:0;">
-                      <span>🔖 标记为待报销 / 借出（不计入消费统计）</span>
+                      <span><img src="icons/category/待报销小账本.png" style="width:13px;height:13px;object-fit:contain;vertical-align:-2px;" alt=""> 标记为待报销 / 借出（不计入消费统计）</span>
                     </label>
                     <input v-if="bill.isReimbursement" type="text" v-model="bill.reimbursementTarget" placeholder="对象（如：公司、小王、老李）" style="font-size:11.5px;">
                   </div>
@@ -3398,7 +3398,7 @@
         <button v-for="acc in favAccounts" :key="acc.id" class="cb-chip" :class="{ 'cb-active': sameId(activeAccountId, acc.id) }" @click="pickAccount(acc.id)">
           <img v-if="accIcon(acc)" :src="accIcon(acc)" alt=""><span>{{ accountHierarchyName(acc) }}</span>
         </button>
-        <button class="cb-chip" :class="{ 'cb-active': activeAccountId === null }" @click="pickAccount(null)"><span>⚡ 纯流水</span></button>
+        <button class="cb-chip" :class="{ 'cb-active': activeAccountId === null }" @click="pickAccount(null)"><span><app-icon name="zap" :size="12" /> 纯流水</span></button>
         <button class="cb-chip" :class="{ 'cb-active': !!otherActive }" @click="showPicker = true">
           <template v-if="otherActive"><img v-if="accIcon(otherActive)" :src="accIcon(otherActive)" alt=""><span>{{ accountHierarchyName(otherActive) }} ▾</span></template>
           <span v-else>+ 其他账户</span>
@@ -3406,7 +3406,7 @@
       </div>
 
       <div class="cb-input">
-        <button type="button" class="cb-mic" :class="{ 'cb-listening': isListening }" :title="isListening ? '正在听喵...' : '语音记账'" @click="toggleVoice">🎙️</button>
+        <button type="button" class="cb-mic" :class="{ 'cb-listening': isListening }" :title="isListening ? '正在听喵...' : '语音记账'" @click="toggleVoice"><app-icon name="mic" :size="17" /></button>
         <textarea ref="inputEl" v-model="input" rows="1" placeholder="" @keydown="onKeydown"></textarea>
         <button class="cb-send" :disabled="!input.trim()" @click="send">发送</button>
       </div>
@@ -3416,7 +3416,7 @@
           <div class="cb-picker-title"><span>选择账户 · 自定义常用 ({{ favAccounts.length }}/3)</span><button class="cb-close" @click="showPicker = false">×</button></div>
           <div class="cb-picker-tip">点击左侧切换当前入账账户；右侧勾选「常用」自定义输入框上方前 3 个常用账户（母账户仅作归类不可直接入账）</div>
           <div class="cb-pick" :class="{ 'cb-active': activeAccountId === null }" @click="pickAccount(null)">
-            <span style="font-size:22px;width:28px;text-align:center">⚡</span>
+            <span style="width:28px;display:inline-flex;align-items:center;justify-content:center;color:var(--primary,#3b82f6)"><app-icon name="zap" :size="20" /></span>
             <div class="cb-pick-name">纯流水 (不计入资产)</div>
           </div>
           <div v-for="acc in leafAccounts" :key="acc.id" class="cb-pick" :class="{ 'cb-active': sameId(activeAccountId, acc.id) }" @click="pickAccount(acc.id)">
@@ -3620,18 +3620,18 @@
       <div v-if="sharePreview.visible" class="cb-acc-modal-mask" @click.self="closeShareCard">
         <div class="cb-acc-modal" style="max-width:360px">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-            <div style="font-size:14px;font-weight:800">📸 分享账单战报</div>
+            <div style="font-size:14px;font-weight:800"><app-icon name="camera" :size="15" /> 分享账单战报</div>
             <button type="button" @click="closeShareCard" style="border:none;background:none;font-size:17px;cursor:pointer;color:var(--text-muted,#888)">✕</button>
           </div>
           <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;margin-bottom:8px;cursor:pointer">
             <input type="checkbox" v-model="sharePreview.hideAmount" @change="redrawShareCard" style="accent-color:#e11d48" />
-            <span>🔒 脱敏隐藏具体金额</span>
+            <span><app-icon name="lock" :size="13"></app-icon> 脱敏隐藏具体金额</span>
           </label>
           <img :src="sharePreview.dataUrl" alt="分享战报" style="width:100%;border-radius:12px;border:1px solid var(--border-subtle,#eee);display:block" />
           <div style="font-size:11px;color:var(--text-muted,#888);text-align:center;margin:6px 0 8px">手机端可直接长按图片保存，或点击下方分享</div>
           <div style="display:flex;gap:8px">
-            <button type="button" class="cb-btn cb-btn-ghost" @click="downloadShareCard">⬇️ 保存图片</button>
-            <button type="button" class="cb-btn cb-btn-primary" @click="shareCardToSystem">📤 分享给好友</button>
+            <button type="button" class="cb-btn cb-btn-ghost" @click="downloadShareCard"><app-icon name="download" :size="13"></app-icon> 保存图片</button>
+            <button type="button" class="cb-btn cb-btn-primary" @click="shareCardToSystem"><app-icon name="upload" :size="13"></app-icon> 分享给好友</button>
           </div>
         </div>
       </div>

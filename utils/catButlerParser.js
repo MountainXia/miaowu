@@ -1603,14 +1603,14 @@
           now
         });
         const minBal = radar.minPoint ? radar.minPoint.balance : radar.startingCash;
-        const badge = radar.status === 'danger' ? '⚠️ 预计断流' : (radar.status === 'warning' ? '⚡ 水位偏低' : '✅ 现金流稳健');
+        const badge = radar.status === 'danger' ? '预计断流' : (radar.status === 'warning' ? '水位偏低' : '现金流稳健');
         const subLabel = radar.status === 'danger' && radar.firstDeficitDay
           ? `当前活期 ¥${radar.startingCash.toFixed(2)} · 预计 ${radar.firstDeficitDay.shortLabel} 起出现缺口`
           : `当前活期 ¥${radar.startingCash.toFixed(2)} · 已知待付 ¥${radar.totalOutflow.toFixed(2)} · 最低点 ${radar.minPoint ? radar.minPoint.shortLabel : '今天'}`;
         return {
           isQuery: true,
           queryType: 'cashflow_radar',
-          title: `📡 未来 ${horizonDays} 天现金流雷达`,
+          iconImg: 'icons/category/未来现金流预警雷达.png', title: `未来 ${horizonDays} 天现金流雷达`,
           badge,
           mainValue: `最低 ¥${minBal.toFixed(2)}`,
           subLabel,
@@ -1647,7 +1647,7 @@
         return {
           isQuery: true,
           queryType: 'budget',
-          title: '🎯 本月预算情况',
+          iconImg: 'icons/category/月度预算.png', title: '本月预算情况',
           badge: '未设置',
           mainValue: '暂未设定预算',
           subLabel: `本月已消费 ¥${monthExpense.toFixed(2)}，可在「总览」净资产卡片下方点击设置本月预算`,
@@ -1661,7 +1661,7 @@
       return {
         isQuery: true,
         queryType: 'budget',
-        title: '🎯 本月预算执行情况',
+        iconImg: 'icons/category/月度预算.png', title: '本月预算执行情况',
         badge: remaining < 0 ? '已超支' : `剩余 ${daysLeft} 天`,
         mainValue: remaining < 0 ? `超支 ¥${Math.abs(remaining).toFixed(2)}` : `剩余 ¥${remaining.toFixed(2)}`,
         subLabel: `预算 ¥${budgetTotal.toFixed(2)} · 已花 ¥${monthExpense.toFixed(2)} · 日均还能花 ¥${dailyAvail.toFixed(2)}/天`,
@@ -1680,7 +1680,7 @@
       return {
         isQuery: true,
         queryType: 'runway',
-        title: '🐟 粮仓余粮测算',
+        iconImg: 'icons/category/粮仓.png', title: '粮仓余粮测算',
         badge: rw.statusText || '实时测算',
         mainValue: days !== null && days !== undefined ? `可撑 ${days} 天` : '暂无消费基线',
         subLabel: days !== null && days !== undefined
@@ -1716,7 +1716,7 @@
         return {
           isQuery: true,
           queryType: 'compare',
-          title: `📊 ${rangeA.label} vs ${rangeB.label} · ${subject}`,
+          iconImg: 'icons/category/图表.png', title: `${rangeA.label} vs ${rangeB.label} · ${subject}`,
           badge: diff <= 0 ? '支出下降' : '支出上升',
           mainValue: trendText,
           subLabel: `${rangeA.label} ¥${sumA.toFixed(2)} (${listA.length}笔) · ${rangeB.label} ¥${sumB.toFixed(2)} (${listB.length}笔)`,
@@ -1754,7 +1754,7 @@
       return {
         isQuery: true,
         queryType: 'top',
-        title: `🏆 ${range.label} · ${subjectLabel} 最高排行`,
+        iconImg: 'icons/category/图表.png', title: `${range.label} · ${subjectLabel} 最高排行`,
         badge: `${matched.length} 笔`,
         mainValue: top1 ? `¥${(Number(top1.amount) || 0).toFixed(2)}` : '¥0.00',
         subLabel: top1 ? `最高一笔：${top1.category}${top1.notes ? ` (${top1.notes})` : ''} · ${top1.date}` : `${range.label}暂无匹配流水`,
@@ -1787,7 +1787,7 @@
     return {
       isQuery: true,
       queryType: 'summary',
-      title: `🔍 ${range.label} · ${subjectLabel}${filter.matchedCat || filter.keyword ? typeLabel : ''}统计`,
+      iconImg: 'icons/category/图表.png', title: `${range.label} · ${subjectLabel}${filter.matchedCat || filter.keyword ? typeLabel : ''}统计`,
       badge: `${matched.length} 笔`,
       mainValue: `¥${totalAmt.toFixed(2)}`,
       subLabel: matched.length > 0
@@ -1958,7 +1958,7 @@
         cycle,
         scheduleText,
         category: b.category || (b.kind === 'fixed' ? '住房物业' : '休闲娱乐'),
-        kindLabel: b.kind === 'fixed' ? '🏠' : '📱',
+        kindLabel: b.kind === 'fixed' ? '[刚性]' : '[订阅]',
         accountId: b.accountId || '',
         type: 'expense',
         amount: Number(b.amount) || 0,
@@ -1970,7 +1970,7 @@
       isQuery: true,
       queryType: 'summary',
       querySubType: 'recurring_list',
-      title: onlySoft ? '📱 会员与订阅清单' : '🔁 常付固定支出清单',
+      iconImg: onlySoft ? 'icons/category/会员订阅.png' : 'icons/category/常付订阅.png', title: onlySoft ? '会员与订阅清单' : '常付固定支出清单',
       badge: `${active.length} 项`,
       mainValue: `¥${total.toFixed(2)}`,
       subLabel: active.length > 0
@@ -2096,7 +2096,7 @@
         queryResult: {
           isQuery: true,
           queryType: 'moyu',
-          title: `🐟 ${titleScope}带薪摸鱼战报`,
+          iconImg: 'icons/category/带薪摸鱼.png', title: `${titleScope}带薪摸鱼战报`,
           badge: `共 ${records.length} 次`,
           mainValue: `¥${mainVal.toFixed(2)}`,
           subLabel: `今日 ¥${todaySum.toFixed(2)} (${Math.round(todayMin)}分) · 本月 ¥${monthSum.toFixed(2)} · 本年 ¥${yearSum.toFixed(2)}`,
@@ -2183,7 +2183,7 @@
         return {
           isQuery: true,
           queryType: 'things',
-          title: `🧱 物记 · ${specific.name}`,
+          iconImg: 'icons/category/物记实体资产.png', title: `物记 · ${specific.name}`,
           badge: `已用 ${specific.usedDays} 天`,
           mainValue: `¥${specific.dailyCost.toFixed(2)}/天`,
           subLabel: `购入 ¥${specific.price.toFixed(2)} · ${specific.purchaseDate} · ${specific.category || '其他物品'}`,
@@ -2193,7 +2193,7 @@
       return {
         isQuery: true,
         queryType: 'things',
-        title: `🧱 物记 · ${specificList[0].name}等 ${specificList.length} 笔`,
+        iconImg: 'icons/category/物记实体资产.png', title: `物记 · ${specificList[0].name}等 ${specificList.length} 笔`,
         badge: `${specificList.length} 件`,
         mainValue: `¥${sumPrice.toFixed(2)}`,
         subLabel: `共 ${specificList.length} 件 · 每日合计摊销 ¥${sumDaily.toFixed(2)}/天`,
@@ -2213,7 +2213,7 @@
     return {
       isQuery: true,
       queryType: 'things',
-      title: '🧱 物记资产总览（陪伴中）',
+      iconImg: 'icons/category/物记实体资产.png', title: '物记资产总览（陪伴中）',
       badge: `${enriched.length} 件`,
       mainValue: `¥${totalPrice.toFixed(2)}`,
       subLabel: enriched.length > 0
@@ -2406,12 +2406,12 @@
       isQuery: true,
       queryType: 'reimbursement',
       querySubType: 'reimbursement_list',
-      title: personFilter ? `🔖 ${personFilter} · 待报销 / 借出` : '🔖 待报销 / 借出应收款',
+      iconImg: 'icons/category/待报销小账本.png', title: personFilter ? `${personFilter} · 待报销 / 借出` : '待报销 / 借出应收款',
       badge: `${totalCount} 项`,
       mainValue: `¥${total.toFixed(2)}`,
       subLabel: totalCount > 0
         ? `待报销流水 ¥${txTotal.toFixed(2)} (${pending.length}笔) · 借出账户 ¥${accTotal.toFixed(2)} (${matchedLendAccs.length}个)`
-        : (personFilter ? `暂未查到「${personFilter}」的待报销/借出记录` : '太棒了，当前没有待报销/借出款项 🎉'),
+        : (personFilter ? `暂未查到「${personFilter}」的待报销/借出记录` : '太棒了，当前没有待报销/借出款项'),
       items: [...matchedLendAccs, ...txItems].slice(0, 8)
     };
   }
@@ -2448,7 +2448,7 @@
         return {
           isQuery: true,
           queryType: 'networth',
-          title: `💳 ${target.name} · ${target.type === 'credit' ? (isCardOverpay ? '多还余钱' : (bal === 0 ? '已还清' : '待还欠款')) : '账户余额'}`,
+          iconImg: 'icons/category/信用卡.png', title: `${target.name} · ${target.type === 'credit' ? (isCardOverpay ? '多还余钱' : (bal === 0 ? '已还清' : '待还欠款')) : '账户余额'}`,
           badge: children.length > 0 ? `${children.length} 个子账户` : '实时余额',
           mainValue: isCardOverpay ? `+¥${bal.toFixed(2)}` : `¥${Math.abs(target.type === 'credit' ? bal : bal).toFixed(2)}${target.type !== 'credit' && bal < 0 ? ' (欠)' : ''}`,
           subLabel: creditSub,
@@ -2478,10 +2478,10 @@
       return {
         isQuery: true,
         queryType: 'networth',
-        title: '📉 当前待还负债 / 欠款',
+        iconImg: 'icons/category/私借欠款.png', title: '当前待还负债 / 欠款',
         badge: `${debtLeaves.length} 个账户`,
         mainValue: `¥${totalDebt.toFixed(2)}`,
-        subLabel: debtLeaves.length > 0 ? `共 ${debtLeaves.length} 个信用/借入账户待还` : '太棒了，当前没有任何待还负债 🎉',
+        subLabel: debtLeaves.length > 0 ? `共 ${debtLeaves.length} 个信用/借入账户待还` : '太棒了，当前没有任何待还负债',
         items: debtLeaves
           .slice()
           .sort((a, b) => Math.abs(Number(b.balance || 0)) - Math.abs(Number(a.balance || 0)))
@@ -2547,7 +2547,7 @@
     return {
       isQuery: true,
       queryType: 'networth',
-      title: '💰 粮仓总净资产',
+      iconImg: 'icons/category/粮仓.png', title: '粮仓总净资产',
       badge: `${leaves.length} 个账户`,
       mainValue: `¥${netWorth.toFixed(2)}`,
       subLabel: `储备总资产 ¥${totalAssets.toFixed(2)} · 待还负债 ¥${totalDebt.toFixed(2)}`,

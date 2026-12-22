@@ -31,7 +31,7 @@
         <div class="modal-header">
           <div class="modal-title" style="display: flex; align-items: center; gap: 8px;">
             <img v-if="getCategoryImg('粮仓应用设置')" :src="getCategoryImg('粮仓应用设置')" class="w-10 h-10 object-contain" style="width: 24px; height: 24px;" alt="粮仓应用设置" />
-            <span v-else>⚙️</span>
+            <app-icon v-else name="settings" :size="18"></app-icon>
             <span>粮仓应用设置</span>
           </div>
           <div style="display: flex; align-items: center; gap: 6px;">
@@ -41,7 +41,7 @@
               style="padding: 4px 9px; font-size: 11.5px; font-weight: 700; border-radius: 9999px;"
               @click="openPrivacyModal"
             >
-              🛡️ 隐私
+              <app-icon name="shield" :size="12" /> 隐私
             </button>
             <button
               type="button"
@@ -49,7 +49,7 @@
               style="padding: 4px 10px; font-size: 12px; font-weight: 700; border-radius: 9999px;"
               @click="openGuideModal(0)"
             >
-              📖 指南
+              <app-icon name="book" :size="12" /> 指南
             </button>
             <button class="btn-close" @click="showThemeModal = false">✕</button>
           </div>
@@ -134,7 +134,7 @@
                   大橘为重
                   <span class="theme-active-tag" v-if="currentTheme === 'orange'">当前使用</span>
                 </div>
-                <div class="theme-card-desc">🐱 温暖浅黄暖阳房间，地板上熟睡的小橘猫专属插画壁纸。</div>
+                <div class="theme-card-desc">温暖浅黄暖阳房间，地板上熟睡的小橘猫专属插画壁纸。</div>
               </div>
             </div>
 
@@ -151,7 +151,7 @@
                   小小神金
                   <span class="theme-active-tag" v-if="currentTheme === 'cow'">当前使用</span>
                 </div>
-                <div class="theme-card-desc">🐾 纯白治愈猫咪房间，地板上抱毛线球打滚的奶牛猫专属插画壁纸。</div>
+                <div class="theme-card-desc">纯白治愈猫咪房间，地板上抱毛线球打滚的奶牛猫专属插画壁纸。</div>
               </div>
             </div>
 
@@ -162,14 +162,14 @@
               @click="selectTheme('business')"
             >
               <div class="theme-card-preview" style="background: linear-gradient(135deg, #1e3a8a, #2563eb, #0f172a); border: 1.5px solid #3b82f6;">
-                <span style="font-size: 26px;">💼</span>
+                <img src="icons/category/带薪摸鱼.png" style="width:26px;height:26px;object-fit:contain;" alt="">
               </div>
               <div class="theme-card-info">
                 <div class="theme-card-title">
                   我很成熟
                   <span class="theme-active-tag" v-if="currentTheme === 'business'">当前使用</span>
                 </div>
-                <div class="theme-card-desc">🏛️ 科技商务点阵背景，经典深蓝与理性质感，沉稳大气。</div>
+                <div class="theme-card-desc">科技商务点阵背景，经典深蓝与理性质感，沉稳大气。</div>
               </div>
             </div>
           </div>
@@ -190,7 +190,7 @@
           <div class="settings-card-box" style="margin-bottom: 10px;">
             <div @click="toggleSettingSection('sec_pwd')" style="display: flex; align-items: center; justify-content: space-between; cursor: pointer; gap: 8px;">
               <div style="display: flex; align-items: center; gap: 8px; min-width: 0;">
-                <span style="font-size: 16px;">{{ hasPasswordRecord ? '🛡️' : '🔓' }}</span>
+                <app-icon :name="hasPasswordRecord ? 'shield' : 'unlock'" :size="16" />
                 <span style="font-size: 13.5px; font-weight: 700; color: var(--text-main);">本地隐私暗号保护</span>
               </div>
               <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
@@ -208,19 +208,19 @@
 
               <div v-if="hasPasswordRecord && savedSecurityQuestion" style="background: var(--bg-card); padding: 10px 12px; border-radius: 8px; font-size: 12px; color: var(--text-main); margin-bottom: 12px; border: 1px dashed var(--border-subtle);">
                 <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 2px;">当前绑定的密保问题：</div>
-                <div style="font-weight: 600;">🐾 {{ savedSecurityQuestion }}</div>
+                <div style="font-weight: 600;">{{ savedSecurityQuestion }}</div>
               </div>
 
               <div style="display: flex; gap: 10px;">
                 <button v-if="!hasPasswordRecord" class="btn-primary" style="flex: 1; justify-content: center; padding: 9px; font-size: 13px;" @click="handleOpenPasswordSetup">
-                  ➕ 约定一个暗号
+                  <app-icon name="plus" :size="13" /> 约定一个暗号
                 </button>
                 <template v-else>
                   <button class="btn-secondary" style="flex: 1; justify-content: center; padding: 9px; font-size: 13px;" @click="handleLockNow">
-                    🔒 立即上锁
+                    <app-icon name="lock" :size="13" /> 立即上锁
                   </button>
                   <button class="btn-secondary danger" style="flex: 1; justify-content: center; padding: 9px; font-size: 13px;" @click="handleRemovePassword">
-                    🗑️ 清除暗号
+                    <app-icon name="trash" :size="13" /> 清除暗号
                   </button>
                 </template>
               </div>
@@ -231,7 +231,7 @@
           <div v-if="biometricSupported" class="settings-card-box">
             <div @click="toggleSettingSection('sec_bio')" style="display: flex; align-items: center; justify-content: space-between; cursor: pointer; gap: 8px;">
               <div style="display: flex; align-items: center; gap: 8px; min-width: 0;">
-                <span style="font-size: 16px;">🪪</span>
+                <app-icon name="shield" :size="16"></app-icon>
                 <span style="font-size: 13.5px; font-weight: 700; color: var(--text-main);">Face ID 快捷解锁</span>
               </div>
               <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
@@ -275,7 +275,7 @@
           <!-- 维护选项 0: 全量数据导出备份与导入恢复 -->
           <div class="settings-card-box" style="margin-bottom: 10px;">
             <div @click="toggleSettingSection('reset_json')" style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; gap: 8px;">
-              <span style="font-size: 13.5px; font-weight: 700; color: var(--text-main);">📦 全量数据备份与跨端恢复</span>
+              <div style="font-size: 13.5px; font-weight: 700; color: var(--text-main);"><app-icon name="box" :size="14"></app-icon> 全量数据备份与跨端恢复</div>
               <span style="font-size: 12px; color: var(--text-muted); flex-shrink: 0;">{{ settingsExpanded.reset_json ? '▾' : '▸' }}</span>
             </div>
             <div v-if="settingsExpanded.reset_json" style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border-subtle);">
@@ -284,10 +284,10 @@
               </div>
               <div style="margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap;">
                 <button class="btn-sm" @click="exportBackupData" style="font-size: 12px; padding: 7px 14px; border-radius: 8px;">
-                  ⬇️ 导出全量 JSON 备份
+                  <app-icon name="download" :size="13" /> 导出全量 JSON 备份
                 </button>
                 <label for="backup-file-input" class="btn-sm" @click="backupFileInputRef && (backupFileInputRef.value = '')" style="font-size: 12px; padding: 7px 14px; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; touch-action: manipulation;">
-                  ⬆️ 导入 JSON 恢复数据
+                  <app-icon name="upload" :size="13"></app-icon> 导入 JSON 恢复数据
                 </label>
               </div>
             </div>
@@ -296,7 +296,7 @@
           <!-- 维护选项 0.2: 导入与分账本导出 CSV 账单 -->
           <div class="settings-card-box" style="margin-bottom: 10px;">
             <div @click="toggleSettingSection('reset_csv')" style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; gap: 8px;">
-              <span style="font-size: 13.5px; font-weight: 700; color: var(--text-main);">📥 导入与分账本导出 (CSV)</span>
+              <span style="font-size: 13.5px; font-weight: 700; color: var(--text-main);"><app-icon name="download" :size="14" /> 导入与分账本导出 (CSV)</span>
               <span style="font-size: 12px; color: var(--text-muted); flex-shrink: 0;">{{ settingsExpanded.reset_csv ? '▾' : '▸' }}</span>
             </div>
             <div v-if="settingsExpanded.reset_csv" style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border-subtle);">
@@ -305,14 +305,14 @@
               </div>
               <div style="margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
                 <label for="csv-file-input" class="btn-sm" @click="csvFileInputRef && (csvFileInputRef.value = '')" style="font-size: 12px; padding: 7px 14px; border-radius: 8px; border-color: var(--primary); color: var(--primary); font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; touch-action: manipulation;">
-                  📄 选择账单文件导入 (CSV / XLSX)
+                  <app-icon name="file" :size="13" /> 选择账单文件导入 (CSV / XLSX)
                 </label>
               </div>
               <div v-if="csvImportBatches.length > 0" style="margin-top: 10px; padding: 8px 10px; border-radius: 10px; background: rgba(239, 68, 68, 0.05); border: 1px solid rgba(239, 68, 68, 0.2); display: flex; flex-direction: column; gap: 6px;">
-                <div style="font-size: 11.5px; font-weight: 700; color: #b91c1c;">↩️ 24 小时内可撤销的导入记录 ({{ csvImportBatches.length }} 批)</div>
+                <div style="font-size: 11.5px; font-weight: 700; color: #b91c1c;"><app-icon name="undo" :size="12" /> 24 小时内可撤销的导入记录 ({{ csvImportBatches.length }} 批)</div>
                 <div v-for="b in csvImportBatches" :key="b.batchId" style="display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11.5px;">
                   <span style="min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-main);">
-                    📄 {{ b.fileName }} · <b>{{ b.count }} 笔</b> · {{ formatTime(b.importedAt) }}
+                    <app-icon name="file" :size="12" /> {{ b.fileName }} · <b>{{ b.count }} 笔</b> · {{ formatTime(b.importedAt) }}
                   </span>
                   <button type="button" class="btn-sm danger" @click="undoCsvImportBatch(b.batchId)" style="padding: 3px 9px; font-size: 11px; flex-shrink: 0; font-weight: 700;">
                     撤销此批
@@ -321,12 +321,12 @@
               </div>
               <div style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border-subtle); display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                 <select v-model="csvExportTargetBook" class="form-select" style="flex: 1; min-width: 140px; height: 34px; min-height: 34px; font-size: 12px; padding: 0 24px 0 8px;">
-                  <option value="">📖 全部账本</option>
-                  <option value="__daily__">📋 日常账本</option>
-                  <option v-for="b in availableBooks" :key="b" :value="b">📖 {{ b }}</option>
+                  <option value="">全部账本</option>
+                  <option value="__daily__">日常账本</option>
+                  <option v-for="b in availableBooks" :key="b" :value="b">{{ b }}</option>
                 </select>
                 <button class="btn-sm" @click="exportCsvByBook" style="font-size: 12px; padding: 7px 12px; border-radius: 8px; white-space: nowrap;">
-                  ⬇️ 导出标准 CSV
+                  <app-icon name="upload" :size="13" /> 导出标准 CSV
                 </button>
               </div>
             </div>
@@ -335,7 +335,7 @@
           <!-- 维护选项 0.5: iCloud 云端自动备份 -->
           <div class="settings-card-box" style="margin-bottom: 10px;">
             <div @click="toggleSettingSection('reset_icloud')" style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; gap: 8px;">
-              <span style="font-size: 13.5px; font-weight: 700; color: var(--text-main);">☁️ iCloud 云端自动备份</span>
+              <span style="font-size: 13.5px; font-weight: 700; color: var(--text-main);"><app-icon name="cloud" :size="14" /> iCloud 云端自动备份</span>
               <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
                 <span style="font-size: 11.5px; font-weight: 600;" :style="{ color: icloudAutoBackup ? '#16a34a' : 'var(--text-muted)' }">
                   {{ icloudAutoBackup ? '已开启' : '未开启' }}
@@ -359,10 +359,10 @@
               </div>
               <div style="margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap;">
                 <button class="btn-sm" :disabled="icloudChecking" @click="checkIcloudEnvironment" style="font-size: 12px; padding: 6px 12px; border-radius: 8px;">
-                  {{ icloudChecking ? '检测中...' : '🔍 检测 iCloud 状态' }}
+                  {{ icloudChecking ? '检测中...' : '检测 iCloud 状态' }}
                 </button>
                 <button class="btn-sm" @click="triggerCloudBackup(false)" style="font-size: 12px; padding: 6px 12px; border-radius: 8px;">
-                  ☁️ 立即备份一次
+                  <app-icon name="cloud" :size="13" /> 立即备份一次
                 </button>
               </div>
             </div>
@@ -371,7 +371,7 @@
           <!-- 维护选项 1: 离线缓存重载 -->
           <div class="settings-card-box" style="margin-bottom: 10px;">
             <div @click="toggleSettingSection('reset_sw')" style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; gap: 8px;">
-              <span style="font-size: 13.5px; font-weight: 700; color: var(--text-main);">🔄 离线缓存刷新</span>
+              <span style="font-size: 13.5px; font-weight: 700; color: var(--text-main);"><app-icon name="refresh" :size="14"></app-icon> 离线缓存刷新</span>
               <span style="font-size: 12px; color: var(--text-muted); flex-shrink: 0;">{{ settingsExpanded.reset_sw ? '▾' : '▸' }}</span>
             </div>
             <div v-if="settingsExpanded.reset_sw" style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border-subtle); display: flex; justify-content: space-between; align-items: center; gap: 10px;">
@@ -388,7 +388,7 @@
           <div class="settings-card-box" style="border: 1px solid rgba(239, 68, 68, 0.3); background: rgba(239, 68, 68, 0.03);">
             <div @click="toggleSettingSection('reset_danger')" style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; gap: 8px;">
               <div style="font-size: 13.5px; font-weight: 700; color: var(--danger); display: flex; align-items: center; gap: 6px;">
-                <span>⚠️ 危险区域：清空所有数据</span>
+                <span><app-icon name="alert" :size="14" /> 危险区域：清空所有数据</span>
                 <span style="font-size: 11px; font-weight: normal; color: var(--text-muted);">(不可撤销)</span>
               </div>
               <span style="font-size: 12px; color: var(--text-muted); flex-shrink: 0;">{{ settingsExpanded.reset_danger ? '▾' : '▸' }}</span>
@@ -399,7 +399,7 @@
               </div>
               <div style="margin-top: 10px; display: flex; justify-content: flex-end;">
                 <button class="btn-sm danger" @click="confirmClearAllData" style="font-size: 12px; padding: 7px 14px; border-radius: 8px;">
-                  🧹 清空所有数据 (重置空白粮仓)
+                  <app-icon name="trash" :size="13"></app-icon> 清空所有数据 (重置空白粮仓)
                 </button>
               </div>
             </div>
@@ -451,7 +451,7 @@
                   <span class="version-tag-pill">{{ ver.version }}</span>
                   <span v-if="ver.version === currentVersion" style="font-size: 11px; color: var(--primary); font-weight: 700;">★ 当前版本</span>
                 </div>
-                <span class="version-date">📅 {{ ver.date }}</span>
+                <span class="version-date"><app-icon name="calendar" :size="12"></app-icon> {{ ver.date }}</span>
               </div>
               <div class="version-title">{{ ver.title }}</div>
               <ul class="version-features-list">
@@ -466,43 +466,59 @@
           <div class="settings-module-header">
             <div class="settings-module-title" style="display: flex; align-items: center; gap: 6px;">
               <img v-if="getCategoryImg('行情看板')" :src="getCategoryImg('行情看板')" class="w-10 h-10 object-contain" style="width: 18px; height: 18px;" alt="总览设置" />
-              <span v-else>📈</span>
+              <app-icon v-else name="trending-up" :size="16"></app-icon>
               <span>总览设置</span>
             </div>
             <div class="settings-module-desc">点击下方标签展开配置首页「总览」卡片与生命工时视角：</div>
           </div>
 
           <!-- 折叠项 0：总览极简模式 -->
-          <div class="settings-card-box" style="margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 10px;">
-            <div>
-              <div style="font-weight: 700; font-size: 13.5px; color: var(--text-main);">🍃 总览极简模式</div>
-              <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">隐藏余粮跑道、摸鱼回本、行情看板，首屏仅留净资产与流水</div>
+          <div class="settings-card-box" style="margin-bottom: 10px;">
+            <div @click="toggleSettingSection('mkt_minimal')" style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; gap: 8px;">
+              <span style="font-weight: 700; font-size: 13.5px; color: var(--text-main); display:inline-flex; align-items:center; gap:6px;"><app-icon name="tag" :size="15"></app-icon> 总览极简模式</span>
+              <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
+                <span style="font-size: 11.5px; font-weight: 600;" :style="{ color: overviewMinimalMode ? '#16a34a' : 'var(--text-muted)' }">
+                  {{ overviewMinimalMode ? '已开启' : '已关闭' }}
+                </span>
+                <span style="font-size: 12px; color: var(--text-muted);">{{ settingsExpanded.mkt_minimal ? '▾' : '▸' }}</span>
+              </div>
             </div>
-            <label class="switch-toggle" style="flex-shrink: 0;">
-              <input type="checkbox" :checked="overviewMinimalMode" @change="toggleOverviewMinimalMode" />
-              <span class="slider round"></span>
-            </label>
+            <div v-if="settingsExpanded.mkt_minimal" style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border-subtle); display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+              <div style="font-size: 11.5px; color: var(--text-muted);">隐藏余粮跑道、摸鱼回本、行情看板，首屏仅留净资产与流水</div>
+              <label class="switch-toggle" style="flex-shrink: 0;">
+                <input type="checkbox" :checked="overviewMinimalMode" @change="toggleOverviewMinimalMode" />
+                <span class="slider round"></span>
+              </label>
+            </div>
           </div>
 
           <!-- 折叠项 0.2：剪贴板自动识别开关 -->
-          <div class="settings-card-box" style="margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 10px;">
-            <div>
-              <div style="font-weight: 700; font-size: 13.5px; color: var(--text-main);">📋 切回前台自动识别剪贴板</div>
-              <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">开启后切回应用时自动读取剪贴板账单或截图预填（仅本地处理，绝不上传）</div>
+          <div class="settings-card-box" style="margin-bottom: 10px;">
+            <div @click="toggleSettingSection('mkt_clipboard')" style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; gap: 8px;">
+              <span style="font-weight: 700; font-size: 13.5px; color: var(--text-main); display:inline-flex; align-items:center; gap:6px;"><app-icon name="receipt" :size="15"></app-icon> 切回前台自动识别剪贴板</span>
+              <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
+                <span style="font-size: 11.5px; font-weight: 600;" :style="{ color: autoClipboardBill ? '#16a34a' : 'var(--text-muted)' }">
+                  {{ autoClipboardBill ? '已开启' : '已关闭' }}
+                </span>
+                <span style="font-size: 12px; color: var(--text-muted);">{{ settingsExpanded.mkt_clipboard ? '▾' : '▸' }}</span>
+              </div>
             </div>
-            <label class="switch-toggle" style="flex-shrink: 0;">
-              <input type="checkbox" v-model="autoClipboardBill" @change="saveAutoClipboardBill" />
-              <span class="slider round"></span>
-            </label>
+            <div v-if="settingsExpanded.mkt_clipboard" style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border-subtle); display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+              <div style="font-size: 11.5px; color: var(--text-muted);">开启后切回应用时自动读取剪贴板账单或截图预填（仅本地处理，绝不上传）</div>
+              <label class="switch-toggle" style="flex-shrink: 0;">
+                <input type="checkbox" v-model="autoClipboardBill" @change="saveAutoClipboardBill" />
+                <span class="slider round"></span>
+              </label>
+            </div>
           </div>
 
           <!-- 折叠项 0.5：月度预算与首页展示 -->
           <div class="settings-card-box" style="margin-bottom: 10px;">
             <div @click="toggleSettingSection('mkt_budget')" style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; gap: 8px;">
-              <span style="font-weight: 700; font-size: 13.5px; color: var(--text-main);">🎯 月度预算管理</span>
+              <span style="font-weight: 700; font-size: 13.5px; color: var(--text-main); display:inline-flex; align-items:center; gap:6px;"><img src="icons/category/月度预算.png" style="width:16px;height:16px;object-fit:contain;" alt=""> 月度预算管理</span>
               <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
                 <span style="font-size: 11.5px; font-weight: 600;" :style="{ color: showBudgetOnOverview ? '#16a34a' : 'var(--text-muted)' }">
-                  {{ showBudgetOnOverview ? (monthlyBudgetSummary.total > 0 ? '首页展示 · ¥' + formatNumber(monthlyBudgetSummary.total) : '首页展示 · 未设金额') : '已隐藏' }}
+                  {{ showBudgetOnOverview ? '已开启' : '已关闭' }}
                 </span>
                 <span style="font-size: 12px; color: var(--text-muted);">{{ settingsExpanded.mkt_budget ? '▾' : '▸' }}</span>
               </div>
@@ -529,11 +545,8 @@
           <!-- 折叠项 0.8：资金到期提醒设置 -->
           <div class="settings-card-box" style="margin-bottom: 10px;">
             <div @click="toggleSettingSection('mkt_reminder')" style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; gap: 8px;">
-              <span style="font-weight: 700; font-size: 13.5px; color: var(--text-main);">🔔 还款与借贷到期提醒</span>
+              <span style="font-weight: 700; font-size: 13.5px; color: var(--text-main); display:inline-flex; align-items:center; gap:6px;"><img src="icons/category/还款与借贷到期提醒.png" style="width:16px;height:16px;object-fit:contain;" alt=""> 还款与借贷到期提醒</span>
               <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
-                <span style="font-size: 11.5px; font-weight: 600; color: var(--primary);">
-                  {{ reminderLeadDays === 0 ? '仅当天提醒' : \`提前 \${reminderLeadDays} 天\` }}
-                </span>
                 <span style="font-size: 12px; color: var(--text-muted);">{{ settingsExpanded.mkt_reminder ? '▾' : '▸' }}</span>
               </div>
             </div>
@@ -555,7 +568,7 @@
                     borderColor: dueReminderDisplayMode === 'badge' ? 'var(--primary)' : 'var(--border-subtle)'
                   }"
                 >
-                  🏷️ 角标收起（极简）
+                  <app-icon name="tag" :size="12"></app-icon> 角标收起（极简）
                 </button>
                 <button
                   type="button"
@@ -572,7 +585,7 @@
                     borderColor: dueReminderDisplayMode === 'card' ? 'var(--primary)' : 'var(--border-subtle)'
                   }"
                 >
-                  📌 首页直接展开
+                  <app-icon name="calendar" :size="12"></app-icon> 首页直接展开
                 </button>
               </div>
               <div style="font-size: 11.5px; color: var(--text-muted);">统一收纳信用卡还款日、借出款收回日、私借归还日及常付到期账单（默认提前 2 天）：</div>
@@ -607,10 +620,10 @@
           <!-- 折叠项 1：粮仓余粮 -->
           <div class="settings-card-box" style="margin-bottom: 10px;">
             <div @click="toggleSettingSection('mkt_runway')" style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; gap: 8px;">
-              <span style="font-weight: 700; font-size: 13.5px; color: var(--text-main);">🐟 「粮仓余粮」卡片</span>
+              <span style="font-weight: 700; font-size: 13.5px; color: var(--text-main); display:inline-flex; align-items:center; gap:6px;"><img src="icons/category/粮仓.png" style="width:16px;height:16px;object-fit:contain;" alt=""> 「粮仓余粮」卡片</span>
               <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
                 <span style="font-size: 11.5px; font-weight: 600;" :style="{ color: showRunwayBoard ? '#16a34a' : 'var(--text-muted)' }">
-                  {{ showRunwayBoard ? '已开启' : '未开启' }}
+                  {{ showRunwayBoard ? '已开启' : '已关闭' }}
                 </span>
                 <span style="font-size: 12px; color: var(--text-muted);">{{ settingsExpanded.mkt_runway ? '▾' : '▸' }}</span>
               </div>
@@ -625,24 +638,32 @@
           </div>
 
           <!-- 折叠项 1.2：未来现金流预警雷达 -->
-          <div class="settings-card-box" style="margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 10px;">
-            <div>
-              <div style="font-weight: 700; font-size: 13.5px; color: var(--text-main);">📡 「未来现金流预警雷达」卡片</div>
-              <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">按日推演未来 30/60 天信用卡还款、借贷与常付后的活期余额曲线，提前防断流</div>
+          <div class="settings-card-box" style="margin-bottom: 10px;">
+            <div @click="toggleSettingSection('mkt_radar')" style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; gap: 8px;">
+              <span style="font-weight: 700; font-size: 13.5px; color: var(--text-main); display:inline-flex; align-items:center; gap:6px;"><img src="icons/category/未来现金流预警雷达.png" style="width:16px;height:16px;object-fit:contain;" alt=""> 「未来现金流预警雷达」卡片</span>
+              <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
+                <span style="font-size: 11.5px; font-weight: 600;" :style="{ color: showCashflowRadar ? '#16a34a' : 'var(--text-muted)' }">
+                  {{ showCashflowRadar ? '已开启' : '已关闭' }}
+                </span>
+                <span style="font-size: 12px; color: var(--text-muted);">{{ settingsExpanded.mkt_radar ? '▾' : '▸' }}</span>
+              </div>
             </div>
-            <label class="switch-toggle" style="flex-shrink: 0;">
-              <input type="checkbox" v-model="showCashflowRadar" @change="saveCashflowRadarSetting" />
-              <span class="slider round"></span>
-            </label>
+            <div v-if="settingsExpanded.mkt_radar" style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border-subtle); display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+              <div style="font-size: 11.5px; color: var(--text-muted);">按日推演未来 30/60 天信用卡还款、借贷与常付后的活期余额曲线，提前防断流</div>
+              <label class="switch-toggle" style="flex-shrink: 0;">
+                <input type="checkbox" v-model="showCashflowRadar" @change="saveCashflowRadarSetting" />
+                <span class="slider round"></span>
+              </label>
+            </div>
           </div>
 
           <!-- 折叠项 1.5：带薪摸鱼回本卡片 -->
           <div class="settings-card-box" style="margin-bottom: 10px;">
             <div @click="toggleSettingSection('mkt_moyu')" style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; gap: 8px;">
-              <span style="font-weight: 700; font-size: 13.5px; color: var(--text-main);">🐟 「带薪摸鱼」卡片</span>
+              <span style="font-weight: 700; font-size: 13.5px; color: var(--text-main); display:inline-flex; align-items:center; gap:6px;"><img src="icons/category/带薪摸鱼.png" style="width:16px;height:16px;object-fit:contain;" alt=""> 「带薪摸鱼」卡片</span>
               <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
                 <span style="font-size: 11.5px; font-weight: 600;" :style="{ color: showMoyuBoard ? '#16a34a' : 'var(--text-muted)' }">
-                  {{ showMoyuBoard ? '已开启' : '未开启' }}
+                  {{ showMoyuBoard ? '已开启' : '已关闭' }}
                 </span>
                 <span style="font-size: 12px; color: var(--text-muted);">{{ settingsExpanded.mkt_moyu ? '▾' : '▸' }}</span>
               </div>
@@ -659,10 +680,10 @@
           <!-- 折叠项 2：自选行情看板（自选监控列表紧贴挂载在此标签内） -->
           <div class="settings-card-box" style="margin-bottom: 10px;">
             <div @click="toggleSettingSection('mkt_board')" style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; gap: 8px;">
-              <span style="font-weight: 700; font-size: 13.5px; color: var(--text-main);">📈 自选行情看板</span>
+              <span style="font-weight: 700; font-size: 13.5px; color: var(--text-main); display:inline-flex; align-items:center; gap:6px;"><img src="icons/category/行情看板.png" style="width:16px;height:16px;object-fit:contain;" alt=""> 自选行情看板</span>
               <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
                 <span style="font-size: 11.5px; font-weight: 600;" :style="{ color: showMarketBoard ? '#16a34a' : 'var(--text-muted)' }">
-                  {{ showMarketBoard ? '已开启 (' + marketSymbols.length + ')' : '未开启' }}
+                  {{ showMarketBoard ? '已开启' : '已关闭' }}
                 </span>
                 <span style="font-size: 12px; color: var(--text-muted);">{{ settingsExpanded.mkt_board ? '▾' : '▸' }}</span>
               </div>
@@ -679,9 +700,9 @@
               <!-- 自选代码管理区（仅当勾选开启行情看板时展示在当前标签下） -->
               <div v-if="showMarketBoard" style="margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border-subtle);">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-                  <span style="font-weight: 700; font-size: 12.5px; color: var(--text-main);">📋 当前自选监控列表 ({{ marketSymbols.length }})</span>
+                  <span style="font-weight: 700; font-size: 12.5px; color: var(--text-main);"><app-icon name="list" :size="13"></app-icon> 当前自选监控列表 ({{ marketSymbols.length }})</span>
                   <button class="btn-sm" @click="refreshMarketQuotes" style="padding: 2px 8px; font-size: 11px;">
-                    🔄 立即刷新
+                    <app-icon name="refresh" :size="12"></app-icon> 立即刷新
                   </button>
                 </div>
 
@@ -705,7 +726,7 @@
 
                 <!-- 快捷添加常用行情 -->
                 <div style="margin-bottom: 10px;">
-                  <div style="font-size: 11.5px; color: var(--text-muted); margin-bottom: 6px; font-weight: 600;">✨ 快捷添加常用资产:</div>
+                  <div style="font-size: 11.5px; color: var(--text-muted); margin-bottom: 6px; font-weight: 600;"><app-icon name="sparkles" :size="12"></app-icon> 快捷添加常用资产:</div>
                   <div style="display: flex; flex-wrap: wrap; gap: 6px;">
                     <button
                       v-for="preset in marketPresets"
@@ -741,19 +762,19 @@
                   </button>
                 </div>
                 <div style="font-size: 11px; color: var(--text-muted); margin-top: 6px; line-height: 1.4;">
-                  ⚠️ <strong>重要提示</strong>：必须输入股票/黄金代码（如 A股 <code>600519</code>、<code>000001</code>、黄金 <code>XAU</code>），暂不支持输入股票中文名称。
+                  <app-icon name="alert" :size="12"></app-icon> <strong>重要提示</strong>：必须输入股票/黄金代码（如 A股 <code>600519</code>、<code>000001</code>、黄金 <code>XAU</code>），暂不支持输入股票中文名称。
                 </div>
               </div>
             </div>
           </div>
 
           <!-- 折叠项 3：生命工时折算 -->
-          <div class="settings-card-box">
+          <div class="settings-card-box" style="margin-bottom: 10px;">
             <div @click="toggleSettingSection('mkt_work')" style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; gap: 8px;">
-              <span style="font-weight: 700; font-size: 13.5px; color: var(--text-main);">💼 「生命工时」视角</span>
+              <span style="font-weight: 700; font-size: 13.5px; color: var(--text-main); display:inline-flex; align-items:center; gap:6px;"><img src="icons/category/带薪摸鱼.png" style="width:16px;height:16px;object-fit:contain;" alt=""> 「生命工时」视角</span>
               <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
                 <span style="font-size: 11.5px; font-weight: 600;" :style="{ color: showWorkHours ? '#16a34a' : 'var(--text-muted)' }">
-                  {{ showWorkHours ? (hourlyWage > 0 ? '¥' + hourlyWage.toFixed(1) + '/h' : '已开启') : '未开启' }}
+                  {{ showWorkHours ? '已开启' : '已关闭' }}
                 </span>
                 <span style="font-size: 12px; color: var(--text-muted);">{{ settingsExpanded.mkt_work ? '▾' : '▸' }}</span>
               </div>
@@ -787,13 +808,10 @@
           </div>
 
           <!-- 折叠项 4：专题账本与关键词自动归类 -->
-          <div class="settings-card-box" style="margin-top: 10px;">
+          <div class="settings-card-box">
             <div @click="toggleSettingSection('mkt_books')" style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; gap: 8px;">
-              <span style="font-weight: 700; font-size: 13.5px; color: var(--text-main);">📖 专题账本与关键词归类</span>
+              <span style="font-weight: 700; font-size: 13.5px; color: var(--text-main); display:inline-flex; align-items:center; gap:6px;"><app-icon name="book" :size="14" /> 专题账本与关键词归类</span>
               <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
-                <span style="font-size: 11.5px; font-weight: 600; color: var(--text-muted);">
-                  {{ availableBooks.length > 0 ? availableBooks.length + ' 个专题' : '单账本模式' }}
-                </span>
                 <span style="font-size: 12px; color: var(--text-muted);">{{ settingsExpanded.mkt_books ? '▾' : '▸' }}</span>
               </div>
             </div>
@@ -803,7 +821,7 @@
               </div>
 
               <div v-for="b in availableBooks" :key="'bk-' + b" style="padding: 8px 10px; border-radius: 8px; background: var(--bg-card); border: 1px solid var(--border-subtle); margin-bottom: 8px;">
-                <div style="font-size: 12px; font-weight: 700; color: var(--text-main); margin-bottom: 5px;">📖 {{ b }}</div>
+                <div style="font-size: 12px; font-weight: 700; color: var(--text-main); margin-bottom: 5px;"><app-icon name="book" :size="12" /> {{ b }}</div>
                 <input
                   type="text"
                   :value="(bookKeywordsMap[b] || []).join(', ')"

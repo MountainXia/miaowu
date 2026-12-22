@@ -27,16 +27,17 @@
   <script src="./db.js?v=5"></script>
   <script src="./icloudSync.js"></script>
   <script src="./biometricLock.js"></script>
-  <script src="./utils/catButlerParser.js?v=6.3.9"></script>
-  <script src="./components/CatButler.js?v=6.0.20"></script>
-  <script src="./components/GuideModal.js?v=6.3.1"></script>
-  <script src="./components/CsvImportModal.js?v=6.3.1"></script>
-  <script src="./components/SettingsModal.js?v=6.3.4"></script>
-  <script src="./components/AnalyticsTab.js?v=6.3.1"></script>
-  <script src="./components/TxModals.js?v=6.3.2"></script>
-  <script src="./components/AccountModals.js?v=6.3.2"></script>
-  <script src="./data/changelog.js?v=6.4.0"></script>
-  <script src="./utils/financeCalc.js?v=6.3.5"></script>
+  <script src="./utils/catButlerParser.js?v=6.3.10"></script>
+  <script src="./components/AppIcon.js?v=6.4.2"></script>
+  <script src="./components/CatButler.js?v=6.0.24"></script>
+  <script src="./components/GuideModal.js?v=6.3.2"></script>
+  <script src="./components/CsvImportModal.js?v=6.3.3"></script>
+  <script src="./components/SettingsModal.js?v=6.4.0"></script>
+  <script src="./components/AnalyticsTab.js?v=6.3.6"></script>
+  <script src="./components/TxModals.js?v=6.3.6"></script>
+  <script src="./components/AccountModals.js?v=6.3.5"></script>
+  <script src="./data/changelog.js?v=6.4.1"></script>
+  <script src="./utils/financeCalc.js?v=6.3.6"></script>
   <script src="./utils/csvImporter.js?v=6.3.3"></script>
 
   <link rel="stylesheet" href="./styles/main.css?v=6.3.3">
@@ -66,7 +67,7 @@
 
         <!-- 阶段 2: 居中设置暗号与自定义密保问题 -->
         <div v-show="lockViewMode === 'setup'" class="lock-content-box centered-box">
-          <div class="lock-title">🔐 约定粮仓暗号与密保</div>
+          <div class="lock-title"><app-icon name="lock" :size="18"></app-icon> 约定粮仓暗号与密保</div>
           <div style="font-size: 11px; color: rgba(255,255,255,0.85); text-shadow: 0 1px 3px rgba(0,0,0,0.8); margin-bottom: 2px;">
             设置密保问题，若遗忘暗号可通过答案找回
           </div>
@@ -132,7 +133,7 @@
             @click="handleFaceIdUnlock(true)"
             :disabled="biometricVerifying"
           >
-            {{ biometricVerifying ? '🪪 正在验证 Face ID...' : '🪪 验证 Face ID 解锁' }}
+            <app-icon name="shield" :size="15"></app-icon> {{ biometricVerifying ? '正在验证 Face ID...' : '验证 Face ID 解锁' }}
           </button>
           <button class="lock-transparent-btn" @click="handleChooseEnterCode">
             暗号
@@ -159,7 +160,7 @@
             @click.stop="handleFaceIdUnlock(true)"
             :disabled="biometricVerifying"
           >
-            {{ biometricVerifying ? '🪪 正在验证 Face ID...' : '🪪 验证 Face ID 解锁' }}
+            <app-icon name="shield" :size="15"></app-icon> {{ biometricVerifying ? '正在验证 Face ID...' : '验证 Face ID 解锁' }}
           </button>
           <div class="lock-input-wrap" :class="{ 'shake-anim': isShaking }" @click="focusLockInput">
             <input
@@ -185,7 +186,7 @@
 
           <div class="lock-action-row">
             <button class="lock-back-link" @click="handleOpenForgotPassword">
-              ❓ 忘记暗号？
+              <app-icon name="help" :size="14"></app-icon> 忘记暗号？
             </button>
             <button class="lock-back-link" @click="handleBackToChoice">
               ← 返回
@@ -195,7 +196,7 @@
 
         <!-- 阶段 3: 忘记暗号 - 凭密保问题找回并设置新暗号 -->
         <div v-show="lockViewMode === 'forgot'" class="lock-content-box centered-box">
-          <div class="lock-title">🐾 密保找回并设置新暗号</div>
+          <div class="lock-title"><app-icon name="unlock" :size="18"></app-icon> 密保找回并设置新暗号</div>
 
           <!-- 显示之前约定的密保问题 -->
           <div class="lock-question-badge">
@@ -298,7 +299,7 @@
             @click="goToCalendarFromOverview"
             title="点击查看日历账单"
           >
-            <span>🐾</span>
+            <img src="icons/category/记账xx天.png" style="width:15px;height:15px;object-fit:contain;" alt="">
             <span>记账 <strong>{{ totalAccountingStats.days }}</strong> 天 · <strong>{{ totalAccountingStats.txCount }}</strong> 笔</span>
           </button>
           <button
@@ -308,15 +309,17 @@
             style="white-space: nowrap; flex-shrink: 0; padding: 5px 10px; font-size: 12px; font-weight: 700;"
             :style="isEditingOverviewOrder ? { background: 'var(--primary)', color: '#fff', borderColor: 'var(--primary)' } : {}"
           >
-            {{ isEditingOverviewOrder ? '✓ 完成排序' : '↕️ 模块排序' }}
+            <template v-if="isEditingOverviewOrder">✓ 完成排序</template>
+            <template v-else><app-icon name="sort" :size="12"></app-icon> 模块排序</template>
           </button>
         </div>
 
         <!-- 1. 核心总净资产卡片 -->
         <section class="card hero-card" :style="{ order: getOverviewModuleOrder('netWorth') }">
           <div class="hero-top">
-            <div class="hero-label">
-              <span>🐟 粮仓总净资产</span>
+            <div class="hero-label" style="display:flex;align-items:center;gap:6px;">
+              <img src="icons/category/粮仓.png" style="width:18px;height:18px;object-fit:contain;" alt="">
+              <span>粮仓总净资产</span>
             </div>
             <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end;">
               <button
@@ -328,15 +331,15 @@
                 title="点击查看信用卡、借贷与常付到期提醒"
               >
                 <span :style="dueTodoDotStyle"></span>
-                <span>🗓️ {{ unifiedDueTodos.length }} 笔待办</span>
+                <span><app-icon name="calendar" :size="13"></app-icon> {{ unifiedDueTodos.length }} 笔待办</span>
               </button>
               <button type="button" class="btn-sm" style="padding: 2px 8px; font-size: 11px; border-radius: 999px;" @click="toggleOverviewMinimalMode" :title="overviewMinimalMode ? '切换到全能模式（显示余粮/摸鱼/行情）' : '切换到极简模式（只看核心资产与流水）'">
-                {{ overviewMinimalMode ? '🍃 极简' : '✨ 全能' }}
+                <app-icon :name="overviewMinimalMode ? 'tag' : 'sparkles'" :size="11"></app-icon> {{ overviewMinimalMode ? '极简' : '全能' }}
               </button>
               <span v-if="!isEditingOverviewOrder" style="font-size: 11px; color: var(--text-muted);">实时汇总</span>
               <div v-if="isEditingOverviewOrder" class="overview-sort-controls">
-                <button type="button" class="btn-sm overview-sort-btn" :disabled="!canMoveOverviewModule('netWorth', -1)" @click.stop="moveOverviewModule('netWorth', -1)" title="上移">⬆️</button>
-                <button type="button" class="btn-sm overview-sort-btn" :disabled="!canMoveOverviewModule('netWorth', 1)" @click.stop="moveOverviewModule('netWorth', 1)" title="下移">⬇️</button>
+                <button type="button" class="btn-sm overview-sort-btn" :disabled="!canMoveOverviewModule('netWorth', -1)" @click.stop="moveOverviewModule('netWorth', -1)" title="上移"><app-icon name="arrow-up" :size="11"></app-icon></button>
+                <button type="button" class="btn-sm overview-sort-btn" :disabled="!canMoveOverviewModule('netWorth', 1)" @click.stop="moveOverviewModule('netWorth', 1)" title="下移"><app-icon name="arrow-down" :size="11"></app-icon></button>
               </div>
             </div>
           </div>
@@ -398,8 +401,9 @@
           >
             <template v-if="monthlyBudgetSummary.total > 0">
               <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; flex-wrap: wrap;">
-                <span style="font-weight: 700; color: var(--text-main);">
-                  🎯 本月预算 ¥{{ hideAmount ? '••••' : formatNumber(monthlyBudgetSummary.total) }}
+                <span style="font-weight: 700; color: var(--text-main); display: inline-flex; align-items: center; gap: 5px;">
+                  <img src="icons/category/月度预算.png" style="width:15px;height:15px;object-fit:contain;" alt="">
+                  本月预算 ¥{{ hideAmount ? '••••' : formatNumber(monthlyBudgetSummary.total) }}
                 </span>
                 <span :style="{ fontWeight: 700, color: monthlyBudgetSummary.remaining < 0 ? '#dc2626' : (monthlyBudgetSummary.usedPct >= 80 ? '#d97706' : '#059669') }">
                   {{ monthlyBudgetSummary.remaining < 0
@@ -418,7 +422,7 @@
               </div>
             </template>
             <div v-else style="display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--text-muted);">
-              <span>🎯 设置本月预算，实时查看每日还能花多少</span>
+              <span style="display:inline-flex;align-items:center;gap:5px;"><img src="icons/category/月度预算.png" style="width:15px;height:15px;object-fit:contain;" alt=""> 设置本月预算，实时查看每日还能花多少</span>
               <span style="color: var(--primary); font-weight: 700;">去设置 ›</span>
             </div>
           </div>
@@ -433,7 +437,7 @@
         >
           <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap;">
             <div style="display: flex; align-items: center; gap: 6px;">
-              <span style="font-size: 14px;">📌</span>
+              <img src="icons/category/还款与借贷到期提醒.png" style="width:16px;height:16px;object-fit:contain;" alt="">
               <span style="font-size: 13.5px; font-weight: 800; color: var(--text-main);">近期资金待办（{{ unifiedDueTodos.length }}）</span>
             </div>
             <div style="display: flex; align-items: center; gap: 6px;">
@@ -506,7 +510,7 @@
         <section v-if="showRunwayBoard && !overviewMinimalMode" class="card" :style="{ order: getOverviewModuleOrder('runway') }" style="padding: 14px 16px;">
           <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px;">
             <div style="display: flex; align-items: center; gap: 6px;">
-              <span style="font-size: 16px;">🐟</span>
+              <img src="icons/category/粮仓.png" style="width:20px;height:20px;object-fit:contain;" alt="">
               <span style="font-weight: 800; font-size: 14.5px; color: var(--text-main);">粮仓余粮</span>
             </div>
             <div style="display: flex; align-items: center; gap: 6px;">
@@ -517,8 +521,8 @@
                 {{ survivalRunway.statusText }}
               </span>
               <div v-if="isEditingOverviewOrder" class="overview-sort-controls">
-                <button type="button" class="btn-sm overview-sort-btn" :disabled="!canMoveOverviewModule('runway', -1)" @click.stop="moveOverviewModule('runway', -1)" title="上移">⬆️</button>
-                <button type="button" class="btn-sm overview-sort-btn" :disabled="!canMoveOverviewModule('runway', 1)" @click.stop="moveOverviewModule('runway', 1)" title="下移">⬇️</button>
+                <button type="button" class="btn-sm overview-sort-btn" :disabled="!canMoveOverviewModule('runway', -1)" @click.stop="moveOverviewModule('runway', -1)" title="上移"><app-icon name="arrow-up" :size="11"></app-icon></button>
+                <button type="button" class="btn-sm overview-sort-btn" :disabled="!canMoveOverviewModule('runway', 1)" @click.stop="moveOverviewModule('runway', 1)" title="下移"><app-icon name="arrow-down" :size="11"></app-icon></button>
               </div>
             </div>
           </div>
@@ -556,7 +560,7 @@
             v-if="showLiquidFundsTip"
             style="margin-top: 10px; padding: 8px 10px; border-radius: 10px; background: var(--bg-subtle); border: 1px solid var(--border-subtle); font-size: 11px; color: var(--text-secondary); line-height: 1.55;"
           >
-            💡 <strong>活期可用算法</strong>：汇总银行卡、零钱夹及现钞现金正余额，扣除信用卡待还欠款，并剔除股票基金、定期存单、黄金、房产等非活期资产（日均花销亦不含投资理财与校准流水）。
+            <app-icon name="info" :size="12"></app-icon> <strong>活期可用算法</strong>：汇总银行卡、零钱夹及现钞现金正余额，扣除信用卡待还欠款，并剔除股票基金、定期存单、黄金、房产等非活期资产（日均花销亦不含投资理财与校准流水）。
           </div>
         </section>
 
@@ -564,13 +568,13 @@
         <section v-if="showCashflowRadar && !overviewMinimalMode" class="card" :style="{ order: getOverviewModuleOrder('cashflowRadar') }" style="padding: 14px 16px;">
           <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap;">
             <div style="display: flex; align-items: center; gap: 6px; min-width: 0;">
-              <span style="font-size: 16px;">📡</span>
+              <img src="icons/category/未来现金流预警雷达.png" style="width:20px;height:20px;object-fit:contain;" alt="">
               <span style="font-weight: 800; font-size: 14.5px; color: var(--text-main);">未来现金流预警雷达</span>
             </div>
             <div style="display: flex; align-items: center; gap: 5px; flex-shrink: 0;">
               <div v-if="isEditingOverviewOrder" class="overview-sort-controls">
-                <button type="button" class="btn-sm overview-sort-btn" :disabled="!canMoveOverviewModule('cashflowRadar', -1)" @click.stop="moveOverviewModule('cashflowRadar', -1)" title="上移">⬆️</button>
-                <button type="button" class="btn-sm overview-sort-btn" :disabled="!canMoveOverviewModule('cashflowRadar', 1)" @click.stop="moveOverviewModule('cashflowRadar', 1)" title="下移">⬇️</button>
+                <button type="button" class="btn-sm overview-sort-btn" :disabled="!canMoveOverviewModule('cashflowRadar', -1)" @click.stop="moveOverviewModule('cashflowRadar', -1)" title="上移"><app-icon name="arrow-up" :size="11"></app-icon></button>
+                <button type="button" class="btn-sm overview-sort-btn" :disabled="!canMoveOverviewModule('cashflowRadar', 1)" @click.stop="moveOverviewModule('cashflowRadar', 1)" title="下移"><app-icon name="arrow-down" :size="11"></app-icon></button>
               </div>
               <template v-else>
                 <button
@@ -598,7 +602,7 @@
                   style="padding: 2px 8px; font-size: 11px; border-radius: 999px;"
                   title="配置每月预计发薪日与金额"
                 >
-                  💰 发薪
+                  发薪
                 </button>
               </template>
             </div>
@@ -606,7 +610,7 @@
 
           <!-- 可选预计发薪日配置条 -->
           <div v-if="cashflowPaydayOpen" style="margin-bottom: 10px; padding: 9px 10px; border-radius: 10px; background: var(--bg-subtle); border: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: 7px;">
-            <div style="font-size: 11.5px; font-weight: 700; color: var(--text-main);">💰 预计发薪日（建议填保底工资，本月已记工资流水会自动跳过）</div>
+            <div style="font-size: 11.5px; font-weight: 700; color: var(--text-main);"><app-icon name="calendar" :size="12"></app-icon> 预计发薪日（建议填保底工资，本月已记工资流水会自动跳过）</div>
             <div style="display: grid; grid-template-columns: 1fr 1.3fr auto; gap: 6px; align-items: center;">
               <input type="number" min="0" max="31" v-model.number="cashflowPaydayDay" class="form-input" style="height: 32px; font-size: 12px; padding: 0 8px;" placeholder="每月几号(如10)" />
               <input type="number" min="0" step="100" v-model.number="cashflowPaydayAmount" class="form-input" style="height: 32px; font-size: 12px; padding: 0 8px;" placeholder="保底到手(¥)" />
@@ -631,13 +635,13 @@
             }"
           >
             <template v-if="cashflowRadarData.status === 'danger' && cashflowRadarData.firstDeficitDay">
-              ⚠️ 预计 <b>{{ cashflowRadarData.firstDeficitDay.shortLabel }}</b> 出现资金缺口 <b>{{ hideAmount ? '¥•••' : '¥' + formatNumber(cashflowRadarData.minPoint.balance) }}</b>，建议提前从理财或备用金调拨！
+              <app-icon name="alert" :size="13"></app-icon> 预计 <b>{{ cashflowRadarData.firstDeficitDay.shortLabel }}</b> 出现资金缺口 <b>{{ hideAmount ? '¥•••' : '¥' + formatNumber(cashflowRadarData.minPoint.balance) }}</b>，建议提前从理财或备用金调拨！
             </template>
             <template v-else-if="cashflowRadarData.status === 'warning' && cashflowRadarData.minPoint">
-              ⚡ <b>{{ cashflowRadarData.minPoint.shortLabel }}</b> 扣款后活期将降至 <b>{{ hideAmount ? '¥•••' : '¥' + formatNumber(cashflowRadarData.minPoint.balance) }}</b>（未来{{ cashflowHorizonDays }}天最低水位）
+              <app-icon name="zap" :size="13"></app-icon> <b>{{ cashflowRadarData.minPoint.shortLabel }}</b> 扣款后活期将降至 <b>{{ hideAmount ? '¥•••' : '¥' + formatNumber(cashflowRadarData.minPoint.balance) }}</b>（未来{{ cashflowHorizonDays }}天最低水位）
             </template>
             <template v-else-if="cashflowRadarData.minPoint">
-              ✅ 未来 {{ cashflowHorizonDays }} 天已知刚性开支可全额覆盖，最低活期余额 <b>{{ hideAmount ? '¥•••' : '¥' + formatNumber(cashflowRadarData.minPoint.balance) }}</b>（{{ cashflowRadarData.minPoint.shortLabel }}）
+              <app-icon name="check-circle" :size="13"></app-icon> 未来 {{ cashflowHorizonDays }} 天已知刚性开支可全额覆盖，最低活期余额 <b>{{ hideAmount ? '¥•••' : '¥' + formatNumber(cashflowRadarData.minPoint.balance) }}</b>（{{ cashflowRadarData.minPoint.shortLabel }}）
             </template>
           </div>
 
@@ -711,7 +715,7 @@
           <!-- 关键资金节点明细 -->
           <div v-if="cashflowRadarData.timelineNodes.length > 0" style="display: flex; flex-direction: column; gap: 6px;">
             <div style="display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; font-weight: 700; color: var(--text-muted);">
-              <span>📅 关键资金节点 ({{ cashflowRadarData.timelineNodes.length }} 天有变动)</span>
+              <span><app-icon name="calendar" :size="12"></app-icon> 关键资金节点 ({{ cashflowRadarData.timelineNodes.length }} 天有变动)</span>
               <button
                 v-if="cashflowRadarData.timelineNodes.length > 4"
                 type="button"
@@ -730,7 +734,13 @@
               <div style="min-width: 0; flex: 1;">
                 <div style="font-weight: 700; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
                   <span style="color: var(--primary); margin-right: 4px;">{{ node.dayOffset === 0 ? '今天' : node.shortLabel }}</span>
-                  <span>{{ node.events.map(e => e.label).join(' + ') }}</span>
+                  <span>
+                    <template v-for="(ev, eIdx) in node.events" :key="eIdx">
+                      <span v-if="eIdx > 0"> + </span>
+                      <img v-if="ev.iconImg" :src="ev.iconImg" style="width:13px;height:13px;object-fit:contain;vertical-align:-2px;margin-right:2px;" alt="">
+                      <span>{{ ev.label }}</span>
+                    </template>
+                  </span>
                 </div>
               </div>
               <div style="text-align: right; flex-shrink: 0;">
@@ -752,15 +762,15 @@
         <section v-if="showMoyuBoard && !overviewMinimalMode" class="card" :style="{ order: getOverviewModuleOrder('moyu') }" style="padding: 14px 16px;">
           <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px;">
             <div style="display: flex; align-items: center; gap: 6px; min-width: 0;">
-              <span style="font-size: 16px;">🐟</span>
+              <img src="icons/category/带薪摸鱼.png" style="width:20px;height:20px;object-fit:contain;" alt="">
               <span style="font-weight: 800; font-size: 14.5px; color: var(--text-main);">带薪摸鱼回本</span>
               <span style="font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 9999px; background: rgba(16, 185, 129, 0.12); color: #059669;">仅娱乐</span>
             </div>
 
             <div style="display: flex; align-items: center; gap: 4px; flex-shrink: 0;">
               <div v-if="isEditingOverviewOrder" class="overview-sort-controls">
-                <button type="button" class="btn-sm overview-sort-btn" :disabled="!canMoveOverviewModule('moyu', -1)" @click.stop="moveOverviewModule('moyu', -1)" title="上移">⬆️</button>
-                <button type="button" class="btn-sm overview-sort-btn" :disabled="!canMoveOverviewModule('moyu', 1)" @click.stop="moveOverviewModule('moyu', 1)" title="下移">⬇️</button>
+                <button type="button" class="btn-sm overview-sort-btn" :disabled="!canMoveOverviewModule('moyu', -1)" @click.stop="moveOverviewModule('moyu', -1)" title="上移"><app-icon name="arrow-up" :size="11"></app-icon></button>
+                <button type="button" class="btn-sm overview-sort-btn" :disabled="!canMoveOverviewModule('moyu', 1)" @click.stop="moveOverviewModule('moyu', 1)" title="下移"><app-icon name="arrow-down" :size="11"></app-icon></button>
               </div>
               <button
                 v-else
@@ -813,8 +823,9 @@
             <!-- 正在摸鱼实时提示 -->
             <div v-if="moyuActive" style="margin-bottom: 10px; padding: 9px 11px; border-radius: 10px; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.28); font-size: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
               <div>
-                <div style="font-weight: 700; color: #059669;">
-                  {{ moyuActive.presetMinutes ? `⏱️ 固定 ${moyuActive.presetMinutes} 分钟摸鱼中` : '⏱️ 正在带薪摸鱼中...' }}
+                <div style="font-weight: 700; color: #059669; display: flex; align-items: center; gap: 5px;">
+                  <app-icon name="clock" :size="13"></app-icon>
+                  <span>{{ moyuActive.presetMinutes ? `固定 ${moyuActive.presetMinutes} 分钟摸鱼中` : '正在带薪摸鱼中...' }}</span>
                 </div>
                 <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">
                   {{ moyuActive.tag }} · 已进行 <b style="color: var(--text-main);">{{ moyuLiveClock }}</b>
@@ -834,7 +845,8 @@
                 style="flex: 0 1 44%; min-width: 126px; max-width: 46%; height: 34px; padding: 0 14px; justify-content: center; font-size: 12px; border-radius: 10px; white-space: nowrap;"
                 :style="moyuActive ? { background: '#059669', maxWidth: '72%' } : {}"
               >
-                {{ moyuActive ? `⏹️ 结束摸鱼 (${moyuLiveClock})` : '🐟 开始摸鱼打卡' }}
+                <template v-if="moyuActive"><app-icon name="square" :size="12"></app-icon> 结束摸鱼 ({{ moyuLiveClock }})</template>
+                <template v-else><app-icon name="play" :size="12"></app-icon> 开始摸鱼打卡</template>
               </button>
               <div v-if="!moyuActive" style="display: flex; align-items: center; gap: 5px; flex-shrink: 0; margin-left: auto;">
                 <button
@@ -860,7 +872,7 @@
         <section v-if="showMarketBoard && !overviewMinimalMode" class="market-board-card" :style="{ order: getOverviewModuleOrder('market') }">
           <div class="market-board-header">
             <div class="market-board-title">
-              <span>📈 自选行情看板</span>
+              <span style="display:inline-flex;align-items:center;gap:6px;"><img src="icons/category/行情看板.png" style="width:18px;height:18px;object-fit:contain;" alt=""> 自选行情看板</span>
               <span v-if="marketLastUpdate && !isEditingOverviewOrder" style="font-size: 11px; font-weight: 500; color: var(--text-muted);">
                 {{ marketLastUpdate }}
               </span>
@@ -874,7 +886,7 @@
                 :title="marketLoading ? '正在刷新...' : '刷新行情'"
                 style="padding: 3px 8px; font-size: 11.5px;"
               >
-                <span :class="{ 'spin-anim': marketLoading }">🔄</span>
+                <span :class="{ 'spin-anim': marketLoading }" style="display:inline-flex"><app-icon name="refresh" :size="13"></app-icon></span>
                 <span>{{ marketLoading ? '更新中' : '刷新' }}</span>
               </button>
               <button
@@ -885,11 +897,11 @@
                 title="管理自选与代码"
                 style="padding: 3px 8px; font-size: 11.5px;"
               >
-                <span>⚙️ 自选</span>
+                <span><app-icon name="settings" :size="13"></app-icon> 自选</span>
               </button>
               <div v-if="isEditingOverviewOrder" class="overview-sort-controls">
-                <button type="button" class="btn-sm overview-sort-btn" :disabled="!canMoveOverviewModule('market', -1)" @click.stop="moveOverviewModule('market', -1)" title="上移">⬆️</button>
-                <button type="button" class="btn-sm overview-sort-btn" :disabled="!canMoveOverviewModule('market', 1)" @click.stop="moveOverviewModule('market', 1)" title="下移">⬇️</button>
+                <button type="button" class="btn-sm overview-sort-btn" :disabled="!canMoveOverviewModule('market', -1)" @click.stop="moveOverviewModule('market', -1)" title="上移"><app-icon name="arrow-up" :size="11"></app-icon></button>
+                <button type="button" class="btn-sm overview-sort-btn" :disabled="!canMoveOverviewModule('market', 1)" @click.stop="moveOverviewModule('market', 1)" title="下移"><app-icon name="arrow-down" :size="11"></app-icon></button>
               </div>
             </div>
           </div>
@@ -897,7 +909,7 @@
           <!-- 行情列表为空或拉取失败兜底 -->
           <div v-if="marketQuotes.length === 0" class="empty-state" style="padding: 14px;">
             <div style="font-size: 12px; color: var(--text-muted);">
-              {{ marketLoading ? '正在获取实时行情中...' : (marketErrorMsg || '暂无自选代码，点击「⚙️ 自选」添加黄金或股票代码') }}
+              {{ marketLoading ? '正在获取实时行情中...' : (marketErrorMsg || '暂无自选代码，点击「自选」添加黄金或股票代码') }}
             </div>
           </div>
 
@@ -926,7 +938,7 @@
             </div>
           </div>
           <div v-if="marketErrorMsg && marketQuotes.length > 0 && !marketLoading" style="margin-top: 6px; font-size: 11px; color: #d97706;">
-            ⚠️ {{ marketErrorMsg }}
+            <app-icon name="alert" :size="12"></app-icon> {{ marketErrorMsg }}
           </div>
           <div style="margin-top: 8px; font-size: 10.5px; color: var(--text-muted); text-align: right;">
             * 行情数据仅供参考，不构成任何投资建议
@@ -945,8 +957,8 @@
             <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
               <span v-if="!isEditingOverviewOrder" style="font-size: 11px; color: var(--text-muted);">共 {{ accounts.length }} 个资产账户</span>
               <div v-if="isEditingOverviewOrder" class="overview-sort-controls">
-                <button type="button" class="btn-sm overview-sort-btn" :disabled="!canMoveOverviewModule('assetDonut', -1)" @click.stop="moveOverviewModule('assetDonut', -1)" title="上移">⬆️</button>
-                <button type="button" class="btn-sm overview-sort-btn" :disabled="!canMoveOverviewModule('assetDonut', 1)" @click.stop="moveOverviewModule('assetDonut', 1)" title="下移">⬇️</button>
+                <button type="button" class="btn-sm overview-sort-btn" :disabled="!canMoveOverviewModule('assetDonut', -1)" @click.stop="moveOverviewModule('assetDonut', -1)" title="上移"><app-icon name="arrow-up" :size="11"></app-icon></button>
+                <button type="button" class="btn-sm overview-sort-btn" :disabled="!canMoveOverviewModule('assetDonut', 1)" @click.stop="moveOverviewModule('assetDonut', 1)" title="下移"><app-icon name="arrow-down" :size="11"></app-icon></button>
               </div>
             </div>
           </div>
@@ -1012,8 +1024,8 @@
             <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
               <button v-if="!isEditingOverviewOrder" class="btn-sm" @click="goToAllTransactions">全部流水 &gt;</button>
               <div v-if="isEditingOverviewOrder" class="overview-sort-controls">
-                <button type="button" class="btn-sm overview-sort-btn" :disabled="!canMoveOverviewModule('recentFlow', -1)" @click.stop="moveOverviewModule('recentFlow', -1)" title="上移">⬆️</button>
-                <button type="button" class="btn-sm overview-sort-btn" :disabled="!canMoveOverviewModule('recentFlow', 1)" @click.stop="moveOverviewModule('recentFlow', 1)" title="下移">⬇️</button>
+                <button type="button" class="btn-sm overview-sort-btn" :disabled="!canMoveOverviewModule('recentFlow', -1)" @click.stop="moveOverviewModule('recentFlow', -1)" title="上移"><app-icon name="arrow-up" :size="11"></app-icon></button>
+                <button type="button" class="btn-sm overview-sort-btn" :disabled="!canMoveOverviewModule('recentFlow', 1)" @click.stop="moveOverviewModule('recentFlow', 1)" title="下移"><app-icon name="arrow-down" :size="11"></app-icon></button>
               </div>
             </div>
           </div>
@@ -1044,7 +1056,7 @@
           </div>
 
           <div v-if="transactions.length === 0" class="empty-state">
-            <div class="empty-icon">📝</div>
+            <div class="empty-icon"><app-icon name="list" :size="30"></app-icon></div>
             <div>暂无流水明细，点击右下角记一笔吧！</div>
           </div>
 
@@ -1068,19 +1080,19 @@
                 <div class="tx-details">
                   <div class="tx-category">
                     {{ item.category }}
-                    <span v-if="item.receiptImage" class="badge-receipt" @click.stop="previewReceipt(item.receiptImage)" title="点击查看凭证图片">🧾 凭证</span>
+                    <span v-if="item.receiptImage" class="badge-receipt" @click.stop="previewReceipt(item.receiptImage)" title="点击查看凭证图片"><app-icon name="receipt" :size="11"></app-icon> 凭证</span>
                     <span v-if="item.isAdjustment" class="tx-tag">校准</span>
-                    <span v-if="item.reimbursementStatus === 'pending'" class="tx-tag" style="background: rgba(245, 158, 11, 0.16); color: #b45309;">🔖 待报销</span>
-                    <span v-else-if="item.reimbursementStatus === 'settled'" class="tx-tag" style="background: rgba(16, 185, 129, 0.14); color: #059669;">✅ 已报销</span>
-                    <span v-else-if="item.isReimbursementSettlement" class="tx-tag" style="background: rgba(16, 185, 129, 0.14); color: #059669;">💰 报销回款</span>
-                  <span v-if="item.type === 'expense' && refundOffsetMap.get(item.id) > 0" class="tx-tag" style="background: rgba(16, 185, 129, 0.14); color: #059669;">↩️ 已退款冲销 ¥{{ formatNumber(refundOffsetMap.get(item.id)) }}</span>
-                  <span v-if="item.type === 'income' && item.refundForTxId" class="tx-tag" style="background: rgba(14, 165, 233, 0.14); color: #0284c7;">🔗 冲销原支出</span>
-                    <span v-if="item.book" class="tx-tag" style="background: rgba(99, 102, 241, 0.12); color: #4f46e5;">📖 {{ item.book }}</span>
+                    <span v-if="item.reimbursementStatus === 'pending'" class="tx-tag" style="background: rgba(245, 158, 11, 0.16); color: #b45309;"><img src="icons/category/待报销小账本.png" style="width:12px;height:12px;object-fit:contain;vertical-align:-2px;" alt=""> 待报销</span>
+                    <span v-else-if="item.reimbursementStatus === 'settled'" class="tx-tag" style="background: rgba(16, 185, 129, 0.14); color: #059669;"><app-icon name="check-circle" :size="11"></app-icon> 已报销</span>
+                    <span v-else-if="item.isReimbursementSettlement" class="tx-tag" style="background: rgba(16, 185, 129, 0.14); color: #059669;"><app-icon name="check-circle" :size="11"></app-icon> 报销回款</span>
+                  <span v-if="item.type === 'expense' && refundOffsetMap.get(item.id) > 0" class="tx-tag" style="background: rgba(16, 185, 129, 0.14); color: #059669;"><app-icon name="undo" :size="11"></app-icon> 已退款冲销 ¥{{ formatNumber(refundOffsetMap.get(item.id)) }}</span>
+                  <span v-if="item.type === 'income' && item.refundForTxId" class="tx-tag" style="background: rgba(14, 165, 233, 0.14); color: #0284c7;"><app-icon name="link" :size="11"></app-icon> 冲销原支出</span>
+                    <span v-if="item.book" class="tx-tag" style="background: rgba(99, 102, 241, 0.12); color: #4f46e5;"><app-icon name="book" :size="11"></app-icon> {{ item.book }}</span>
                     <span v-if="!item.accountId" class="badge-pure-tx">纯流水</span>
                   </div>
                   <div class="tx-meta">
-                    {{ item.date }} · {{ item.accountId ? getAccountName(item.accountId) : '纯流水 (不计入资产)' }}
-                    <span v-if="item.toAccountId"> → {{ getAccountName(item.toAccountId) }}</span>
+                    {{ item.date }} · <img v-if="item.accountId && getAccountIconById(item.accountId)" :src="getAccountIconById(item.accountId)" style="width:13px;height:13px;object-fit:contain;vertical-align:-2px;margin-right:2px;" alt="">{{ item.accountId ? getAccountName(item.accountId) : '纯流水 (不计入资产)' }}
+                    <span v-if="item.toAccountId"> → <img v-if="getAccountIconById(item.toAccountId)" :src="getAccountIconById(item.toAccountId)" style="width:13px;height:13px;object-fit:contain;vertical-align:-2px;margin-right:2px;" alt="">{{ getAccountName(item.toAccountId) }}</span>
                     <span v-if="item.reimbursementTarget"> · 报销方: {{ item.reimbursementTarget }}</span>
                     <span v-if="item.notes"> ({{ item.notes }})</span>
                   </div>
@@ -1093,7 +1105,7 @@
                   ¥ {{ hideAmount ? '•••' : formatNumber(item.amount) }}
                 </div>
                 <div v-if="!hideAmount && item.type === 'expense' && formatWorkHours(item.amount)" style="font-size: 11px; line-height: 17px; color: var(--text-muted);">
-                  💼 抵 {{ formatWorkHours(item.amount) }}
+                  <img src="icons/category/带薪摸鱼.png" style="width:12px;height:12px;object-fit:contain;vertical-align:-2px;margin-right:2px;" alt="">抵 {{ formatWorkHours(item.amount) }}
                 </div>
               </div>
             </div>
@@ -1119,8 +1131,8 @@
                 </strong>
               </div>
               <div v-if="isEditingOverviewOrder" class="overview-sort-controls">
-                <button type="button" class="btn-sm overview-sort-btn" :disabled="!canMoveOverviewModule('trend', -1)" @click.stop="moveOverviewModule('trend', -1)" title="上移">⬆️</button>
-                <button type="button" class="btn-sm overview-sort-btn" :disabled="!canMoveOverviewModule('trend', 1)" @click.stop="moveOverviewModule('trend', 1)" title="下移">⬇️</button>
+                <button type="button" class="btn-sm overview-sort-btn" :disabled="!canMoveOverviewModule('trend', -1)" @click.stop="moveOverviewModule('trend', -1)" title="上移"><app-icon name="arrow-up" :size="11"></app-icon></button>
+                <button type="button" class="btn-sm overview-sort-btn" :disabled="!canMoveOverviewModule('trend', 1)" @click.stop="moveOverviewModule('trend', 1)" title="下移"><app-icon name="arrow-down" :size="11"></app-icon></button>
               </div>
             </div>
           </div>
@@ -1128,16 +1140,16 @@
           <div class="trend-chart-box">
             <!-- 暂无数据空状态 -->
             <div v-if="assetComboChart.items.length === 0" style="padding: 40px 20px; text-align: center; color: var(--text-muted);">
-              <div style="font-size: 32px; margin-bottom: 8px;">📈</div>
+              <div style="margin-bottom: 8px; color: var(--primary);"><app-icon name="trending-up" :size="28"></app-icon></div>
               <div style="font-weight: 600; font-size: 14px; color: var(--text-main); margin-bottom: 4px;">暂无历史资产趋势</div>
-              <div style="font-size: 12px; color: var(--text-muted);">录入账户与日常收支后，系统将自动生成您的累计净资产与盈余趋势 🐾</div>
+              <div style="font-size: 12px; color: var(--text-muted);">录入账户与日常收支后，系统将自动生成您的累计净资产与盈余趋势</div>
             </div>
 
             <div v-else>
               <!-- 顶部图例与选中节点详情 (统一玫红色主题 #E11D48) -->
               <div class="trend-legend-row">
                 <div class="trend-point-tooltip" v-if="activeTrendPoint">
-                  <span>📅 {{ activeTrendPoint.date }}</span>
+                  <span><app-icon name="calendar" :size="12"></app-icon> {{ activeTrendPoint.date }}</span>
                   <strong style="color: #E11D48;">净资产 ¥{{ hideAmount ? '••••' : formatNumber(activeTrendPoint.netAsset) }}</strong>
                   <span v-if="activeTrendPoint.surplus !== undefined" :style="{ color: activeTrendPoint.surplus >= 0 ? '#E11D48' : '#F59E0B', fontWeight: 700 }">
                     盈余 {{ activeTrendPoint.surplus >= 0 ? '+' : '-' }}¥{{ hideAmount ? '•••' : formatNumber(Math.abs(activeTrendPoint.surplus)) }}
@@ -1259,7 +1271,7 @@
           @click="toggleOverviewMinimalMode"
           style="order: 999; text-align: center; padding: 10px 12px; border-radius: 12px; background: var(--bg-subtle); border: 1px dashed var(--border-subtle); font-size: 11.5px; color: var(--text-muted); cursor: pointer;"
         >
-          🍃 当前为极简视图 · 点此或右上角可切回「✨ 全能」解锁余粮、摸鱼与行情看板
+          当前为极简视图 · 点此或右上角可切回「全能」解锁余粮、摸鱼与行情看板
         </div>
 
       </div>
@@ -1278,7 +1290,7 @@
           </div>
           <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
             <button class="btn-sm" @click="showReorderModal = true" style="display: inline-flex; align-items: center; gap: 3px; padding: 6px 9px; font-weight: 700; font-size: 12px; white-space: nowrap; flex-shrink: 0;" title="自定义调整账户展示顺序">
-              <span>↕️</span>
+              <app-icon name="sort" :size="14"></app-icon>
               <span>调整顺序</span>
             </button>
             <button class="btn-primary" @click="openAddAccountModal" style="padding: 6px 10px; font-size: 12px; white-space: nowrap; flex-shrink: 0;">
@@ -1297,7 +1309,7 @@
             type="text"
             v-model="accountSearchKeyword"
             class="form-input"
-            placeholder="🔍 快速查找账户 (输入账户名、尾号、备注或类型)..."
+            placeholder="快速查找账户 (输入账户名、尾号、备注或类型)..."
             style="padding-left: 36px; padding-right: 32px; font-size: 13px; height: 38px; border-radius: 10px;"
           />
           <button
@@ -1402,7 +1414,7 @@
             <div v-if="isLoanAccountType(group.parent.type) && group.allChildren.length === 0 && (group.parent.counterparty || group.parent.lendDate || Number(group.parent.annualRate) > 0)" style="background: var(--bg-subtle); border-radius: 10px; padding: 8px 12px; margin: 8px 0 10px; border: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: 4px; font-size: 11.5px;">
               <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
                 <span style="font-weight: 700; color: var(--text-main);">
-                  {{ group.parent.counterparty ? ('🤝 ' + group.parent.counterparty) : (group.parent.type === 'payable' ? '📝 借入款项' : '🤝 借出款项') }}
+                  {{ group.parent.counterparty ? ('' + group.parent.counterparty) : (group.parent.type === 'payable' ? '借入款项' : '借出款项') }}
                 </span>
                 <span :style="{ fontWeight: 600, color: group.parent.type === 'payable' ? '#dc2626' : '#0284c7' }">
                   {{ getLoanMetaLabel(group.parent).split(' · 年利率')[0] }}
@@ -1418,7 +1430,7 @@
             <div v-if="group.parent.type === 'credit' && group.allChildren.length === 0" class="credit-limit-section" style="background: var(--bg-subtle); border-radius: 10px; padding: 10px 12px; margin: 8px 0 10px; border: 1px solid var(--border-subtle);">
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                 <div style="display: flex; align-items: center; gap: 4px;">
-                  <span style="font-size: 11px; font-weight: 700; color: var(--text-muted);">💳 信用总额度</span>
+                  <span style="font-size: 11px; font-weight: 700; color: var(--text-muted);"><app-icon name="bank" :size="11"></app-icon> 信用总额度</span>
                   <span style="font-size: 13px; font-weight: 800; color: var(--text-main);">
                     ¥{{ hideAmount ? '••••' : (group.parent.creditLimit ? formatNumber(group.parent.creditLimit) : '未设置') }}
                   </span>
@@ -1474,7 +1486,7 @@
                       <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
                         <span style="font-size: 13.5px; font-weight: 700; color: var(--text-main); line-height: 1.3; display: inline-flex; align-items: center;">{{ sub.name }}</span>
                         <span class="sub-type-badge">{{ getAccountTypeLabel(sub.type) }}</span>
-                        <span v-if="isLoanAccountType(sub.type) && sub.counterparty" :style="{ fontSize: '10.5px', padding: '1px 6px', borderRadius: '999px', background: sub.type === 'payable' ? 'rgba(239,68,68,0.1)' : 'rgba(14,165,233,0.1)', color: sub.type === 'payable' ? '#dc2626' : '#0284c7', fontWeight: 700 }">🤝 {{ sub.counterparty }}</span>
+                        <span v-if="isLoanAccountType(sub.type) && sub.counterparty" :style="{ fontSize: '10.5px', padding: '1px 6px', borderRadius: '999px', background: sub.type === 'payable' ? 'rgba(239,68,68,0.1)' : 'rgba(14,165,233,0.1)', color: sub.type === 'payable' ? '#dc2626' : '#0284c7', fontWeight: 700 }"><img :src="sub.type === 'payable' ? 'icons/category/私借欠款.png' : 'icons/category/借出应收.png'" style="width:11px;height:11px;object-fit:contain;vertical-align:-1px;margin-right:2px;" alt="">{{ sub.counterparty }}</span>
                       </div>
                       <div v-if="isLoanAccountType(sub.type) && getLoanMetaLabel(sub)" style="font-size: 11px; color: var(--text-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
                         {{ getLoanMetaLabel(sub) }}
@@ -1506,9 +1518,9 @@
                   class="btn-sm"
                   @click="openBatchSplitModal(group.parent)"
                   style="color: #059669; border-color: rgba(16,185,129,0.35); font-weight: 700;"
-                >⚖️ 拆分</button>
-                <button class="btn-sm" :disabled="isFirstAccount(group.parent)" @click="moveAccount(group.parent.id, -1)" title="上移一位" style="padding: 4px 7px;">⬆</button>
-                <button class="btn-sm" :disabled="isLastAccount(group.parent)" @click="moveAccount(group.parent.id, 1)" title="下移一位" style="padding: 4px 7px;">⬇</button>
+                ><app-icon name="balance" :size="12"></app-icon> 拆分</button>
+                <button class="btn-sm" :disabled="isFirstAccount(group.parent)" @click="moveAccount(group.parent.id, -1)" title="上移一位" style="padding: 4px 7px;"><app-icon name="arrow-up" :size="12"></app-icon></button>
+                <button class="btn-sm" :disabled="isLastAccount(group.parent)" @click="moveAccount(group.parent.id, 1)" title="下移一位" style="padding: 4px 7px;"><app-icon name="arrow-down" :size="12"></app-icon></button>
                 <button class="btn-sm" @click="openEditAccountModal(group.parent)">编辑</button>
                 <button class="btn-sm danger" @click="confirmDeleteAccount(group.parent)">删除</button>
               </div>
@@ -1518,7 +1530,7 @@
 
         <!-- 账户空状态 -->
         <div v-else class="card empty-state" style="margin-top: 6px; text-align: center; padding: 40px 20px;">
-          <div class="empty-icon" style="font-size: 42px; margin-bottom: 8px;">🐱</div>
+          <div class="empty-icon" style="margin-bottom: 8px;"><app-icon name="bank" :size="34"></app-icon></div>
           <div v-if="accountSearchKeyword" style="font-weight: 700; font-size: 15px; color: var(--text-main); margin-bottom: 6px;">
             未找到匹配 “{{ accountSearchKeyword }}” 的账户
           </div>
@@ -1526,7 +1538,7 @@
             粮仓空空如也
           </div>
           <div style="color: var(--text-muted); font-size: 13px; margin-bottom: 16px; line-height: 1.5;">
-            {{ accountSearchKeyword ? '可尝试更换搜索关键词或选择不同资产分类' : '暂无资产账户，点击下方按钮添加您的第一个银行卡、零钱或理财账户吧 🐾' }}
+            {{ accountSearchKeyword ? '可尝试更换搜索关键词或选择不同资产分类' : '暂无资产账户，点击下方按钮添加您的第一个银行卡、零钱或理财账户吧' }}
           </div>
           <button v-if="accountSearchKeyword" class="btn-sm" @click="accountSearchKeyword = ''" style="margin: 0 auto;">
             清空查找关键词
@@ -1553,7 +1565,7 @@
           </div>
           <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
             <label for="ocr-file-input" class="btn-ocr-header" style="white-space: nowrap; flex-shrink: 0; touch-action: manipulation; cursor: pointer;" @click="ocrFileInputRef && (ocrFileInputRef.value = '')">
-              📷 智能识别票据/长图
+              <app-icon name="camera" :size="14"></app-icon> 智能识别票据/长图
             </label>
             <button class="btn-primary" @click="openNewTxModal" style="white-space: nowrap; flex-shrink: 0;">
               <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
@@ -1565,12 +1577,12 @@
         <!-- 最近一次 CSV 导入撤销条 -->
         <div v-if="lastCsvImportBatch && lastCsvImportBatch.count > 0" style="padding: 9px 12px; border-radius: 10px; background: rgba(239, 68, 68, 0.06); border: 1px solid rgba(239, 68, 68, 0.24); display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
           <div style="font-size: 12px; color: var(--text-main); min-width: 0; flex: 1;">
-            📥 本次导入「<b>{{ lastCsvImportBatch.fileName }}</b>」（共 <b>{{ lastCsvImportBatch.count }}</b> 笔流水）
+            <app-icon name="download" :size="13"></app-icon> 本次导入「<b>{{ lastCsvImportBatch.fileName }}</b>」（共 <b>{{ lastCsvImportBatch.count }}</b> 笔流水）
             <span v-if="csvImportBatches.length > 1" style="font-size: 11px; color: var(--text-muted); margin-left: 4px;">· 24h 内共 {{ csvImportBatches.length }} 批可撤（设置→数据管理）</span>
           </div>
           <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
             <button type="button" class="btn-sm danger" style="padding: 4px 10px; font-size: 11.5px; font-weight: 700;" @click="undoCsvImportBatch(lastCsvImportBatch.batchId)">
-              ↩️ 删除本次导入 (共 {{ lastCsvImportBatch.count }} 笔)
+              <app-icon name="undo" :size="13"></app-icon> 删除本次导入 (共 {{ lastCsvImportBatch.count }} 笔)
             </button>
             <button type="button" class="btn-sm" style="padding: 4px 8px; font-size: 11px;" @click="dismissLastCsvImportBanner(lastCsvImportBatch.batchId)">
               收起
@@ -1584,7 +1596,7 @@
             type="text"
             v-model="txSearchInput"
             class="form-input"
-            placeholder="🔍 搜索账户、分类、金额或备注..."
+            placeholder="搜索账户、分类、金额或备注..."
             style="width: 100%; padding-left: 14px; padding-right: 32px; font-size: 13px; height: 38px; border-radius: 10px;"
           />
           <button
@@ -1650,7 +1662,7 @@
                   style="width: 100%; display: flex; align-items: center; gap: 8px; padding: 7px 9px; border: none; border-radius: 8px; font-size: 12px; text-align: left; cursor: pointer;"
                   :style="{ background: txFilterAccountId === 'pure' ? 'var(--bg-subtle)' : 'transparent', color: txFilterAccountId === 'pure' ? 'var(--primary)' : 'var(--text-main)', fontWeight: txFilterAccountId === 'pure' ? 700 : 500 }"
                 >
-                  <span>⚡</span>
+                  <app-icon name="zap" :size="13"></app-icon>
                   <span>仅看纯流水 (不计入资产)</span>
                 </button>
                 <button
@@ -1689,7 +1701,7 @@
 
         <!-- 流水列表 -->
         <div v-if="filteredTransactions.length === 0" class="card empty-state">
-          <div class="empty-icon">💸</div>
+          <div class="empty-icon"><app-icon name="list" :size="30"></app-icon></div>
           <div>暂无符合筛选条件的流水记录</div>
         </div>
 
@@ -1709,19 +1721,19 @@
               <div class="tx-details">
                 <div class="tx-category">
                   {{ item.category }}
-                  <span v-if="item.receiptImage" class="badge-receipt" @click.stop="previewReceipt(item.receiptImage)" title="点击查看凭证图片">🧾 凭证</span>
+                  <span v-if="item.receiptImage" class="badge-receipt" @click.stop="previewReceipt(item.receiptImage)" title="点击查看凭证图片"><app-icon name="receipt" :size="11"></app-icon> 凭证</span>
                   <span v-if="item.isAdjustment" class="tx-tag">校准</span>
-                  <span v-if="item.reimbursementStatus === 'pending'" class="tx-tag" style="background: rgba(245, 158, 11, 0.16); color: #b45309;">🔖 待报销</span>
-                  <span v-else-if="item.reimbursementStatus === 'settled'" class="tx-tag" style="background: rgba(16, 185, 129, 0.14); color: #059669;">✅ 已报销</span>
-                  <span v-else-if="item.isReimbursementSettlement" class="tx-tag" style="background: rgba(16, 185, 129, 0.14); color: #059669;">💰 报销回款</span>
-                  <span v-if="item.type === 'expense' && refundOffsetMap.get(item.id) > 0" class="tx-tag" style="background: rgba(16, 185, 129, 0.14); color: #059669;">↩️ 已退款冲销 ¥{{ formatNumber(refundOffsetMap.get(item.id)) }}</span>
-                  <span v-if="item.type === 'income' && item.refundForTxId" class="tx-tag" style="background: rgba(14, 165, 233, 0.14); color: #0284c7;">🔗 冲销原支出</span>
-                  <span v-if="item.book" class="tx-tag" style="background: rgba(99, 102, 241, 0.12); color: #4f46e5;">📖 {{ item.book }}</span>
+                  <span v-if="item.reimbursementStatus === 'pending'" class="tx-tag" style="background: rgba(245, 158, 11, 0.16); color: #b45309;"><img src="icons/category/待报销小账本.png" style="width:12px;height:12px;object-fit:contain;vertical-align:-2px;" alt=""> 待报销</span>
+                  <span v-else-if="item.reimbursementStatus === 'settled'" class="tx-tag" style="background: rgba(16, 185, 129, 0.14); color: #059669;"><app-icon name="check-circle" :size="11"></app-icon> 已报销</span>
+                  <span v-else-if="item.isReimbursementSettlement" class="tx-tag" style="background: rgba(16, 185, 129, 0.14); color: #059669;"><app-icon name="check-circle" :size="11"></app-icon> 报销回款</span>
+                  <span v-if="item.type === 'expense' && refundOffsetMap.get(item.id) > 0" class="tx-tag" style="background: rgba(16, 185, 129, 0.14); color: #059669;"><app-icon name="undo" :size="11"></app-icon> 已退款冲销 ¥{{ formatNumber(refundOffsetMap.get(item.id)) }}</span>
+                  <span v-if="item.type === 'income' && item.refundForTxId" class="tx-tag" style="background: rgba(14, 165, 233, 0.14); color: #0284c7;"><app-icon name="link" :size="11"></app-icon> 冲销原支出</span>
+                  <span v-if="item.book" class="tx-tag" style="background: rgba(99, 102, 241, 0.12); color: #4f46e5;"><app-icon name="book" :size="11"></app-icon> {{ item.book }}</span>
                   <span v-if="!item.accountId" class="badge-pure-tx">纯流水</span>
                 </div>
                 <div class="tx-meta">
-                  {{ item.date }} · {{ item.accountId ? getAccountName(item.accountId) : '纯流水 (不计入资产)' }}
-                  <span v-if="item.toAccountId"> → {{ getAccountName(item.toAccountId) }}</span>
+                  {{ item.date }} · <img v-if="item.accountId && getAccountIconById(item.accountId)" :src="getAccountIconById(item.accountId)" style="width:13px;height:13px;object-fit:contain;vertical-align:-2px;margin-right:2px;" alt="">{{ item.accountId ? getAccountName(item.accountId) : '纯流水 (不计入资产)' }}
+                  <span v-if="item.toAccountId"> → <img v-if="getAccountIconById(item.toAccountId)" :src="getAccountIconById(item.toAccountId)" style="width:13px;height:13px;object-fit:contain;vertical-align:-2px;margin-right:2px;" alt="">{{ getAccountName(item.toAccountId) }}</span>
                   <span v-if="item.reimbursementTarget"> · 报销方: {{ item.reimbursementTarget }}</span>
                   <span v-if="item.notes"> ({{ item.notes }})</span>
                 </div>
@@ -1734,7 +1746,7 @@
                 ¥ {{ hideAmount ? '•••' : formatNumber(item.amount) }}
               </div>
               <div v-if="!hideAmount && item.type === 'expense' && formatWorkHours(item.amount)" style="font-size: 11px; line-height: 17px; color: var(--text-muted);">
-                💼 抵 {{ formatWorkHours(item.amount) }}
+                <img src="icons/category/带薪摸鱼.png" style="width:12px;height:12px;object-fit:contain;vertical-align:-2px;margin-right:2px;" alt="">抵 {{ formatWorkHours(item.amount) }}
               </div>
               <button
                 class="btn-sm danger"
@@ -1848,7 +1860,7 @@
     <!-- iOS 剪贴板权限受限顶部快捷读取浮条 -->
     <div v-if="showClipboardPromptBar && !isLocked && !clipboardConfirmModal.visible" style="position: fixed; top: calc(10px + var(--safe-top)); left: 50%; transform: translateX(-50%); z-index: 1250; display: flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 999px; background: var(--modal-bg); border: 1px solid var(--primary); box-shadow: 0 8px 24px rgba(0,0,0,0.16); max-width: calc(100vw - 24px);">
       <button type="button" @click="triggerClipboardPromptBar" style="border: none; background: transparent; color: var(--primary); font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap;">
-        📋 点此读取刚复制的截图 / 账单
+        <app-icon name="receipt" :size="13"></app-icon> 点此读取刚复制的截图 / 账单
       </button>
       <button type="button" @click="dismissClipboardPromptBar" style="border: none; background: transparent; color: var(--text-muted); font-size: 13px; cursor: pointer; padding: 0 4px;">✕</button>
     </div>
@@ -1856,7 +1868,7 @@
     <!-- 淘宝/京东式剪贴板账单粘贴确认弹框 -->
     <div v-if="clipboardConfirmModal.visible && !isLocked" class="clipboard-confirm-backdrop" @click.self="cancelClipboardPrompt">
       <div class="clipboard-confirm-card">
-        <div class="clipboard-confirm-title">🐱 检测到剪贴板内容</div>
+        <div class="clipboard-confirm-title">检测到剪贴板内容</div>
         <div class="clipboard-confirm-preview">
           “{{ clipboardConfirmModal.preview }}”
         </div>
@@ -1885,7 +1897,7 @@
     <div v-if="showPhysicalAssetModal" class="modal-backdrop" @click.self="closePhysicalAssetModal">
       <div class="modal-box" style="max-width: 440px;">
         <div class="modal-header">
-          <div class="modal-title">{{ editingPhysicalAssetId ? '✏️ 编辑物记' : '🧱 新增物记' }}</div>
+          <div class="modal-title"><img src="icons/category/物记实体资产.png" style="width:17px;height:17px;object-fit:contain;vertical-align:-3px;margin-right:4px;" alt="">{{ editingPhysicalAssetId ? '编辑物记' : '新增物记' }}</div>
           <button class="modal-close" @click="closePhysicalAssetModal">✕</button>
         </div>
         <form @submit.prevent="submitPhysicalAssetForm">
@@ -1988,7 +2000,7 @@
     <div v-if="showRecurringModal" class="modal-backdrop" @click.self="closeRecurringModal">
       <div class="modal-box" style="max-width: 440px; max-height: 88vh; overflow-y: auto;">
         <div class="modal-header">
-          <div class="modal-title">{{ editingRecurringId ? '✏️ 编辑常付项目' : '🔁 添加常付项目' }}</div>
+          <div class="modal-title"><img src="icons/category/常付订阅.png" style="width:17px;height:17px;object-fit:contain;vertical-align:-3px;margin-right:4px;" alt="">{{ editingRecurringId ? '编辑常付项目' : '添加常付项目' }}</div>
           <button class="modal-close" @click="closeRecurringModal">✕</button>
         </div>
         <form @submit.prevent="submitRecurringForm">
@@ -2038,10 +2050,10 @@
             <label class="form-label">支出类型</label>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
               <button type="button" class="pill" style="height: 36px; justify-content: center; font-size: 12.5px; font-weight: 700;" :class="{ active: recurringForm.kind === 'soft' }" @click="recurringForm.kind = 'soft'">
-                📱 会员/软件订阅
+                <img src="icons/category/会员订阅.png" style="width:14px;height:14px;object-fit:contain;vertical-align:-2px;margin-right:3px;" alt="">会员/软件订阅
               </button>
               <button type="button" class="pill" style="height: 36px; justify-content: center; font-size: 12.5px; font-weight: 700;" :class="{ active: recurringForm.kind === 'fixed' }" @click="recurringForm.kind = 'fixed'">
-                🏠 刚性固定开支
+                <img src="icons/category/刚性支出.png" style="width:14px;height:14px;object-fit:contain;vertical-align:-2px;margin-right:3px;" alt="">刚性固定开支
               </button>
             </div>
           </div>
@@ -2103,7 +2115,7 @@
       <div class="modal-box" style="max-width: 480px; max-height: 86vh; display: flex; flex-direction: column;">
         <div class="modal-header" style="margin-bottom: 10px;">
           <div class="modal-title" style="display: flex; align-items: center; gap: 6px;">
-            <span>🔖</span>
+            <img src="icons/category/待报销小账本.png" style="width:20px;height:20px;object-fit:contain;" alt="">
             <span>待报销 / 借出小账本</span>
           </div>
           <button class="btn-close" @click="showReimbursementModal = false">✕</button>
@@ -2123,9 +2135,9 @@
 
         <div style="flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 2px;">
           <div v-if="pendingReimbursementList.length === 0" class="empty-state" style="padding: 28px 16px;">
-            <div class="empty-icon">🎉</div>
+            <div class="empty-icon"><app-icon name="check-circle" :size="30"></app-icon></div>
             <div>当前没有待报销/代垫款项</div>
-            <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 4px;">记账支出时勾选「🔖 标记为待报销 / 帮人代垫」即可进入此处管理</div>
+            <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 4px;">记账支出时勾选「标记为待报销 / 帮人代垫」即可进入此处管理</div>
           </div>
 
           <div
@@ -2142,7 +2154,7 @@
                   </span>
                 </div>
                 <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 3px;">
-                  {{ item.date }} · {{ item.accountId ? getAccountName(item.accountId) : '纯流水' }}
+                  {{ item.date }} · <img v-if="item.accountId && getAccountIconById(item.accountId)" :src="getAccountIconById(item.accountId)" style="width:13px;height:13px;object-fit:contain;vertical-align:-2px;margin-right:2px;" alt="">{{ item.accountId ? getAccountName(item.accountId) : '纯流水' }}
                   <span v-if="item.notes"> · {{ item.notes }}</span>
                 </div>
               </div>
@@ -2171,7 +2183,7 @@
                 style="height: 32px; padding: 0 12px; font-size: 12px; border-radius: 8px; white-space: nowrap;"
                 @click="settleReimbursementItem(item)"
               >
-                ✅ 核销回款
+                <app-icon name="check-circle" :size="12"></app-icon> 核销回款
               </button>
             </div>
           </div>
@@ -2189,7 +2201,7 @@
                 <span style="display: block; font-size: 10.5px; color: var(--text-muted);">{{ item.date }}垫付 · {{ item.reimbursedAt || '已核销' }}回款</span>
               </div>
               <div style="font-size: 13px; font-weight: 700; color: #059669;">
-                ✅ ¥{{ hideAmount ? '•••' : formatNumber(item.amount) }}
+                <app-icon name="check-circle" :size="12"></app-icon> ¥{{ hideAmount ? '•••' : formatNumber(item.amount) }}
               </div>
             </div>
           </div>
@@ -2224,7 +2236,7 @@
       <div class="modal-box" style="max-width: 460px; max-height: 86vh; display: flex; flex-direction: column;">
         <div class="modal-header" style="margin-bottom: 10px;">
           <div class="modal-title" style="display: flex; align-items: center; gap: 6px;">
-            <span>🎯</span>
+            <img src="icons/category/月度预算.png" style="width:20px;height:20px;object-fit:contain;" alt="">
             <span>月度预算设置</span>
           </div>
           <button class="btn-close" @click="showBudgetModal = false">✕</button>
@@ -2245,7 +2257,7 @@
             <input type="number" step="100" min="0" v-model.number="budgetForm.total" class="form-input" placeholder="例如：3000" />
           </div>
           <div style="padding: 10px 12px; border-radius: 12px; background: var(--bg-subtle); border: 1px solid var(--border-subtle);">
-            <div style="font-size: 12px; font-weight: 700; color: var(--text-main); margin-bottom: 8px;">🏷️ 分类预算 (选填)</div>
+            <div style="font-size: 12px; font-weight: 700; color: var(--text-main); margin-bottom: 8px;"><app-icon name="tag" :size="13"></app-icon> 分类预算 (选填)</div>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
               <div v-for="cat in expenseCategories.slice(0, 8)" :key="'bcat_' + cat.name">
                 <label class="form-label" style="font-size: 11px;">{{ cat.emoji }} {{ cat.name }}</label>
@@ -2269,18 +2281,18 @@
       >
         <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
           <div>
-            <div style="font-size: 15.5px; font-weight: 800; color: var(--text-main);">🔔 近期资金待办</div>
+            <div style="font-size: 15.5px; font-weight: 800; color: var(--text-main);"><img src="icons/category/还款与借贷到期提醒.png" style="width:17px;height:17px;object-fit:contain;vertical-align:-3px;margin-right:4px;" alt="">近期资金待办</div>
             <div style="font-size: 11px; color: var(--text-muted); margin-top: 1px;">统一提醒信用卡、借出/私借到期与常付账单</div>
           </div>
           <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
             <button
               type="button"
               class="btn-sm"
-              @click="setDueReminderDisplayMode('card'); closeDueTodoSheet(); showToast('📌 已改为首页直接展开待办卡片')"
+              @click="setDueReminderDisplayMode('card'); closeDueTodoSheet(); showToast('已改为首页直接展开待办卡片')"
               style="height: 28px; padding: 0 9px; border-radius: 999px; font-size: 11px; font-weight: 700;"
               title="切换为在首页直接展开显示"
             >
-              📌 固定首页
+              固定首页
             </button>
             <select
               :value="reminderLeadDays"
@@ -2304,9 +2316,9 @@
           <button
             v-for="tab in [
               { id: 'all', label: '全部 (' + unifiedDueTodos.length + ')' },
-              { id: 'credit', label: '💳 信用卡 (' + dueTodoCounts.credit + ')' },
-              { id: 'loan', label: '🤝 借贷 (' + dueTodoCounts.loan + ')' },
-              { id: 'recurring', label: '🔄 常付 (' + dueTodoCounts.recurring + ')' }
+              { id: 'credit', label: '信用卡 (' + dueTodoCounts.credit + ')' },
+              { id: 'loan', label: '借贷 (' + dueTodoCounts.loan + ')' },
+              { id: 'recurring', label: '常付 (' + dueTodoCounts.recurring + ')' }
             ]"
             :key="'due_tab_' + tab.id"
             type="button"
@@ -2333,7 +2345,7 @@
           style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 11px; border-radius: 12px; background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.3);"
         >
           <span style="font-size: 11.5px; font-weight: 700; color: #b45309;">
-            ⚡ 今日有 {{ dueTodayRecurringBills.length }} 笔常付到期（共 ¥{{ hideAmount ? '•••' : formatNumber(dueTodayRecurringTotal) }}）
+            <app-icon name="zap" :size="13"></app-icon> 今日有 {{ dueTodayRecurringBills.length }} 笔常付到期（共 ¥{{ hideAmount ? '•••' : formatNumber(dueTodayRecurringTotal) }}）
           </span>
           <button
             type="button"
@@ -2349,7 +2361,7 @@
         <!-- B 方案红/橙/蓝分级待办列表 -->
         <div style="flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 2px;">
           <div v-if="filteredDueTodos.length === 0" style="text-align: center; padding: 28px 12px; color: var(--text-muted); font-size: 12.5px;">
-            🎉 该分类下暂无即将到期的待办事项
+            <app-icon name="check-circle" :size="22"></app-icon> 该分类下暂无即将到期的待办事项
           </div>
           <div
             v-for="item in filteredDueTodos"
@@ -2397,7 +2409,7 @@
       <div class="modal-box" style="max-width: 480px; max-height: 86vh; display: flex; flex-direction: column;">
         <div class="modal-header" style="margin-bottom: 10px;">
           <div class="modal-title" style="display: flex; align-items: center; gap: 6px;">
-            <span>📖</span>
+            <app-icon name="book" :size="16"></app-icon>
             <span>专题账本管理</span>
           </div>
           <button class="btn-close" @click="showBookManagerModal = false">✕</button>
@@ -2406,7 +2418,7 @@
         <div style="flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding-right: 2px;">
           <!-- 新建专题账本 -->
           <div style="padding: 11px 12px; border-radius: 12px; background: rgba(99, 102, 241, 0.06); border: 1px solid rgba(99, 102, 241, 0.22);">
-            <div style="font-size: 12.5px; font-weight: 700; color: var(--text-main); margin-bottom: 8px;">✨ 新建专题账本</div>
+            <div style="font-size: 12.5px; font-weight: 700; color: var(--text-main); margin-bottom: 8px;"><app-icon name="book" :size="13"></app-icon> 新建专题账本</div>
             <div style="display: flex; flex-direction: column; gap: 7px;">
               <input
                 type="text"
@@ -2436,10 +2448,10 @@
           <div style="display: flex; flex-direction: column; gap: 8px;">
             <div style="padding: 9px 11px; border-radius: 10px; background: var(--bg-subtle); border: 1px solid var(--border-subtle); display: flex; justify-content: space-between; align-items: center;">
               <div>
-                <div style="font-size: 13px; font-weight: 700; color: var(--text-main);">📋 日常账本（默认）</div>
+                <div style="font-size: 13px; font-weight: 700; color: var(--text-main);"><app-icon name="list" :size="13"></app-icon> 日常账本（默认）</div>
                 <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">未指定专题账本的流水默认归入此处 · {{ bookTxCountMap['__daily__'] || 0 }} 笔</div>
               </div>
-              <button type="button" class="btn-sm" @click="exportBookFromManager('__daily__')" style="font-size: 11px; padding: 4px 9px;">⬇️ 导出 CSV</button>
+              <button type="button" class="btn-sm" @click="exportBookFromManager('__daily__')" style="font-size: 11px; padding: 4px 9px;"><app-icon name="upload" :size="12"></app-icon> 导出 CSV</button>
             </div>
 
             <div v-if="availableBooks.length === 0" style="font-size: 12px; color: var(--text-muted); text-align: center; padding: 14px 10px;">
@@ -2453,11 +2465,11 @@
             >
               <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
                 <div>
-                  <span style="font-size: 13px; font-weight: 700; color: #4f46e5;">📖 {{ b }}</span>
+                  <span style="font-size: 13px; font-weight: 700; color: #4f46e5;"><app-icon name="book" :size="13"></app-icon> {{ b }}</span>
                   <span style="font-size: 11px; color: var(--text-muted); margin-left: 6px;">{{ bookTxCountMap[b] || 0 }} 笔流水</span>
                 </div>
                 <div style="display: flex; gap: 6px;">
-                  <button type="button" class="btn-sm" @click="exportBookFromManager(b)" style="font-size: 11px; padding: 3px 8px;">⬇️ 导出</button>
+                  <button type="button" class="btn-sm" @click="exportBookFromManager(b)" style="font-size: 11px; padding: 3px 8px;"><app-icon name="upload" :size="12"></app-icon> 导出</button>
                   <button type="button" class="btn-sm danger" @click="deleteBookTopic(b)" style="font-size: 11px; padding: 3px 8px;">移除</button>
                 </div>
               </div>
@@ -2480,7 +2492,7 @@
       <div class="modal-box" style="max-width: 380px;">
         <div class="modal-header" style="margin-bottom: 10px;">
           <div class="modal-title" style="display: flex; align-items: center; gap: 6px;">
-            <span>🐟</span>
+            <img src="icons/category/带薪摸鱼.png" style="width:18px;height:18px;object-fit:contain;" alt="">
             <span>一键摸鱼</span>
           </div>
           <button class="btn-close" @click="showMoyuQuickModal = false">✕</button>
@@ -2508,7 +2520,7 @@
       <div class="modal-box" style="max-width: 460px; max-height: 85vh; display: flex; flex-direction: column;">
         <div class="modal-header" style="margin-bottom: 10px;">
           <div class="modal-title" style="display: flex; align-items: center; gap: 6px;">
-            <span>🐟</span>
+            <img src="icons/category/带薪摸鱼.png" style="width:20px;height:20px;object-fit:contain;" alt="">
             <span>摸鱼回本明细</span>
           </div>
           <button class="btn-close" @click="showMoyuModal = false">✕</button>
@@ -2531,7 +2543,7 @@
 
         <div style="flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 2px;">
           <div v-if="moyuRecords.length === 0" class="empty-state" style="padding: 28px 16px;">
-            <div class="empty-icon">🐟</div>
+            <div class="empty-icon"><img src="icons/category/带薪摸鱼.png" style="width:36px;height:36px;object-fit:contain;" alt=""></div>
             <div>暂无摸鱼记录，快回总览打个卡吧</div>
           </div>
 
@@ -2562,7 +2574,7 @@
       <div class="modal-box" style="max-width: 420px;">
         <div class="modal-header" style="margin-bottom: 10px;">
           <div class="modal-title" style="display: flex; align-items: center; gap: 6px;">
-            <span>🐱</span>
+            <app-icon name="lock" :size="16"></app-icon>
             <span>检测到上次摸鱼忘记结束打卡</span>
           </div>
         </div>
@@ -2586,7 +2598,7 @@
         </div>
 
         <button type="button" class="btn-sm danger" @click="resolveMoyuForgot(0, true)" style="width: 100%; height: 36px; justify-content: center; font-size: 12px;">
-          🗑️ 作废本次打卡（不计入统计）
+          <app-icon name="trash" :size="12"></app-icon> 作废本次打卡（不计入统计）
         </button>
       </div>
     </div>
@@ -2605,7 +2617,7 @@
       <div class="modal-box" style="max-width: 480px; max-height: 82vh; display: flex; flex-direction: column;">
         <div class="modal-header" style="margin-bottom: 10px;">
           <div class="modal-title" style="display: flex; align-items: center; gap: 6px;">
-            <span>🛡️</span>
+            <app-icon name="shield" :size="16"></app-icon>
             <span>隐私声明与使用条款</span>
           </div>
           <button class="btn-close" @click="showPrivacyModal = false">✕</button>
@@ -2636,7 +2648,7 @@
 
     <!-- 浮动 Toast 消息 -->
     <div v-if="toastMessage" class="toast-box" :class="{ 'is-fading': toastFading }">
-      <span>✨</span>
+      <app-icon name="sparkles" :size="16"></app-icon>
       <span>{{ toastMessage }}</span>
     </div>
 
@@ -2714,7 +2726,7 @@
             }
           }
         });
-        const currentVersion = ref('v6.4.0');
+        const currentVersion = ref('v6.4.1');
         const versionHistoryList = window.MIAOWU_VERSION_HISTORY || [];
 
         // 当前运行版本对应的发布时间 (自动与最新版本历程保持同步)
@@ -2978,7 +2990,7 @@
           } catch (_) {}
           cashflowPaydayOpen.value = false;
           triggerHaptic('success');
-          showToast(d > 0 && a > 0 ? `💰 已设为每月 ${d} 日预计发薪 ¥${formatNumber(a)}` : '已清空发薪日预测');
+          showToast(d > 0 && a > 0 ? `已设为每月 ${d} 日预计发薪 ¥${formatNumber(a)}` : '已清空发薪日预测');
         }
         function saveCashflowRadarSetting() {
           try { localStorage.setItem('cat_show_cashflow_radar', showCashflowRadar.value ? 'true' : 'false'); } catch (_) {}
@@ -3051,7 +3063,7 @@
         // ==========================================
         // 1.1 带薪摸鱼回本计算（独立娱乐统计，不计入真实资产余额）
         // ==========================================
-        const moyuTags = ['🚽 蹲坑放空', '☕ 续命发呆', '📱 刷刷手机', '💬 闲聊摸鱼', '🍪 零食补给', '🚶 活动活动'];
+        const moyuTags = ['蹲坑放空', '续命发呆', '刷刷手机', '闲聊摸鱼', '零食补给', '活动活动'];
         const selectedMoyuTag = ref(moyuTags[0]);
         const showMoyuModal = ref(false);
         const showMoyuQuickModal = ref(false);
@@ -3221,7 +3233,7 @@
           persistMoyuRecords();
           showMoyuQuickModal.value = false;
           triggerHaptic('success');
-          showToast(`🐟 一键摸鱼 ${mins} 分钟「${selectedMoyuTag.value}」+¥${amount.toFixed(2)}`);
+          showToast(`一键摸鱼 ${mins} 分钟「${selectedMoyuTag.value}」+¥${amount.toFixed(2)}`);
           scheduleCloudAutoBackup();
         }
 
@@ -3292,8 +3304,8 @@
           triggerHaptic('success');
           const durLabel = formatMoyuDuration(newRec);
           showToast(isAutoPreset
-            ? `⏱️ 固定 ${durLabel} 摸鱼已自动结算 +¥${amount.toFixed(2)}`
-            : `🐟 摸鱼结束！本次 ${durLabel} 回血 +¥${amount.toFixed(2)}`);
+            ? `固定 ${durLabel} 摸鱼已自动结算 +¥${amount.toFixed(2)}`
+            : `摸鱼结束！本次 ${durLabel} 回血 +¥${amount.toFixed(2)}`);
           scheduleCloudAutoBackup();
         }
 
@@ -3401,7 +3413,7 @@
           try {
             await AssetDB.settleReimbursement(item.id, targetId);
             triggerHaptic('success');
-            showToast(`✅ 已核销 ¥${formatNumber(item.amount)} 回款`);
+            showToast(`已核销 ¥${formatNumber(item.amount)} 回款`);
             await refreshAllData();
             scheduleCloudAutoBackup();
           } catch (err) {
@@ -3634,7 +3646,7 @@
             marketSymbols.value.push(cleanCode);
             saveMarketSymbols();
             refreshMarketQuotes();
-            showToast(`已添加自选: ${getSymbolDisplayLabel(cleanCode)} ✨`);
+            showToast(`已添加自选: ${getSymbolDisplayLabel(cleanCode)}`);
           }
         }
 
@@ -3651,7 +3663,7 @@
 
           // 核心拦截与提醒：如果包含中文字符且不是常用别名，提示必须输入代码
           if (/[\u4e00-\u9fa5]/.test(raw) && raw !== '黄金') {
-            showToast('⚠️ 请输入股票或资产代码（如 600519、000001、XAU），暂不支持直接输入股票中文名称');
+            showToast('请输入股票或资产代码（如 600519、000001、XAU），暂不支持直接输入股票中文名称');
             return;
           }
 
@@ -3674,7 +3686,7 @@
             } else if (/^[A-Za-z0-9_\.]{2,15}$/.test(code)) {
               code = code.toLowerCase();
             } else {
-              showToast('⚠️ 代码格式不正确，请输入有效的股票代码 (如 600519、000001、sh600519、XAU)');
+              showToast('代码格式不正确，请输入有效的股票代码 (如 600519、000001、sh600519、XAU)');
               return;
             }
           }
@@ -4205,7 +4217,7 @@
             saveRecurringBillsToLS(list);
             recurringBills.value = list;
             triggerHaptic('success');
-            showToast(`✅ 已将 ${loggedCount} 笔到期常付全部记入流水`);
+            showToast(`已将 ${loggedCount} 笔到期常付全部记入流水`);
             await refreshAllData();
             scheduleCloudAutoBackup();
           } catch (e) {
@@ -4501,7 +4513,7 @@
               recurringBills.value = list;
             }
             triggerHaptic('success');
-            showToast(`✅ 已记入流水：${item.name} -¥${formatNumber(item.amount)}`);
+            showToast(`已记入流水：${item.name} -¥${formatNumber(item.amount)}`);
             await refreshAllData();
             scheduleCloudAutoBackup();
           } catch (e) {
@@ -4590,7 +4602,7 @@
             txForm.receiptImage = result.base64;
             receiptCompressRatio.value = `-${result.savedPct}%`;
             receiptSizeText.value = `${result.originalSizeKb}KB ➔ ${result.compressedSizeKb}KB (省流 ${result.savedPct}%)`;
-            showToast(`凭据压缩成功！体积减少 ${result.savedPct}% ✨`);
+            showToast(`凭据压缩成功！体积减少 ${result.savedPct}%`);
           } catch (err) {
             alert('凭据处理失败: ' + err.message);
           }
@@ -5006,11 +5018,11 @@
           }
 
           const map = {
-            orange: '已切换至「大橘为重」暖阳熟睡大橘猫插画主题 🐱☀️',
-            cow: '已切换至「小小神金」插画主题 🐾🧶',
-            business: '已切换至「我很成熟」经典商务风主题 💼'
+            orange: '已切换至「大橘为重」暖阳熟睡大橘猫插画主题',
+            cow: '已切换至「小小神金」插画主题',
+            business: '已切换至「我很成熟」经典商务风主题'
           };
-          showToast(map[themeId] || '主题已更新 ✨');
+          showToast(map[themeId] || '主题已更新');
         }
 
         // 当前日期文本
@@ -5125,7 +5137,7 @@
           accounts.value = currentList;
           const newOrder = currentList.map(a => a.id);
           localStorage.setItem('cat_account_order', JSON.stringify(newOrder));
-          showToast(`已调整账户「${accName}」排序 ✨`);
+          showToast(`已调整账户「${accName}」排序`);
         }
 
         function isFirstAccount(acc) {
@@ -5467,7 +5479,7 @@
           txForm.accountId = tx.accountId || txForm.accountId;
           txForm.notes = `退款冲销：${tx.notes || tx.category}`;
           txForm.refundForTxId = tx.id;
-          txAutoBanner.value = `↩️ 已关联原支出（${tx.date} · ${tx.category} ¥${formatNumber(tx.amount)}），保存后将自动抵扣消费统计`;
+          txAutoBanner.value = `已关联原支出（${tx.date} · ${tx.category} ¥${formatNumber(tx.amount)}），保存后将自动抵扣消费统计`;
         }
 
         const {
@@ -5555,7 +5567,7 @@
           txForm.toAccountId = card.id;
           txForm.amount = +(Math.abs(Number(card.balance || 0))).toFixed(2);
           txForm.notes = `${card.name} 还款`;
-          txAutoBanner.value = `💳 信用卡还款转账：请核对转出账户与还款金额`;
+          txAutoBanner.value = `信用卡还款转账：请核对转出账户与还款金额`;
         }
 
         function openLoanSettlementTransfer(acc) {
@@ -5573,12 +5585,12 @@
             txForm.accountId = normalAcc.id;
             txForm.toAccountId = acc.id;
             txForm.notes = `归还 ${acc.counterparty || acc.name}`;
-            txAutoBanner.value = `📝 私借归还本金：转入后待还负债同步清零（净资产不变）；若有额外利息请另记一笔支出`;
+            txAutoBanner.value = `私借归还本金：转入后待还负债同步清零（净资产不变）；若有额外利息请另记一笔支出`;
           } else {
             txForm.accountId = acc.id;
             txForm.toAccountId = normalAcc.id;
             txForm.notes = `收回 ${acc.counterparty || acc.name}`;
-            txAutoBanner.value = `🤝 借出收回本金：收回后债权转为活期现金（总资产不变）；若有额外利息请另记一笔收入`;
+            txAutoBanner.value = `借出收回本金：收回后债权转为活期现金（总资产不变）；若有额外利息请另记一笔收入`;
           }
           txForm.amount = +(Math.abs(Number(acc.balance || 0))).toFixed(2);
         }
@@ -5605,7 +5617,7 @@
               daysLeft: d,
               urgency: getUrgency(d),
               tagText: formatDueTag(d),
-              title: `💳 ${card.name}`,
+              title: `${card.name}`,
               sub: `每月 ${card.repaymentDay} 日还款 · 本期应还 ¥${formatNumber(card.debtAmount)}`,
               subHidden: `每月 ${card.repaymentDay} 日还款 · 本期应还 ¥•••`,
               actionLabel: '一键还款',
@@ -5633,7 +5645,7 @@
               daysLeft: d,
               urgency: getUrgency(d),
               tagText: formatDueTag(d),
-              title: isPayable ? `📝 私借 · ${who}` : `🤝 借出 · ${who}`,
+              title: isPayable ? `私借 · ${who}` : `借出 · ${who}`,
               sub: `${isPayable ? '应归还' : '约定收回'} ¥${formatNumber(amt)} · ${acc.dueDate}`,
               subHidden: `${isPayable ? '应归还' : '约定收回'} ¥••• · ${acc.dueDate}`,
               actionLabel: isPayable ? '去还钱' : '标记收回',
@@ -5654,7 +5666,7 @@
               daysLeft: d,
               urgency: getUrgency(d),
               tagText: formatDueTag(d),
-              title: `🔄 ${b.name}`,
+              title: `${b.name}`,
               sub: `常付 · ¥${formatNumber(amt)}${b.cycleText ? ' · ' + b.cycleText : ''}`,
               subHidden: `常付 · ¥•••${b.cycleText ? ' · ' + b.cycleText : ''}`,
               actionLabel: '一键入账',
@@ -5783,7 +5795,7 @@
           try { localStorage.setItem(MONTHLY_BUDGET_KEY, JSON.stringify(next)); } catch (_) {}
           showBudgetModal.value = false;
           triggerHaptic('success');
-          showToast(next.total ? `🎯 本月预算已设为 ¥${formatNumber(next.total)}` : '已关闭月度预算提醒');
+          showToast(next.total ? `本月预算已设为 ¥${formatNumber(next.total)}` : '已关闭月度预算提醒');
         }
         function clearBudgetConfig() {
           budgetForm.total = '';
@@ -6484,8 +6496,13 @@
           if (!id) return '纯流水 (不计入资产)';
           const acc = accounts.value.find(a => a.id === id);
           if (!acc) return '未知账户';
-          const label = getAccountHierarchyLabel(acc);
-          return acc.icon ? acc.icon + ' ' + label : label;
+          return getAccountHierarchyLabel(acc);
+        }
+
+        function getAccountIconById(id) {
+          if (!id) return '';
+          const acc = accounts.value.find(a => String(a.id) === String(id));
+          return acc ? getAccountIconImg(acc) : '';
         }
 
         function getSelectedAccount(id) {
@@ -6575,10 +6592,27 @@
           '重置设置': 'icons/category/重置设置.png',
           '行情看板': 'icons/category/行情看板.png',
           '版本历史': 'icons/category/版本历史.png',
-          '猫爪': 'icons/category/猫爪.png'
+          '猫爪': 'icons/category/猫爪.png',
+          '借出应收': 'icons/category/借出应收.png',
+          '私借欠款': 'icons/category/私借欠款.png',
+          '借入欠款': 'icons/category/私借欠款.png',
+          '未来现金流预警雷达': 'icons/category/未来现金流预警雷达.png',
+          '粮仓': 'icons/category/粮仓.png',
+          '月度预算': 'icons/category/月度预算.png',
+          '常付订阅': 'icons/category/常付订阅.png',
+          '物记实体资产': 'icons/category/物记实体资产.png',
+          '带薪摸鱼': 'icons/category/带薪摸鱼.png',
+          '待报销小账本': 'icons/category/待报销小账本.png'
         };
 
         const emojiToIconMap = {
+          '🤝': 'icons/category/借出应收.png',
+          '📝': 'icons/category/私借欠款.png',
+          '📡': 'icons/category/未来现金流预警雷达.png',
+          '🎯': 'icons/category/月度预算.png',
+          '🔁': 'icons/category/常付订阅.png',
+          '🧱': 'icons/category/物记实体资产.png',
+          '🔖': 'icons/category/待报销小账本.png',
           '💰': 'icons/category/工资薪酬.png',
           '💳': 'icons/category/银行卡.png',
           '👛': 'icons/category/零钱夹.png',
@@ -6731,7 +6765,7 @@
 
         // 清空所有本地账本数据 (重置为空白粮仓)
         async function confirmClearAllData() {
-          if (confirm('⚠️ 确认清空所有本地账本数据吗？\n此操作将清空本地所有账户、流水账目与历史趋势，彻底重置为空白粮仓。')) {
+          if (confirm('确认清空所有本地账本数据吗？\n此操作将清空本地所有账户、流水账目与历史趋势，彻底重置为空白粮仓。')) {
             try {
               await AssetDB.clearAllData();
               recurringBills.value = [];
@@ -6739,7 +6773,7 @@
               monthlyBudgetConfig.value = { total: '', categoryBudgets: {} };
               csvImportBatches.value = [];
               await refreshAllData();
-              showToast('🧹 已清空本地账本数据，当前已重置为空白粮仓 ✨');
+              showToast('已清空本地账本数据，当前已重置为空白粮仓');
               showThemeModal.value = false;
             } catch (err) {
               showToast('清空失败: ' + err.message);
@@ -6764,7 +6798,7 @@
             a.click();
             document.body.removeChild(a);
             setTimeout(() => URL.revokeObjectURL(url), 1000);
-            showToast(`📦 已导出备份：${payload.accounts.length} 个账户、${payload.transactions.length} 笔流水 ✨`);
+            showToast(`已导出备份：${payload.accounts.length} 个账户、${payload.transactions.length} 笔流水`);
           } catch (err) {
             alert('导出失败: ' + (err && err.message ? err.message : err));
           }
@@ -6811,7 +6845,7 @@
             savedSecurityQuestion.value = localStorage.getItem('app_security_question') || '';
             await refreshAllData();
             if (showMarketBoard.value) refreshMarketQuotes();
-            showToast(`🎉 恢复完成：${res.accountsCount} 个账户、${res.transactionsCount} 笔流水、${res.snapshotsCount} 条趋势快照 ✨`);
+            showToast(`恢复完成：${res.accountsCount} 个账户、${res.transactionsCount} 笔流水、${res.snapshotsCount} 条趋势快照`);
           } catch (err) {
             alert('导入恢复失败: ' + (err && err.message ? err.message : err));
           } finally {
@@ -6905,7 +6939,7 @@
             await refreshAllData();
             scheduleCloudAutoBackup();
             triggerHaptic('success');
-            showToast(`↩️ 已撤销并删除本次导入（共 ${deleted} 笔流水）`);
+            showToast(`已撤销并删除本次导入（共 ${deleted} 笔流水）`);
           } catch (err) {
             triggerHaptic('error');
             alert('撤销导入失败: ' + (err && err.message ? err.message : err));
@@ -7570,7 +7604,7 @@
             await refreshAllData();
             scheduleCloudAutoBackup();
             triggerHaptic('success');
-            showToast(`🎉 成功导入 ${importedCount} 笔流水${skippedDup > 0 ? `（跳过重复 ${skippedDup} 笔）` : ''} ✨`);
+            showToast(`成功导入 ${importedCount} 笔流水${skippedDup > 0 ? `（跳过重复 ${skippedDup} 笔）` : ''}`);
           } catch (err) {
             triggerHaptic('error');
             alert('导入失败: ' + (err && err.message ? err.message : err));
@@ -7643,7 +7677,7 @@
               || children.find(c => c.type === 'cash' || c.type === 'bank')
               || children[0];
             mappedAccountId = preferred ? preferred.id : '';
-            txAutoBanner.value = '⚠️ 原流水错挂在母账户下，已为你预选子账户，请确认或重选后保存修正';
+            txAutoBanner.value = '原流水错挂在母账户下，已为你预选子账户，请确认或重选后保存修正';
           }
           txForm.accountId = mappedAccountId;
 
@@ -7652,7 +7686,7 @@
             const children = getChildAccounts(mappedToId);
             mappedToId = children[0] ? children[0].id : '';
             if (!txAutoBanner.value) {
-              txAutoBanner.value = '⚠️ 原转账目标错挂在母账户下，请确认转入子账户';
+              txAutoBanner.value = '原转账目标错挂在母账户下，请确认转入子账户';
             }
           }
           txForm.toAccountId = mappedToId;
@@ -7699,7 +7733,7 @@
               icloudStatusText.value = res.reason;
             }
             if (!silent) {
-              showToast(res && res.mode === 'icloud' ? '☁️ 已同步备份至 iCloud 云端 ✨' : '💾 已安全保存在本地，开启 iCloud 后自动同步 ✨');
+              showToast(res && res.mode === 'icloud' ? '已同步备份至 iCloud 云端' : '已安全保存在本地，开启 iCloud 后自动同步');
             }
           } catch (err) {
             if (!silent) {
@@ -7715,7 +7749,7 @@
           if (icloudAutoBackup.value) {
             checkIcloudEnvironment();
             triggerCloudBackup(true);
-            showToast('☁️ 已开启自动备份（未就绪时将静默保存在本地）');
+            showToast('已开启自动备份（未就绪时将静默保存在本地）');
           } else {
             showToast('已关闭自动备份');
           }
@@ -7813,28 +7847,28 @@
               showBudgetOnOverview.value = true;
               saveShowBudgetOnOverview();
               triggerHaptic('success');
-              showToast(amt > 0 ? `🎯 本月预算已设为 ¥${formatNumber(amt)}` : '已清空月度预算');
+              showToast(amt > 0 ? `本月预算已设为 ¥${formatNumber(amt)}` : '已清空月度预算');
             }
           } else if (payload.type === 'set_budget_visibility') {
             showBudgetOnOverview.value = Boolean(payload.show);
             saveShowBudgetOnOverview();
-            showToast(showBudgetOnOverview.value ? '🎯 已在首页开启月度预算展示' : '🙈 已在首页隐藏月度预算展示');
+            showToast(showBudgetOnOverview.value ? '已在首页开启月度预算展示' : '已在首页隐藏月度预算展示');
           } else if (payload.type === 'set_reminder_lead_days') {
             setReminderLeadDays(payload.days);
-            showToast(reminderLeadDays.value === 0 ? '🔔 已设为仅到期当天提醒' : `🔔 已设为提前 ${reminderLeadDays.value} 天提醒`);
+            showToast(reminderLeadDays.value === 0 ? '已设为仅到期当天提醒' : `已设为提前 ${reminderLeadDays.value} 天提醒`);
           } else if (payload.type === 'set_due_reminder_mode') {
             setDueReminderDisplayMode(payload.mode);
-            showToast(dueReminderDisplayMode.value === 'card' ? '📌 已切换为首页直接展开待办卡片' : '🏷️ 已切换为净资产角标收起提醒');
+            showToast(dueReminderDisplayMode.value === 'card' ? '已切换为首页直接展开待办卡片' : '已切换为净资产角标收起提醒');
           } else if (payload.type === 'open_due_todo') {
             openDueTodoSheet(payload.tab || 'all');
           } else if (payload.type === 'set_minimal_mode') {
             overviewMinimalMode.value = Boolean(payload.minimal);
             try { localStorage.setItem('cat_overview_minimal', overviewMinimalMode.value ? 'true' : 'false'); } catch (_) {}
-            showToast(overviewMinimalMode.value ? '🍃 已切换为总览极简模式' : '✨ 已切换为总览全能模式');
+            showToast(overviewMinimalMode.value ? '已切换为总览极简模式' : '已切换为总览全能模式');
           } else if (payload.type === 'set_theme' && payload.theme) {
             selectTheme(payload.theme);
             const names = { orange: '大橘为重', cow: '小小神金', business: '我很成熟' };
-            showToast(`🎨 已切换主题：${names[payload.theme] || payload.theme}`);
+            showToast(`已切换主题：${names[payload.theme] || payload.theme}`);
           } else if (payload.type === 'start_moyu') {
             const matchedMoyuTag = payload.tag ? moyuTags.find(t => t.includes(payload.tag)) : '';
             if (matchedMoyuTag) {
@@ -7842,7 +7876,7 @@
             }
             startMoyu(null);
             if (moyuHourlyWage.value > 0) {
-              showToast(`🐟 已开始「${selectedMoyuTag.value}」摸鱼计时`);
+              showToast(`已开始「${selectedMoyuTag.value}」摸鱼计时`);
             }
           } else if (payload.type === 'stop_moyu') {
             stopAndSaveMoyu();
@@ -7850,7 +7884,7 @@
         }
 
         // 共用自动识别文本填单函数（供 URL 参数与剪贴板识别复用）
-        function applyAutoBillText(rawText, bannerText = '🐱 已自动识别账单，请核对后入账', preParsed = null) {
+        function applyAutoBillText(rawText, bannerText = '已自动识别账单，请核对后入账', preParsed = null) {
           let parsed = preParsed;
           if (!parsed && window.CatButlerParser && typeof window.CatButlerParser.parseOcrBillText === 'function') {
             parsed = window.CatButlerParser.parseOcrBillText(rawText, accounts.value);
@@ -7896,7 +7930,7 @@
             lastHandledAutoBillUrl = rawUrl;
             const rawText = params.get('ocr') || params.get('text') || '';
             if (rawText) {
-              applyAutoBillText(rawText, '⚡ 快捷指令已识别账单，请核对后入账');
+              applyAutoBillText(rawText, '快捷指令已识别账单，请核对后入账');
               return true;
             }
             if (hasDirectAmount || params.get('quick_add') === '1') {
@@ -7910,7 +7944,7 @@
               if (reqCat) txForm.category = reqCat;
               const reqNote = String(params.get('note') || params.get('notes') || '').trim();
               if (reqNote) txForm.notes = reqNote;
-              txAutoBanner.value = '⚡ 快捷指令已填好账单，请核对后保存';
+              txAutoBanner.value = '快捷指令已填好账单，请核对后保存';
               return true;
             }
             return false;
@@ -8008,7 +8042,7 @@
         })());
         function saveAutoClipboardBill() {
           try { localStorage.setItem(AUTO_CLIPBOARD_BILL_KEY, autoClipboardBill.value ? 'true' : 'false'); } catch (_) {}
-          showToast(autoClipboardBill.value ? '📋 已开启切回前台自动识别剪贴板' : '🔒 已关闭自动读取剪贴板，仅手动点击触发');
+          showToast(autoClipboardBill.value ? '已开启切回前台自动识别剪贴板' : '已关闭自动读取剪贴板，仅手动点击触发');
         }
 
         const showPrivacyModal = ref(false);
@@ -8117,7 +8151,7 @@
               await navigator.clipboard.writeText('');
             } catch (_) {}
           }
-          applyAutoBillText(text, '🐱 已从剪贴板识别账单，请核对后入账', parsed);
+          applyAutoBillText(text, '已从剪贴板识别账单，请核对后入账', parsed);
         }
 
         // 右下角悬浮 "+" 按钮统一入口：账户页添加账户，其余页面直达记一笔（0 账户默认纯流水记账）
@@ -8232,11 +8266,11 @@
             editingTxId.value = '';
             txAutoBanner.value = '';
             if (isEditing) {
-              showToast(syncBal ? '账单已修改并重算账户余额 ✨' : '流水记录已更正（账户当前余额保持不变）✨');
+              showToast(syncBal ? '账单已修改并重算账户余额' : '流水记录已更正（账户当前余额保持不变）');
             } else if (!txForm.accountId) {
-              showToast('纯流水记录成功！(不计入资产) ✨');
+              showToast('纯流水记录成功！(不计入资产)');
             } else {
-              showToast(syncBal ? '记账成功！账户余额已联动更新 ✨' : '已补记该账户流水（当前余额保持不变）✨');
+              showToast(syncBal ? '记账成功！账户余额已联动更新' : '已补记该账户流水（当前余额保持不变）');
             }
             await refreshAllData();
             scheduleCloudAutoBackup();
@@ -8267,7 +8301,7 @@
             if (!item.accountId) {
               showToast('纯流水记录已删除');
             } else {
-              showToast(rollbackBalance ? '流水已删除，账户余额已回滚' : '仅删除流水，账户当前余额保持不变 ✨');
+              showToast(rollbackBalance ? '流水已删除，账户余额已回滚' : '仅删除流水，账户当前余额保持不变');
             }
             await refreshAllData();
             scheduleCloudAutoBackup();
@@ -8845,7 +8879,7 @@
             if (parsedList.length > 0) {
               batchTxList.value = parsedList;
               showBatchModal.value = true;
-              showToast(`🎯 OCR 识别成功，提取出 ${parsedList.length} 笔流水！`);
+              showToast(`OCR 识别成功，提取出 ${parsedList.length} 笔流水！`);
             } else {
               // 交互兜底：未能精确提取时，依然展示核对窗口提供 1 行供用户填写
               const cleanFirstLine = (recognizedText.slice(0, 30) || '小票消费').replace(/[\r\n\t]+/g, ' ').trim();
@@ -8922,7 +8956,7 @@
 
             showBatchModal.value = false;
             batchTxList.value = [];
-            showToast(`✨ 成功批量入账 ${savedCount} 笔流水！`);
+            showToast(`成功批量入账 ${savedCount} 笔流水！`);
             await refreshAllData();
             scheduleCloudAutoBackup();
             currentTab.value = 'transactions';
@@ -8994,10 +9028,10 @@
             );
             showAdjustModal.value = false;
             showToast(willRecordTx
-              ? `余额已调整，已成功记入「${adjustForm.category}」${isInc ? '收入' : '支出'}流水与统计 ✨`
+              ? `余额已调整，已成功记入「${adjustForm.category}」${isInc ? '收入' : '支出'}流水与统计`
               : (adjustForm.recordAsTransaction && diff === 0
                 ? '目标金额无变化，未产生收支流水'
-                : '金额已成功更正，未产生任何收支流水 ✨')
+                : '金额已成功更正，未产生任何收支流水')
             );
             await refreshAllData();
             scheduleCloudAutoBackup();
@@ -9131,7 +9165,7 @@
 
         async function finalizeNewAccountCreation(payload, migrationOpts = null) {
           const createdIds = [];
-          let toastText = migrationOpts && migrationOpts.existingChildId ? '账户已归并并更新 ✨' : '新账户已创建成功';
+          let toastText = migrationOpts && migrationOpts.existingChildId ? '账户已归并并更新' : '新账户已创建成功';
 
           if (migrationOpts && payload.parentId) {
             const parentAcc = accounts.value.find(a => a.id === payload.parentId);
@@ -9262,7 +9296,7 @@
               id: duplicateAccountModal.existingId,
               balance: duplicateAccountModal.mergedBalance
             });
-            const msg = `已将 ¥${formatNumber(duplicateAccountModal.addBalance)} 合并入「${duplicateAccountModal.fullDisplayName}」，当前余额 ¥${formatNumber(duplicateAccountModal.mergedBalance)} ✨`;
+            const msg = `已将 ¥${formatNumber(duplicateAccountModal.addBalance)} 合并入「${duplicateAccountModal.fullDisplayName}」，当前余额 ¥${formatNumber(duplicateAccountModal.mergedBalance)}`;
             duplicateAccountModal.visible = false;
             duplicateAccountModal.pendingPayload = null;
             showAccountModal.value = false;
@@ -9314,7 +9348,7 @@
           const mergedBal = +(oldBal + duplicateAccountModal.addBalance).toFixed(2);
           try {
             await AssetDB.updateAccount({ id: targetChild.id, balance: mergedBal });
-            const msg = `已将 ¥${formatNumber(duplicateAccountModal.addBalance)} 合并入「${duplicateAccountModal.fullDisplayName} - ${targetChild.name}」，当前余额 ¥${formatNumber(mergedBal)} ✨`;
+            const msg = `已将 ¥${formatNumber(duplicateAccountModal.addBalance)} 合并入「${duplicateAccountModal.fullDisplayName} - ${targetChild.name}」，当前余额 ¥${formatNumber(mergedBal)}`;
             duplicateAccountModal.visible = false;
             duplicateAccountModal.pendingPayload = null;
             showAccountModal.value = false;
@@ -9365,7 +9399,7 @@
           const effectiveDueDate = (isLoan && accountForm.dueDateMode === 'date') ? String(accountForm.dueDate || '').trim() : '';
           const effectiveLendDate = isLoan ? String(accountForm.lendDate || '').trim() : '';
           if (isLoan && effectiveDueDate && effectiveLendDate && effectiveDueDate < effectiveLendDate) {
-            showToast('⚠️ 约定还款日不能早于借贷日期');
+            showToast('约定还款日不能早于借贷日期');
             return;
           }
           const effectiveAnnualRate = isLoan ? Math.max(0, Number(accountForm.annualRate) || 0) : 0;
@@ -9452,7 +9486,7 @@
                 annualRate: effectiveAnnualRate
               });
               showAccountModal.value = false;
-              showToast('账户信息及金额已更正 ✨');
+              showToast('账户信息及金额已更正');
               await refreshAllData();
             } else {
               const payload = {
@@ -9567,7 +9601,7 @@
         async function confirmDeleteAccount(acc) {
           const children = getChildAccounts(acc.id);
           if (children.length > 0) {
-            alert(`⚠️ 无法删除主账户【${acc.name}】\n该账户名下仍有 ${children.length} 个子账户（${children.map(c => c.name).join('、')}），请先处理或删除其所有子账户。`);
+            alert(`无法删除主账户【${acc.name}】\n该账户名下仍有 ${children.length} 个子账户（${children.map(c => c.name).join('、')}），请先处理或删除其所有子账户。`);
             return;
           }
           if (confirm(`确认删除账户【${getAccountHierarchyLabel(acc)}】吗？\n当前余额 ¥${acc.balance} 将不再计入净资产。`)) {
@@ -9856,7 +9890,7 @@
 
         // 强制清除所有 SW 与 CacheStorage 并深度刷新
         async function forceReloadApp() {
-          showToast('🐾 正在清理缓存并获取最新版本...');
+          showToast('正在清理缓存并获取最新版本...');
           if ('serviceWorker' in navigator) {
             try {
               const regs = await navigator.serviceWorker.getRegistrations();
@@ -9941,7 +9975,7 @@
             biometricEnabled.value = false;
             pendingBiometricSetup.value = true;
             triggerHaptic('medium');
-            showToast('🔐 请先约定「暗号」主密码，完成后即可开启 Face ID');
+            showToast('请先约定「暗号」主密码，完成后即可开启 Face ID');
             handleOpenPasswordSetup();
             return;
           }
@@ -9957,7 +9991,7 @@
             biometricEnabled.value = true;
             if (evt && evt.target) evt.target.checked = true;
             triggerHaptic('success');
-            showToast('🪪 Face ID 快捷解锁已开启，锁屏时可直接刷脸解锁 ✨');
+            showToast('Face ID 快捷解锁已开启，锁屏时可直接刷脸解锁');
           } else {
             biometricEnabled.value = false;
             if (evt && evt.target) evt.target.checked = false;
@@ -9980,7 +10014,7 @@
               passwordInput.value = '';
               lockErrorMsg.value = '';
               triggerHaptic('success');
-              showToast('🪪 Face ID 验证通过，欢迎回到粮仓！');
+              showToast('Face ID 验证通过，欢迎回到粮仓！');
               return true;
             }
             if (isManual) {
@@ -10074,9 +10108,9 @@
           if (pendingBiometricSetup.value) {
             pendingBiometricSetup.value = false;
             openSettingsModal('security');
-            showToast('✨ 暗号已约定！请轻触「Face ID 快捷解锁」开关完成本机绑定');
+            showToast('暗号已约定！请轻触「Face ID 快捷解锁」开关完成本机绑定');
           } else {
-            showToast('✨ 暗号与密保约定成功，粮仓安全加倍！');
+            showToast('暗号与密保约定成功，粮仓安全加倍！');
           }
         }
 
@@ -10152,7 +10186,7 @@
             passwordInput.value = '';
             lockErrorMsg.value = '';
             triggerHaptic('success');
-            showToast('🔓 暗号正确，欢迎回到粮仓！');
+            showToast('暗号正确，欢迎回到粮仓！');
           } else {
             triggerHaptic('error');
             lockErrorMsg.value = '不会吧不会吧，不会有人忘了暗号吧';
@@ -10224,7 +10258,7 @@
           forgotForm.newPassword = '';
           lockErrorMsg.value = '';
           triggerHaptic('success');
-          showToast('🎉 暗号已重新设置并成功解锁！');
+          showToast('暗号已重新设置并成功解锁！');
         }
 
         // 立即上锁
@@ -10235,7 +10269,7 @@
           showThemeModal.value = false;
           passwordInput.value = '';
           lockErrorMsg.value = '';
-          showToast('🔒 粮仓已锁定');
+          showToast('粮仓已锁定');
         }
 
         // 清除暗号与密保（同步关闭 Face ID 快捷解锁）
@@ -10400,7 +10434,7 @@
             await AssetDB.clearAllData();
             const cleanUrl = window.location.origin + window.location.pathname;
             window.history.replaceState({}, document.title, cleanUrl);
-            showToast('🧹 已成功清空本地账本数据，当前为空白粮仓 ✨');
+            showToast('已成功清空本地账本数据，当前为空白粮仓');
           }
 
           await refreshAllData();
@@ -10524,7 +10558,7 @@
         });
 
         const analyticsCtx = reactive({
-          formatNumber, getCategoryImg, currentTab, hideAmount, getAccountName, getCategoryEmoji, getCategoryColor,
+          formatNumber, getCategoryImg, currentTab, hideAmount, getAccountName, getAccountIconById, getCategoryEmoji, getCategoryColor,
           todayDateStr, thingsCategoryFilter, thingsSortBy, thingsRetiredExpanded, physicalAssetCategories,
           getPhysicalAssetMeta, getPhysicalAssetIconImg, retiredPhysicalAssets, filteredActivePhysicalAssets,
           thingsSummary, openPhysicalAssetModal, confirmDeleteTx, analyticsFilterBook, availableBooks,
@@ -10547,7 +10581,7 @@
           showBatchModal, batchTxList, batchAccountId, batchTotalAmount, ocrLoading, ocrStatusText,
           ocrProgress, ocrFileInputRef, handleOcrImageUpload, removeBatchItem, addEmptyBatchItem,
           saveAllBatchTransactions, txForm, txDeleteModal, executeDeleteTx, expenseCategories,
-          incomeCategories, currentCategoryList, getAccountName, getSelectedAccount, getCategoryEmoji,
+          incomeCategories, currentCategoryList, getAccountName, getAccountIconById, getSelectedAccount, getCategoryEmoji,
           getAccountIconImg, setTxType, submitTransaction, availableBooks, refundOffsetMap,
           recentExpensesForRefund, getRefundTargetLabel, openRefundForTx, formatWorkHours,
           receiptFileInputRef, receiptCompressRatio, receiptSizeText, showReceiptLightbox,
@@ -10774,6 +10808,7 @@
           formatTime,
           getDiffClass,
           getAccountName,
+          getAccountIconById,
           getSelectedAccount,
           getAccountEmoji,
           isLoanAccountType,
@@ -11062,6 +11097,9 @@
       }
     }
 
+    if (window.AppIcon) {
+      appInstance.component('app-icon', window.AppIcon);
+    }
     if (window.CatButler) {
       appInstance.component('cat-butler', window.CatButler);
     }
