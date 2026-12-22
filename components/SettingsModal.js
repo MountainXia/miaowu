@@ -93,7 +93,7 @@
             :class="{ active: settingsTab === 'market' }"
             @click="settingsTab = 'market'"
           >
-            <img v-if="getCategoryImg('行情看板')" :src="getCategoryImg('行情看板')" class="w-10 h-10 object-contain" alt="总览设置" />
+            <img v-if="getCategoryImg('总览设置')" :src="getCategoryImg('总览设置')" class="w-10 h-10 object-contain" alt="总览设置" />
             <span v-else class="settings-tab-icon">📈</span>
             <span class="settings-tab-text">总览设置</span>
           </button>
@@ -465,7 +465,7 @@
         <div v-if="settingsTab === 'market'" class="settings-module-body">
           <div class="settings-module-header">
             <div class="settings-module-title" style="display: flex; align-items: center; gap: 6px;">
-              <img v-if="getCategoryImg('行情看板')" :src="getCategoryImg('行情看板')" class="w-10 h-10 object-contain" style="width: 18px; height: 18px;" alt="总览设置" />
+              <img v-if="getCategoryImg('总览设置')" :src="getCategoryImg('总览设置')" class="w-10 h-10 object-contain" style="width: 18px; height: 18px;" alt="总览设置" />
               <app-icon v-else name="trending-up" :size="16"></app-icon>
               <span>总览设置</span>
             </div>
@@ -550,19 +550,22 @@
                 <span style="font-size: 12px; color: var(--text-muted);">{{ settingsExpanded.mkt_reminder ? '▾' : '▸' }}</span>
               </div>
             </div>
-            <div v-if="settingsExpanded.mkt_reminder" style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border-subtle); display: flex; flex-direction: column; gap: 9px;">
+            <div v-if="settingsExpanded.mkt_reminder" style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border-subtle); display: flex; flex-direction: column; gap: 8px;">
               <div style="font-size: 11.5px; color: var(--text-muted);">首页展示方式：</div>
-              <div style="display: flex; gap: 6px;">
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
                 <button
                   type="button"
                   class="btn-sm"
                   @click="setDueReminderDisplayMode('badge')"
                   :style="{
-                    flex: 1,
-                    padding: '6px 10px',
-                    fontSize: '11.5px',
-                    borderRadius: '10px',
+                    width: '100%',
+                    height: '34px',
+                    padding: '0 10px',
+                    fontSize: '12px',
+                    borderRadius: '8px',
                     fontWeight: 700,
+                    justifyContent: 'center',
+                    boxSizing: 'border-box',
                     background: dueReminderDisplayMode === 'badge' ? 'var(--primary)' : 'var(--bg-subtle)',
                     color: dueReminderDisplayMode === 'badge' ? '#fff' : 'var(--text-main)',
                     borderColor: dueReminderDisplayMode === 'badge' ? 'var(--primary)' : 'var(--border-subtle)'
@@ -575,11 +578,14 @@
                   class="btn-sm"
                   @click="setDueReminderDisplayMode('card')"
                   :style="{
-                    flex: 1,
-                    padding: '6px 10px',
-                    fontSize: '11.5px',
-                    borderRadius: '10px',
+                    width: '100%',
+                    height: '34px',
+                    padding: '0 10px',
+                    fontSize: '12px',
+                    borderRadius: '8px',
                     fontWeight: 700,
+                    justifyContent: 'center',
+                    boxSizing: 'border-box',
                     background: dueReminderDisplayMode === 'card' ? 'var(--primary)' : 'var(--bg-subtle)',
                     color: dueReminderDisplayMode === 'card' ? '#fff' : 'var(--text-main)',
                     borderColor: dueReminderDisplayMode === 'card' ? 'var(--primary)' : 'var(--border-subtle)'
@@ -587,14 +593,14 @@
                 >
                   <app-icon name="calendar" :size="12"></app-icon> 首页直接展开
                 </button>
-              </div>
-              <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
-                <span style="font-size: 11.5px; color: var(--text-muted);">提醒提前天数（信用卡/借贷/常付）</span>
+                <div style="height: 34px; display: flex; align-items: center; padding: 0 10px; border-radius: 8px; background: var(--bg-subtle); border: 1px solid var(--border-subtle); font-size: 12px; color: var(--text-muted); box-sizing: border-box;">
+                  提醒提前天数
+                </div>
                 <select
                   :value="reminderLeadDays"
                   @change="setReminderLeadDays(Number($event.target.value))"
                   class="form-select"
-                  style="width: auto; min-width: 128px; height: 32px; font-size: 12px; padding: 0 26px 0 10px; border-radius: 8px;"
+                  style="width: 100%; height: 34px; min-height: 34px; max-height: 34px; line-height: 32px; font-size: 12px; padding: 0 26px 0 10px; border-radius: 8px; background-position: right 8px center;"
                 >
                   <option :value="0">仅当天提醒</option>
                   <option :value="1">提前 1 天</option>
@@ -603,10 +609,10 @@
                   <option :value="5">提前 5 天</option>
                   <option :value="7">提前 7 天</option>
                 </select>
-              </div>
-              <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
-                <span style="font-size: 11.5px; color: var(--text-muted);">当前待办：{{ unifiedDueTodos.length }} 笔</span>
-                <button type="button" class="btn-secondary" style="padding: 5px 12px; font-size: 12px; border-radius: 8px;" @click="showThemeModal = false; openDueTodoSheet()">
+                <div style="height: 34px; display: flex; align-items: center; padding: 0 10px; border-radius: 8px; background: var(--bg-subtle); border: 1px solid var(--border-subtle); font-size: 12px; color: var(--text-muted); box-sizing: border-box;">
+                  当前待办：{{ unifiedDueTodos.length }} 笔
+                </div>
+                <button type="button" class="btn-secondary" style="width: 100%; height: 34px; padding: 0 10px; font-size: 12px; border-radius: 8px; justify-content: center; box-sizing: border-box;" @click="showThemeModal = false; openDueTodoSheet()">
                   查看待办弹窗 ›
                 </button>
               </div>

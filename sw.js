@@ -3,14 +3,14 @@
  * 实现网络优先(页面) + 缓存优先(静态资源) 的智能离线策略
  */
 
-const CACHE_NAME = 'personal-asset-pwa-v178'; // upgraded from personal-asset-pwa-v41
+const CACHE_NAME = 'personal-asset-pwa-v182'; // upgraded from personal-asset-pwa-v41
 const OCR_CACHE_NAME = 'ocr-cache-v1';
 
 const STATIC_ASSETS = [
   './',
   './index.html',
   './styles/main.css',
-  './styles/main.css?v=6.3.3',
+  './styles/main.css?v=6.4.4',
   './data/changelog.js',
   './data/changelog.js?v=6.4.1',
   './utils/financeCalc.js',
@@ -32,7 +32,7 @@ const STATIC_ASSETS = [
   './components/CsvImportModal.js',
   './components/CsvImportModal.js?v=6.3.3',
   './components/SettingsModal.js',
-  './components/SettingsModal.js?v=6.4.1',
+  './components/SettingsModal.js?v=6.4.4',
   './components/AnalyticsTab.js',
   './components/AnalyticsTab.js?v=6.3.6',
   './components/TxModals.js',
@@ -65,6 +65,7 @@ const STATIC_ASSETS = [
   './icons/category/图表.png',
   './icons/category/日历.png',
   './icons/category/行情看板.png',
+  './icons/category/总览设置.png',
   './icons/category/记账xx天.png',
   './icons/category/还款与借贷到期提醒.png',
   './assets/bg-orange.png',
