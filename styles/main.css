@@ -1914,8 +1914,6 @@
       max-width: 100%;
       min-width: 0;
       height: 42px;
-      min-height: 42px;
-      max-height: 42px;
       box-sizing: border-box;
       background: var(--input-bg);
       border: 1px solid var(--border-subtle);
@@ -1926,21 +1924,32 @@
       line-height: normal;
       font-family: inherit;
       outline: none;
-      display: block;
       transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
 
+    .form-input {
+      display: block;
+    }
+
     .form-select {
+      display: inline-block;
       cursor: pointer;
-      appearance: none;
-      -webkit-appearance: none;
+      appearance: none !important;
+      -webkit-appearance: none !important;
       line-height: normal;
       padding-top: 0;
       padding-bottom: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
       background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
       background-repeat: no-repeat;
       background-position: right 12px center;
       padding-right: 30px;
+    }
+
+    .form-select::picker-icon {
+      display: none !important;
     }
 
     .form-input:focus, .form-select:focus {
@@ -3459,9 +3468,11 @@
         font-size: 11px;
       }
       input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
-      select:not(.pill-select),
       textarea {
         font-size: 16px !important;
+        touch-action: manipulation;
+      }
+      select {
         touch-action: manipulation;
       }
     }

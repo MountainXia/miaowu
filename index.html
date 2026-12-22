@@ -32,7 +32,7 @@
   <script src="./components/CatButler.js?v=6.0.24"></script>
   <script src="./components/GuideModal.js?v=6.3.2"></script>
   <script src="./components/CsvImportModal.js?v=6.3.3"></script>
-  <script src="./components/SettingsModal.js?v=6.4.1"></script>
+  <script src="./components/SettingsModal.js?v=6.4.4"></script>
   <script src="./components/AnalyticsTab.js?v=6.3.6"></script>
   <script src="./components/TxModals.js?v=6.3.6"></script>
   <script src="./components/AccountModals.js?v=6.3.5"></script>
@@ -40,7 +40,7 @@
   <script src="./utils/financeCalc.js?v=6.3.6"></script>
   <script src="./utils/csvImporter.js?v=6.3.3"></script>
 
-  <link rel="stylesheet" href="./styles/main.css?v=6.3.3">
+  <link rel="stylesheet" href="./styles/main.css?v=6.4.4">
 </head>
 <body>
   <div id="app">
@@ -2621,7 +2621,7 @@
           >
             <div style="min-width: 0;">
               <div style="font-size: 13px; font-weight: 700; color: var(--text-main); display: flex; align-items: center; gap: 6px;">
-                <span>{{ rec.tag }}</span>
+                <span>{{ stripLeadingEmoji(rec.tag) }}</span>
                 <span style="font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 6px; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);">{{ formatMoyuDuration(rec) }}</span>
               </div>
               <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">{{ rec.date }} {{ rec.time }}</div>
@@ -3189,12 +3189,18 @@
         const moyuElapsedSec = ref(0);
         let moyuTimerHandle = null;
 
+        function stripLeadingEmoji(str) {
+          return String(str || '').replace(/^[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE00-\uFE0F\u200D\s]+/u, '').trim() || String(str || '');
+        }
+
         function loadMoyuRecords() {
           try {
             const raw = localStorage.getItem('cat_moyu_records');
             if (raw) {
               const parsed = JSON.parse(raw);
-              if (Array.isArray(parsed)) return parsed;
+              if (Array.isArray(parsed)) {
+                return parsed.map(r => (r && typeof r === 'object' ? { ...r, tag: stripLeadingEmoji(r.tag) } : r));
+              }
             }
           } catch (_) {}
           return [];
@@ -6726,6 +6732,7 @@
           '暗号设置': 'icons/category/暗号设置.png',
           '重置设置': 'icons/category/重置设置.png',
           '行情看板': 'icons/category/行情看板.png',
+          '总览设置': 'icons/category/总览设置.png',
           '版本历史': 'icons/category/版本历史.png',
           '猫爪': 'icons/category/猫爪.png',
           '借出应收': 'icons/category/借出应收.png',
@@ -11105,6 +11112,7 @@
           dismissClipboardPromptBar,
           moyuHourlyWage,
           moyuTags,
+          stripLeadingEmoji,
           customMoyuTags,
           selectedMoyuTag,
           showMoyuTagInput,
