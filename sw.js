@@ -3,14 +3,14 @@
  * 实现网络优先(页面) + 缓存优先(静态资源) 的智能离线策略
  */
 
-const CACHE_NAME = 'personal-asset-pwa-v187'; // upgraded from personal-asset-pwa-v41
+const CACHE_NAME = 'personal-asset-pwa-v192'; // upgraded from personal-asset-pwa-v41
 const OCR_CACHE_NAME = 'ocr-cache-v1';
 
 const STATIC_ASSETS = [
   './',
   './index.html',
   './styles/main.css',
-  './styles/main.css?v=6.4.4',
+  './styles/main.css?v=6.4.5',
   './data/changelog.js',
   './data/changelog.js?v=6.4.1',
   './utils/financeCalc.js',
@@ -18,7 +18,7 @@ const STATIC_ASSETS = [
   './utils/csvImporter.js',
   './utils/csvImporter.js?v=6.3.3',
   './utils/catButlerParser.js',
-  './utils/catButlerParser.js?v=6.4.5',
+  './utils/catButlerParser.js?v=6.4.7',
   './db.js',
   './db.js?v=5',
   './icloudSync.js',
@@ -26,7 +26,7 @@ const STATIC_ASSETS = [
   './components/AppIcon.js',
   './components/AppIcon.js?v=6.4.2',
   './components/CatButler.js',
-  './components/CatButler.js?v=6.4.6',
+  './components/CatButler.js?v=6.4.9',
   './components/GuideModal.js',
   './components/GuideModal.js?v=6.3.2',
   './components/CsvImportModal.js',

@@ -1748,12 +1748,18 @@
       accountName: t.accountId ? (accMap.get(t.accountId) || '') : '纯流水'
     }));
 
+    const hasDateBound = Boolean(range && range.start && range.end && range.start !== '0000-01-01' && range.end !== '9999-12-31');
     const subjectLabel = filter.matchedCat || filter.keyword || (filter.txType === 'income' ? '收入' : (filter.txType === 'expense' ? '支出' : '收支'));
     if (isTopQuery) {
       const top1 = ordered[0];
       return {
         isQuery: true,
         queryType: 'top',
+        filterType: filter.txType || '',
+        filterKeyword: filter.matchedCat || filter.keyword || '',
+        filterDateStart: hasDateBound ? range.start : '',
+        filterDateEnd: hasDateBound ? range.end : '',
+        filterDateLabel: hasDateBound ? range.label : '',
         iconImg: 'icons/category/图表.png', title: `${range.label} · ${subjectLabel} 最高排行`,
         badge: `${matched.length} 笔`,
         mainValue: top1 ? `¥${(Number(top1.amount) || 0).toFixed(2)}` : '¥0.00',
@@ -1790,6 +1796,9 @@
       queryType: 'summary',
       filterType: filter.txType || '',
       filterKeyword: filter.matchedCat || filter.keyword || '',
+      filterDateStart: hasDateBound ? range.start : '',
+      filterDateEnd: hasDateBound ? range.end : '',
+      filterDateLabel: hasDateBound ? range.label : '',
       filterMonth: isMonthRange ? range.start.slice(0, 7) : '',
       isPeriodSummary: !filter.keyword && !filter.matchedCat,
       iconImg: 'icons/category/图表.png', title: `${range.label} · ${subjectLabel}${filter.matchedCat || filter.keyword ? typeLabel : ''}统计`,
@@ -2057,15 +2066,41 @@
       return { isMoyu: true, mode: 'stop' };
     }
 
-    // 2. 快捷记录摸鱼时长（如：摸鱼15分钟、蹲坑放空20分钟、摸鱼1小时）
+    // 2. 快捷记录摸鱼时长（如：摸鱼15分钟、蹲坑放空20分钟、摸鱼1小时、摸鱼15分钟快乐发呆、快乐发呆摸鱼15分钟）
     const durMatch = raw.match(/(\d+(?:\.\d+)?)\s*(分钟|分|小时|h)/i);
     if (durMatch && !/(?:多少|查询|看看|统计)/.test(raw)) {
       const val = parseFloat(durMatch[1]);
       const unit = durMatch[2].toLowerCase();
       const minutes = unit === '小时' || unit === 'h' ? Math.round(val * 60) : Math.round(val);
       const validMins = Math.max(1, Math.min(480, minutes));
-      const matchedTag = MOYU_TAGS.find(t => raw.includes(t)) || '';
-      return { isMoyu: true, mode: 'log', minutes: validMins, tag: matchedTag || '闲聊摸鱼', hasExplicitTag: Boolean(matchedTag) };
+      let customTags = [];
+      try {
+        if (typeof localStorage !== 'undefined') {
+          const parsedCustom = JSON.parse(localStorage.getItem('cat_moyu_custom_tags') || '[]');
+          if (Array.isArray(parsedCustom)) customTags = parsedCustom.filter(t => typeof t === 'string' && t.trim());
+        }
+      } catch (_) {}
+      const allKnownTags = [...MOYU_TAGS, ...customTags];
+      const matchedTag = allKnownTags.find(t => raw.includes(t)) || '';
+      let candidateTag = '';
+      if (!matchedTag) {
+        const cleaned = raw
+          .replace(/(\d+(?:\.\d+)?)\s*(分钟|分|小时|h)/gi, '')
+          .replace(/带薪摸鱼|摸鱼打卡|摸鱼|打卡|记录|记入|一下/g, '')
+          .replace(/^[\s,，。.!！:：]+|[\s,，。.!！:：]+$/g, '')
+          .trim();
+        if (cleaned && cleaned.length >= 1 && cleaned.length <= 12) {
+          candidateTag = cleaned;
+        }
+      }
+      return {
+        isMoyu: true,
+        mode: 'log',
+        minutes: validMins,
+        tag: matchedTag || candidateTag || '闲聊摸鱼',
+        hasExplicitTag: Boolean(matchedTag),
+        candidateTag
+      };
     }
 
     // 3. 查询摸鱼战绩（今日/本月/本年）
@@ -2427,10 +2462,10 @@
 
   function queryNetWorthOrAccountBalance(text, accounts = []) {
     const raw = String(text || '').trim();
-    if (!raw || /花了多少|消费|支出|收入|挣了|赚了|余粮|摸鱼|物记|常付|报销/.test(raw)) return null;
-    if (!/(?:净资产|总资产|总负债|负债|欠款|我欠|余额|还有多少钱|多少钱)/.test(raw)) return null;
+    if (!raw || /花了多少|消费|支出|收入|挣了|赚了|余粮|摸鱼|物记|常付|报销|实物资产|数字资产/.test(raw)) return null;
+    if (!/(?:净资产|总资产|资产总额|资产合计|资产多少|有多少资产|总余额|总负债|负债总额|负债多少|负债|欠款|我欠|余额|还有多少钱|多少钱|身家|家底)/.test(raw)) return null;
     // 若包含时间词或日常消费词（如“今年吃饭多少钱”、“本月奶茶多少钱”），交给流水查账处理
-    const hasExplicitAssetWord = /(?:净资产|总资产|总负债|负债|欠款|我欠|余额)/.test(raw);
+    const hasExplicitAssetWord = /(?:净资产|总资产|资产总额|资产合计|资产多少|有多少资产|总余额|总负债|负债总额|负债多少|负债|欠款|我欠|余额|身家|家底)/.test(raw);
     if (!hasExplicitAssetWord && (/(?:今年|去年|本月|这个月|上月|上个月|今天|今日|昨天|前天|本周|这周|上周|最近|近\d+天|\d+月)/.test(raw) || /(?:吃|喝|买|花|用|打车|外卖|咖啡|奶茶|吃饭|早饭|午饭|晚饭|零食|水果|房租|购物|餐饮|交通)/.test(raw))) {
       return null;
     }

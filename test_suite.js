@@ -640,8 +640,8 @@ async function runAllTests() {
     assert.ok(html.includes('version-date'), '应包含迭代日期');
     assert.ok(html.includes('version-features-list'), '应包含功能列表');
 
-    // 5. 检查版本历程数据完整性 (从 v1.0 到 v6.4.3)
-    const expectedVersions = ['v6.4.3', 'v6.4.2', 'v6.4.1', 'v6.4.0', 'v6.3.3', 'v6.3.2', 'v6.3.1', 'v6.3.0', 'v6.2.0', 'v6.1.1', 'v6.1.0', 'v6.0.0', 'v5.11.0', 'v5.10.0', 'v5.9.0', 'v5.8.0', 'v5.7.0', 'v5.6.0', 'v5.5.1', 'v5.5.0', 'v5.4.3', 'v5.4.2', 'v5.4.1', 'v5.4.0', 'v5.3.0', 'v5.2.0', 'v5.1.0', 'v5.0.9', 'v5.0.8', 'v5.0.7', 'v5.0.6', 'v5.0.5', 'v5.0.4', 'v5.0.3', 'v5.0.2', 'v5.0.1', 'v5.0.0', 'v4.8.6', 'v4.8.5', 'v4.8.4', 'v4.8.3', 'v4.8.2', 'v4.8.1', 'v4.8.0', 'v4.7.2', 'v4.7.1', 'v4.7', 'v4.6', 'v4.5', 'v4.4', 'v4.3', 'v4.2', 'v4.1', 'v4.0', 'v3.9', 'v3.8', 'v3.7', 'v3.2', 'v3.1', 'v3.0', 'v2.9', 'v2.6', 'v2.5', 'v2.3', 'v2.0', 'v1.0'];
+    // 5. 检查版本历程数据完整性 (从 v1.0 到 v6.4.4)
+    const expectedVersions = ['v6.4.4', 'v6.4.3', 'v6.4.2', 'v6.4.1', 'v6.4.0', 'v6.3.3', 'v6.3.2', 'v6.3.1', 'v6.3.0', 'v6.2.0', 'v6.1.1', 'v6.1.0', 'v6.0.0', 'v5.11.0', 'v5.10.0', 'v5.9.0', 'v5.8.0', 'v5.7.0', 'v5.6.0', 'v5.5.1', 'v5.5.0', 'v5.4.3', 'v5.4.2', 'v5.4.1', 'v5.4.0', 'v5.3.0', 'v5.2.0', 'v5.1.0', 'v5.0.9', 'v5.0.8', 'v5.0.7', 'v5.0.6', 'v5.0.5', 'v5.0.4', 'v5.0.3', 'v5.0.2', 'v5.0.1', 'v5.0.0', 'v4.8.6', 'v4.8.5', 'v4.8.4', 'v4.8.3', 'v4.8.2', 'v4.8.1', 'v4.8.0', 'v4.7.2', 'v4.7.1', 'v4.7', 'v4.6', 'v4.5', 'v4.4', 'v4.3', 'v4.2', 'v4.1', 'v4.0', 'v3.9', 'v3.8', 'v3.7', 'v3.2', 'v3.1', 'v3.0', 'v2.9', 'v2.6', 'v2.5', 'v2.3', 'v2.0', 'v1.0'];
     for (const ver of expectedVersions) {
       assert.ok(html.includes(`version: '${ver}'`), `版本历史列表中应包含 ${ver}`);
     }
@@ -650,7 +650,7 @@ async function runAllTests() {
     assert.ok(html.includes('settingsTab'), 'Vue 状态中应包含 settingsTab');
     assert.ok(html.includes('openSettingsModal'), 'Vue 状态中应包含 openSettingsModal');
     assert.ok(html.includes('currentVersion'), 'Vue 状态中应包含 currentVersion');
-    assert.ok(html.includes("currentVersion = ref('v6.4.3')"), '当前运行版本应为 v6.4.3');
+    assert.ok(html.includes("currentVersion = ref('v6.4.4')"), '当前运行版本应为 v6.4.4');
     assert.ok(html.includes('versionHistoryList'), 'Vue 状态中应包含 versionHistoryList');
     assert.ok(html.includes('creditLimit'), 'index.html 应包含 creditLimit 信用额度支持');
     assert.ok(html.includes('getCreditCardRemainingLimit'), 'index.html 应包含信用卡额度剩余计算');
@@ -916,6 +916,32 @@ async function runAllTests() {
     const periodQ = CatButlerParser.parseLocalQueryIntent('本月花了多少', [], [], null, new Date('2026-12-23T10:00:00'));
     assert.strictEqual(periodQ.isPeriodSummary, true, '本月花了多少应标记为周期汇总查询');
     assert.strictEqual(periodQ.filterMonth, '2026-12', '本月花了多少应附带 filterMonth=2026-12');
+
+    const lastMonthFoodQ = CatButlerParser.parseLocalQueryIntent('上个月餐饮花了多少', [], [], null, new Date('2026-12-23T10:00:00'));
+    assert.strictEqual(lastMonthFoodQ.filterDateStart, '2026-11-01', '上个月餐饮查询应附带 filterDateStart=2026-11-01');
+    assert.strictEqual(lastMonthFoodQ.filterDateEnd, '2026-11-30', '上个月餐饮查询应附带 filterDateEnd=2026-11-30');
+    assert.strictEqual(lastMonthFoodQ.filterKeyword, '餐饮美食', '上个月餐饮查询应附带 filterKeyword=餐饮美食');
+
+    const moyuCand1 = CatButlerParser.parseMoyuIntent('摸鱼15分钟快乐发呆', 30);
+    assert.strictEqual(moyuCand1.candidateTag, '快乐发呆', '「摸鱼15分钟快乐发呆」应提取候选分类 快乐发呆');
+    assert.strictEqual(moyuCand1.hasExplicitTag, false, '未登记新分类应标记 hasExplicitTag=false 以便弹出确认卡');
+    const moyuCand2 = CatButlerParser.parseMoyuIntent('快乐发呆摸鱼15分钟', 30);
+    assert.strictEqual(moyuCand2.candidateTag, '快乐发呆', '「快乐发呆摸鱼15分钟」应同样提取候选分类 快乐发呆');
+
+    // 防误贴检查：CatButler.js 中 draftRecurring 不得出现在物记卡或转账卡模板内
+    const cbSrcCheck = fs.readFileSync(path.join(ROOT, 'components/CatButler.js'), 'utf8');
+    const physSlice = cbSrcCheck.slice(cbSrcCheck.indexOf("msg.type === 'physical_confirm_card'"), cbSrcCheck.indexOf("msg.type === 'transfer_confirm_card'"));
+    const transSlice = cbSrcCheck.slice(cbSrcCheck.indexOf("msg.type === 'transfer_confirm_card'"), cbSrcCheck.indexOf("msg.type === 'account_confirm_card'"));
+    assert.ok(!physSlice.includes('draftRecurring'), 'physical_confirm_card 不得引用 draftRecurring');
+    assert.ok(!transSlice.includes('draftRecurring'), 'transfer_confirm_card 不得引用 draftRecurring');
+
+    // 资产/负债自然语言查询全口径核对
+    for (const aq of ['资产多少', '资产总额', '总资产', '净资产多少', '总余额']) {
+      const nwRes = CatButlerParser.queryNetWorthOrAccountBalance(aq, [{ id: 'b1', name: '微信', type: 'cash', balance: 1000 }]);
+      assert.ok(nwRes && nwRes.queryType === 'networth', `「${aq}」应准确命中粮仓总净资产查询`);
+    }
+    const debtRes = CatButlerParser.queryNetWorthOrAccountBalance('负债总额', [{ id: 'c1', name: '花呗', type: 'credit', balance: -200 }]);
+    assert.ok(debtRes && debtRes.queryType === 'networth' && debtRes.title.includes('负债'), '「负债总额」应准确命中负债/欠款查询');
   });
 
   console.log(`\n测试完成: 共 ${total} 项测试，通过 ${passed} 项，失败 ${total - passed} 项。`);
