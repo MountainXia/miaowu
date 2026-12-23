@@ -457,7 +457,7 @@
     const hasMinusSign = /(?:^|[^\d])[-－]\s*\d/.test(text);
 
     // B. 检测强收支倾向特征词
-    const strongIncomeRegex = /收到|收了|入账|到账|赚了|赚|盈利|止盈|落袋|分红|股息|派息|利息|退回|退款|退了|退货|退税|报销|理赔|返现|返利|卖出|卖了|出手|转卖|回血|中奖|发了|发工资|发薪|回款|尾款|兼职|外快|副业|稿费|收红包|抢红包|别人还|还我/;
+    const strongIncomeRegex = /(?<![非不没未])(?:收入|收益|进账|进款|收到|收了|入账|到账|到卡|入卡|挣了|挣到|挣钱|赚了|赚到|赚钱|攒钱|攒了|存钱|存了|领到|领了|拿了|拿到|获利|盈利|盈余|结余|提现|止盈|落袋|分红|股息|派息|利息|退回|退款|退了|退货|退税|报销|理赔|返现|返利|卖出|卖了|出手|转卖|回血|中奖|发了|发工资|发薪|回款|尾款|兼职|外快|副业|稿费|收红包|抢红包|别人还|还我)/;
     const strongExpenseRegex = /花了|买了|买|充了|交了|付了|扣了|扣费|消费|支出|亏了|亏损|割肉|止损|被套|定投|加仓|补仓|建仓|续费|订阅|随礼|发红包|给红包|包红包|送礼|请客|借给|借出|捐款|罚款|赔了/;
 
     const hasIncomeVerb = strongIncomeRegex.test(text);
@@ -1787,6 +1787,8 @@
     return {
       isQuery: true,
       queryType: 'summary',
+      filterType: filter.txType || '',
+      filterKeyword: filter.matchedCat || filter.keyword || '',
       iconImg: 'icons/category/图表.png', title: `${range.label} · ${subjectLabel}${filter.matchedCat || filter.keyword ? typeLabel : ''}统计`,
       badge: `${matched.length} 笔`,
       mainValue: `¥${totalAmt.toFixed(2)}`,
@@ -2645,7 +2647,7 @@
       title: '皮肤、密码与数据',
       shortDesc: '换皮肤、极简模式、指南与导入导出',
       detailDesc: '快速切换猫咪视觉主题、切换极简/全能视图、修改锁屏暗号、打开新手指南或数据备份管理。',
-      prompts: ['换皮肤', '极简模式', '新手指南', '导入账单']
+      prompts: ['换皮肤', '极简模式', '全能模式', '新手指南', '导入账单']
     }
   ];
 

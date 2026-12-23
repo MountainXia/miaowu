@@ -138,6 +138,115 @@
     return { minMonthly, avgMonthly, monthCount: vals.length };
   }
 
+  function clampMonthDay(year, monthIndex, day) {
+    const dim = new Date(year, monthIndex + 1, 0).getDate();
+    return new Date(year, monthIndex, Math.min(Math.max(1, day), dim));
+  }
+
+  function formatYmdLocal(dt) {
+    const y = dt.getFullYear();
+    const m = String(dt.getMonth() + 1).padStart(2, '0');
+    const d = String(dt.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  /**
+   * 区分信用卡「本期已出账待还」与「下期未出账消费」
+   */
+  function calcCreditCardCycleBreakdown(card, transactions = [], now = new Date(), overrideAccountIds = null) {
+    const bal = Number((card && card.balance) || 0);
+    const totalDebt = bal < 0 ? Math.abs(+bal.toFixed(2)) : 0;
+    const bDay = parseInt((card && card.billingDay) || 0, 10) || 0;
+    const rDay = parseInt((card && card.repaymentDay) || 0, 10) || 0;
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const todayMs = today.getTime();
+    const todayStr = formatYmdLocal(today);
+
+    const fallbackDaysLeft = rDay >= 1 && rDay <= 31 ? getNextDayDistance(rDay, today) : null;
+    if (totalDebt <= 0.005 || bDay < 1 || bDay > 31 || rDay < 1 || rDay > 31) {
+      return {
+        hasCycleSplit: false,
+        totalDebt,
+        currentDue: totalDebt,
+        nextUnbilled: 0,
+        isCurrentSettled: totalDebt <= 0.005,
+        currentRepaymentOffset: fallbackDaysLeft,
+        nextRepaymentOffset: null,
+        effectiveDaysLeft: fallbackDaysLeft,
+        effectiveRepayMonthLabel: ''
+      };
+    }
+
+    const curMonthStmt = clampMonthDay(today.getFullYear(), today.getMonth(), bDay);
+    const lastStmtDate = curMonthStmt.getTime() <= todayMs
+      ? curMonthStmt
+      : clampMonthDay(today.getFullYear(), today.getMonth() - 1, bDay);
+    const lastStmtStr = formatYmdLocal(lastStmtDate);
+
+    const stmtY = lastStmtDate.getFullYear();
+    const stmtM = lastStmtDate.getMonth();
+    const activeRepayDate = rDay > bDay
+      ? clampMonthDay(stmtY, stmtM, rDay)
+      : clampMonthDay(stmtY, stmtM + 1, rDay);
+    const activeRepayOffset = Math.round((activeRepayDate.getTime() - todayMs) / 86400000);
+
+    const nextRepayDate = rDay > bDay
+      ? clampMonthDay(stmtY, stmtM + 1, rDay)
+      : clampMonthDay(stmtY, stmtM + 2, rDay);
+    const nextRepayOffset = Math.round((nextRepayDate.getTime() - todayMs) / 86400000);
+
+    if (activeRepayOffset < 0) {
+      return {
+        hasCycleSplit: true,
+        totalDebt,
+        currentDue: 0,
+        nextUnbilled: totalDebt,
+        isCurrentSettled: true,
+        currentRepaymentOffset: null,
+        nextRepaymentOffset: nextRepayOffset,
+        effectiveDaysLeft: nextRepayOffset,
+        effectiveRepayMonthLabel: `${nextRepayDate.getMonth() + 1}月${nextRepayDate.getDate()}日`
+      };
+    }
+
+    const targetIds = Array.isArray(overrideAccountIds) && overrideAccountIds.length > 0
+      ? new Set(overrideAccountIds)
+      : new Set(card && card.id ? [card.id] : []);
+    let unbilledNet = 0;
+    for (const tx of (Array.isArray(transactions) ? transactions : [])) {
+      if (!tx || tx.isAdjustment) continue;
+      const dStr = String(tx.date || '');
+      if (!dStr || dStr <= lastStmtStr || dStr > todayStr) continue;
+      const amt = Number(tx.amount) || 0;
+      if (amt <= 0) continue;
+      if (tx.type === 'expense' && targetIds.has(tx.accountId)) {
+        unbilledNet += amt;
+      } else if (tx.type === 'transfer' && targetIds.has(tx.accountId) && !targetIds.has(tx.toAccountId)) {
+        unbilledNet += amt;
+      } else if (tx.type === 'income' && targetIds.has(tx.accountId)) {
+        unbilledNet -= amt;
+      }
+    }
+
+    const nextUnbilled = Math.min(totalDebt, Math.max(0, +unbilledNet.toFixed(2)));
+    const currentDue = Math.max(0, +(totalDebt - nextUnbilled).toFixed(2));
+    const isCurrentSettled = currentDue <= 0.005;
+    const effectiveDate = isCurrentSettled ? nextRepayDate : activeRepayDate;
+    const effectiveDaysLeft = isCurrentSettled ? nextRepayOffset : activeRepayOffset;
+
+    return {
+      hasCycleSplit: true,
+      totalDebt,
+      currentDue,
+      nextUnbilled,
+      isCurrentSettled,
+      currentRepaymentOffset: isCurrentSettled ? null : activeRepayOffset,
+      nextRepaymentOffset: nextUnbilled > 0.005 ? nextRepayOffset : null,
+      effectiveDaysLeft,
+      effectiveRepayMonthLabel: `${effectiveDate.getMonth() + 1}月${effectiveDate.getDate()}日`
+    };
+  }
+
   function calcCashflowRadar({
     accounts = [],
     recurringBills = [],
@@ -169,19 +278,27 @@
       eventsByDay.get(offset).push(evt);
     };
 
-    // 1. 信用卡最后还款日（仅对当前有欠款且未溢缴的信用卡，扣减一次当前欠款）
+    // 1. 信用卡最后还款日（区分本期已出账待还与下期未出账消费）
     for (const a of leafAccs) {
       if (a.type !== 'credit' || a.isOverpay) continue;
       const bal = Number(a.balance || 0);
       const rDay = parseInt(a.repaymentDay, 10);
       if (bal < 0 && rDay >= 1 && rDay <= 31) {
-        const offset = getNextDayDistance(rDay, today);
-        if (offset >= 0 && offset <= days) {
-          addEvent(offset, {
+        const cycle = calcCreditCardCycleBreakdown(a, transactions, today);
+        if (cycle.currentDue > 0.005 && cycle.currentRepaymentOffset !== null && cycle.currentRepaymentOffset >= 0 && cycle.currentRepaymentOffset <= days) {
+          addEvent(cycle.currentRepaymentOffset, {
             kind: 'credit',
             iconImg: 'icons/category/信用卡.png',
-            label: `${a.name} 还款`,
-            amount: -Math.abs(+bal.toFixed(2))
+            label: cycle.hasCycleSplit ? `${a.name} 本期账单还款` : `${a.name} 还款`,
+            amount: -(+cycle.currentDue.toFixed(2))
+          });
+        }
+        if (cycle.nextUnbilled > 0.005 && cycle.nextRepaymentOffset !== null && cycle.nextRepaymentOffset >= 0 && cycle.nextRepaymentOffset <= days) {
+          addEvent(cycle.nextRepaymentOffset, {
+            kind: 'credit',
+            iconImg: 'icons/category/信用卡.png',
+            label: `${a.name} 下期账单还款`,
+            amount: -(+cycle.nextUnbilled.toFixed(2))
           });
         }
       }
@@ -350,6 +467,7 @@
     calcLoanInterest,
     getLoanMetaLabel,
     estimateSalaryBaseline,
+    calcCreditCardCycleBreakdown,
     calcCashflowRadar
   };
 });
