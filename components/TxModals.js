@@ -211,7 +211,7 @@
                 @click="selectTxCategory(cat.name)"
               >
                 <img v-if="getCategoryImg(cat.name)" :src="getCategoryImg(cat.name)" class="w-10 h-10 object-contain" :alt="cat.name" />
-                <span v-else class="cat-emoji">{{ cat.emoji }}</span>
+                <app-icon v-else name="tag" :size="18"></app-icon>
                 <span class="cat-title">{{ cat.name }}</span>
               </button>
             </div>
@@ -598,7 +598,7 @@
                 <label class="form-label" style="font-size: 11px;">业务分类</label>
                 <select v-model="item.category" class="form-select" style="font-size: 13px; font-weight: 600; height: 38px; min-height: 38px; max-height: 38px; line-height: normal; padding: 0 28px 0 10px;">
                   <option v-for="c in (item.type === 'income' ? incomeCategories : expenseCategories)" :key="c.name" :value="c.name">
-                    {{ c.emoji }} {{ c.name }}
+                    {{ c.name }}
                   </option>
                 </select>
               </div>

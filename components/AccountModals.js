@@ -263,7 +263,7 @@
                 @click="adjustForm.category = cat.name"
               >
                 <img v-if="getCategoryImg(cat.name)" :src="getCategoryImg(cat.name)" class="w-10 h-10 object-contain" :alt="cat.name" />
-                <span v-else class="cat-emoji">{{ cat.emoji }}</span>
+                <app-icon v-else name="tag" :size="18"></app-icon>
                 <span class="cat-title">{{ cat.name }}</span>
               </button>
             </div>

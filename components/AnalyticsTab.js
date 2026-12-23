@@ -215,7 +215,7 @@
                 <div style="display: flex; justify-content: space-between; align-items: center;">
                   <div style="display: flex; align-items: center; gap: 8px;">
                     <img v-if="getCategoryImg(item.category)" :src="getCategoryImg(item.category)" class="w-10 h-10 object-contain" style="width: 20px; height: 20px;" :alt="item.category" />
-                    <span v-else style="font-size: 16px;">{{ item.emoji }}</span>
+                    <app-icon v-else name="tag" :size="16"></app-icon>
                     <span style="font-size: 14px; font-weight: 700; color: var(--text-main);">{{ item.category }}</span>
                     <span style="font-size: 11px; color: var(--text-muted);">({{ item.count }} 笔)</span>
                   </div>
@@ -308,7 +308,7 @@
                 <div style="display: flex; justify-content: space-between; align-items: center;">
                   <div style="display: flex; align-items: center; gap: 8px;">
                     <img v-if="getCategoryImg(item.category)" :src="getCategoryImg(item.category)" class="w-10 h-10 object-contain" style="width: 20px; height: 20px;" :alt="item.category" />
-                    <span v-else style="font-size: 16px;">{{ item.emoji }}</span>
+                    <app-icon v-else name="tag" :size="16"></app-icon>
                     <span style="font-size: 14px; font-weight: 700; color: var(--text-main);">{{ item.category }}</span>
                     <span style="font-size: 11px; color: var(--text-muted);">({{ item.count }} 笔)</span>
                   </div>
@@ -582,7 +582,7 @@
             >
               <div class="tx-icon-badge" :style="{ background: getPhysicalAssetMeta(item.category).color + '1c', color: getPhysicalAssetMeta(item.category).color, width: '42px', height: '42px' }">
                 <img v-if="getPhysicalAssetIconImg(item.category)" :src="getPhysicalAssetIconImg(item.category)" class="w-10 h-10 object-contain" :alt="item.category" />
-                <span v-else>{{ getPhysicalAssetMeta(item.category).emoji }}</span>
+                <app-icon v-else name="tag" :size="18"></app-icon>
               </div>
               <div style="flex: 1; min-width: 0;">
                 <div style="display: flex; align-items: center; gap: 6px;">
@@ -624,7 +624,7 @@
               >
                 <div class="tx-icon-badge" :style="{ background: getPhysicalAssetMeta(item.category).color + '18', color: getPhysicalAssetMeta(item.category).color, width: '42px', height: '42px' }">
                   <img v-if="getPhysicalAssetIconImg(item.category)" :src="getPhysicalAssetIconImg(item.category)" class="w-10 h-10 object-contain" :alt="item.category" />
-                  <span v-else>{{ getPhysicalAssetMeta(item.category).emoji }}</span>
+                  <app-icon v-else name="tag" :size="18"></app-icon>
                 </div>
                 <div style="flex: 1; min-width: 0;">
                   <div style="display: flex; align-items: center; gap: 6px;">

@@ -3,7 +3,7 @@
  * 实现网络优先(页面) + 缓存优先(静态资源) 的智能离线策略
  */
 
-const CACHE_NAME = 'personal-asset-pwa-v186'; // upgraded from personal-asset-pwa-v41
+const CACHE_NAME = 'personal-asset-pwa-v187'; // upgraded from personal-asset-pwa-v41
 const OCR_CACHE_NAME = 'ocr-cache-v1';
 
 const STATIC_ASSETS = [
@@ -18,7 +18,7 @@ const STATIC_ASSETS = [
   './utils/csvImporter.js',
   './utils/csvImporter.js?v=6.3.3',
   './utils/catButlerParser.js',
-  './utils/catButlerParser.js?v=6.4.4',
+  './utils/catButlerParser.js?v=6.4.5',
   './db.js',
   './db.js?v=5',
   './icloudSync.js',
@@ -26,19 +26,19 @@ const STATIC_ASSETS = [
   './components/AppIcon.js',
   './components/AppIcon.js?v=6.4.2',
   './components/CatButler.js',
-  './components/CatButler.js?v=6.4.5',
+  './components/CatButler.js?v=6.4.6',
   './components/GuideModal.js',
   './components/GuideModal.js?v=6.3.2',
   './components/CsvImportModal.js',
-  './components/CsvImportModal.js?v=6.3.3',
+  './components/CsvImportModal.js?v=6.4.3',
   './components/SettingsModal.js',
   './components/SettingsModal.js?v=6.4.4',
   './components/AnalyticsTab.js',
-  './components/AnalyticsTab.js?v=6.3.6',
+  './components/AnalyticsTab.js?v=6.4.3',
   './components/TxModals.js',
-  './components/TxModals.js?v=6.3.6',
+  './components/TxModals.js?v=6.4.3',
   './components/AccountModals.js',
-  './components/AccountModals.js?v=6.3.5',
+  './components/AccountModals.js?v=6.4.3',
   './manifest.json',
   './public/icon-192.png',
   './public/icon-512.png',

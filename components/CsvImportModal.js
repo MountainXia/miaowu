@@ -75,8 +75,8 @@
                   <span style="font-weight: 800; color: var(--primary);">已勾 {{ selectedPendingGroupKeys.length }} 项 ➔ 统一设为：</span>
                   <select class="form-select" style="width: 126px; height: 28px; min-height: 28px; font-size: 11px; padding: 0 20px 0 7px;" @change="$event.target.value && $emit('batch-apply', $event.target.value); $event.target.value = ''">
                     <option value="">选择分类批量应用…</option>
-                    <option v-for="cat in expenseCategories" :key="cat.name" :value="cat.name">{{ cat.emoji }} {{ cat.name }}</option>
-                    <option v-for="cat in incomeCategories" :key="'inc_' + cat.name" :value="cat.name">[收] {{ cat.emoji }} {{ cat.name }}</option>
+                    <option v-for="cat in expenseCategories" :key="cat.name" :value="cat.name">{{ cat.name }}</option>
+                    <option v-for="cat in incomeCategories" :key="'inc_' + cat.name" :value="cat.name">[收] {{ cat.name }}</option>
                   </select>
                 </div>
                 <div style="display: flex; flex-wrap: wrap; gap: 5px;">
@@ -108,7 +108,7 @@
                       style="width: 112px; height: 30px; min-height: 30px; font-size: 11.5px; padding: 0 22px 0 7px; flex-shrink: 0;"
                     >
                       <option value="">待确认(默认其他)</option>
-                      <option v-for="cat in (grp.type === 'income' ? incomeCategories : expenseCategories)" :key="cat.name" :value="cat.name">{{ cat.emoji }} {{ cat.name }}</option>
+                      <option v-for="cat in (grp.type === 'income' ? incomeCategories : expenseCategories)" :key="cat.name" :value="cat.name">{{ cat.name }}</option>
                     </select>
                   </div>
                   <div style="display: flex; flex-wrap: wrap; gap: 5px;">
