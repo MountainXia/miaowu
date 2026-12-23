@@ -151,7 +151,11 @@
   .cb-q-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px 6px;border-bottom:1px solid var(--border-subtle,#f0f0f0)}
   .cb-q-badge{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(59,130,246,.12);color:var(--primary,#3b82f6);flex-shrink:0}
   .cb-q-body{padding:8px 12px 12px}
-  .cb-q-main{font-size:22px;font-weight:900;color:var(--text-main,#111);letter-spacing:-0.4px;margin:0 0 4px}
+  .cb-q-main-row{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;margin:0 0 4px}
+  .cb-q-main{font-size:22px;font-weight:900;color:var(--text-main,#111);letter-spacing:-0.4px;margin:0}
+  .cb-eye-btn{display:inline-flex;align-items:center;gap:3px;height:22px;padding:0 7px;border-radius:999px;border:1px solid var(--border-subtle,#e2e8f0);background:var(--bg-subtle,#f8fafc);color:var(--text-muted,#64748b);font-size:10.5px;font-weight:600;cursor:pointer;flex-shrink:0;white-space:nowrap;transition:all .15s}
+  .cb-eye-btn:active{transform:scale(.96)}
+  .cb-eye-btn.revealed{background:rgba(249,115,22,.08);border-color:rgba(249,115,22,.28);color:#ea580c}
   .cb-q-sub{font-size:11.5px;color:var(--text-muted,#666);line-height:1.45}
   .cb-q-list{margin-top:8px;padding-top:8px;border-top:1px dashed var(--border-subtle,#ececec);display:flex;flex-direction:column;gap:5px}
   .cb-q-item{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--text-secondary,#444)}
@@ -223,6 +227,17 @@
       const showPicker = ref(false);
       const isDragging = ref(false);
       const isListening = ref(false);
+      const tempRevealAmount = ref(false);
+      const effectiveHideAmount = computed(() => Boolean(props.hideAmount) && !tempRevealAmount.value);
+      function toggleTempRevealAmount() {
+        tempRevealAmount.value = !tempRevealAmount.value;
+      }
+      watch(() => open.value, (val) => {
+        if (!val) tempRevealAmount.value = false;
+      });
+      watch(() => props.hideAmount, () => {
+        tempRevealAmount.value = false;
+      });
       const lockedBook = ref(''); // '' = 自动识别, '__daily__' = 锁定日常, 或指定专题账本名
       const pos = reactive({ left: null, top: null });
 
@@ -1616,7 +1631,7 @@
       }
 
       function maskMoneyStr(val) {
-        if (!props.hideAmount) return val;
+        if (!effectiveHideAmount.value) return val;
         return String(val ?? '').replace(/¥\s*[\d,]+(?:\.\d+)?/g, '¥••••');
       }
 
@@ -2598,6 +2613,7 @@
         resolveDuplicateMerge, resolveA1CreateSubAccount, resolveA1MergeExistingChild, resolveA2ConvertToSubAccount,
         dismissDuplicateModalForRename, resolveMigrationConfirm, dismissMigrationModal,
         accountHierarchyName, accountName, accIcon, catImg, catEmoji, fmtMoney, maskMoneyStr, workHoursHint,
+        tempRevealAmount, effectiveHideAmount, toggleTempRevealAmount,
         lockedBook, cycleLockedBook, clearBillBook,
         send, onKeydown, toggleVoice, normalizeVoiceText, toggleEdit, setType, removeBill, cancelCard, confirmCard,
         openHelpMenu, openHelpDetail, trySamplePrompt, dismissGuessCard,
@@ -2649,13 +2665,27 @@
                 <span v-if="msg.badge" class="cb-q-badge">{{ msg.badge }}</span>
               </div>
               <div class="cb-q-body">
-                <div class="cb-q-main">{{ maskMoneyStr(msg.mainValue) }}</div>
+                <div class="cb-q-main-row">
+                  <div class="cb-q-main">{{ maskMoneyStr(msg.mainValue) }}</div>
+                  <button
+                    v-if="hideAmount"
+                    type="button"
+                    class="cb-eye-btn"
+                    :class="{ revealed: tempRevealAmount }"
+                    @click="toggleTempRevealAmount"
+                    :title="tempRevealAmount ? '恢复隐藏金额' : '本次对话临时查看金额'"
+                  >
+                    <svg v-if="!tempRevealAmount" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                    <svg v-else width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                    <span>{{ tempRevealAmount ? '隐藏' : '临时查看' }}</span>
+                  </button>
+                </div>
                 <div class="cb-q-sub">{{ maskMoneyStr(msg.subLabel) }}</div>
                 <div v-if="msg.items && msg.items.length" class="cb-q-list">
                   <template v-if="msg.querySubType === 'recurring_list'">
                     <div v-for="it in msg.items" :key="it.id" class="cb-q-item" style="gap:6px">
                       <span class="cb-q-item-left" style="flex:1">{{ it.kindLabel }} {{ it.name }} · {{ it.scheduleText }}</span>
-                      <span class="cb-q-item-amt" style="color:#ef4444">{{ hideAmount ? '-¥••••' : '-¥' + Number(it.amount).toFixed(2) }}</span>
+                      <span class="cb-q-item-amt" style="color:#ef4444">{{ effectiveHideAmount ? '-¥••••' : '-¥' + Number(it.amount).toFixed(2) }}</span>
                       <button
                         type="button"
                         class="cb-btn"
@@ -2670,7 +2700,7 @@
                   <template v-else-if="msg.querySubType === 'reimbursement_list'">
                     <div v-for="it in msg.items" :key="it.id" class="cb-q-item" style="gap:6px">
                       <span class="cb-q-item-left" style="flex:1">{{ it.isLendAccount ? '借贷' : it.date.slice(5) }} {{ it.category }}{{ it.notes ? ' · ' + it.notes : '' }}</span>
-                      <span class="cb-q-item-amt" style="color:#d97706">{{ hideAmount ? '¥••••' : '¥' + Number(it.amount).toFixed(2) }}</span>
+                      <span class="cb-q-item-amt" style="color:#d97706">{{ effectiveHideAmount ? '¥••••' : '¥' + Number(it.amount).toFixed(2) }}</span>
                       <button
                         v-if="!it.isLendAccount"
                         type="button"
@@ -2694,7 +2724,7 @@
                     >
                       <span class="cb-q-item-left">{{ it.date.slice(5) }} {{ it.category }}{{ it.notes ? ' · ' + maskMoneyStr(it.notes) : '' }}</span>
                       <span class="cb-q-item-amt" :style="{ color: it.type === 'income' ? '#10b981' : '#ef4444' }">
-                        {{ it.type === 'income' ? '+' : '-' }}{{ hideAmount ? '¥••••' : '¥' + Number(it.amount).toFixed(2) }}
+                        {{ it.type === 'income' ? '+' : '-' }}{{ effectiveHideAmount ? '¥••••' : '¥' + Number(it.amount).toFixed(2) }}
                       </span>
                     </div>
                   </template>
