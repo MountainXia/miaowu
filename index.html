@@ -27,15 +27,15 @@
   <script src="./db.js?v=5"></script>
   <script src="./icloudSync.js"></script>
   <script src="./biometricLock.js"></script>
-  <script src="./utils/catButlerParser.js?v=6.4.4"></script>
+  <script src="./utils/catButlerParser.js?v=6.4.5"></script>
   <script src="./components/AppIcon.js?v=6.4.2"></script>
-  <script src="./components/CatButler.js?v=6.4.5"></script>
+  <script src="./components/CatButler.js?v=6.4.6"></script>
   <script src="./components/GuideModal.js?v=6.3.2"></script>
-  <script src="./components/CsvImportModal.js?v=6.3.3"></script>
+  <script src="./components/CsvImportModal.js?v=6.4.3"></script>
   <script src="./components/SettingsModal.js?v=6.4.4"></script>
-  <script src="./components/AnalyticsTab.js?v=6.3.6"></script>
-  <script src="./components/TxModals.js?v=6.3.6"></script>
-  <script src="./components/AccountModals.js?v=6.3.5"></script>
+  <script src="./components/AnalyticsTab.js?v=6.4.3"></script>
+  <script src="./components/TxModals.js?v=6.4.3"></script>
+  <script src="./components/AccountModals.js?v=6.4.3"></script>
   <script src="./data/changelog.js?v=6.4.1"></script>
   <script src="./utils/financeCalc.js?v=6.4.2"></script>
   <script src="./utils/csvImporter.js?v=6.3.3"></script>
@@ -1470,79 +1470,82 @@
               </div>
             </div>
 
-            <!-- 信用卡专属：仅当未拆分子账户时显示母卡额度面板 -->
+            <!-- 信用卡专属：仅当未拆分子账户时显示主次分明去框卡片 -->
             <div v-if="group.parent.type === 'credit' && group.allChildren.length === 0" class="credit-limit-section" style="background: var(--bg-subtle); border-radius: 10px; padding: 10px 12px; margin: 8px 0 10px; border: 1px solid var(--border-subtle);">
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                <div style="display: flex; align-items: center; gap: 4px;">
-                  <span style="font-size: 11px; font-weight: 700; color: var(--text-muted);"><app-icon name="bank" :size="11"></app-icon> 信用总额度</span>
-                  <span style="font-size: 13px; font-weight: 800; color: var(--text-main);">
-                    ¥{{ hideAmount ? '••••' : (group.parent.creditLimit ? formatNumber(group.parent.creditLimit) : '未设置') }}
-                  </span>
+              <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 8px;">
+                <div style="min-width: 0;">
+                  <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                    <span
+                      v-if="group.parent.billingDay && group.parent.repaymentDay && getAccountDisplayBalance(group.parent) < 0 && getCreditCardCycleInfo(group.parent).hasCycleSplit"
+                      style="font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 999px;"
+                      :style="{
+                        background: getCreditCardCycleInfo(group.parent).isCurrentSettled ? 'rgba(16,185,129,0.12)' : 'rgba(239,68,68,0.12)',
+                        color: getCreditCardCycleInfo(group.parent).isCurrentSettled ? '#059669' : '#dc2626'
+                      }"
+                    >
+                      {{ getCreditCardCycleInfo(group.parent).isCurrentSettled ? '本期已清' : (getCreditCardCycleInfo(group.parent).effectiveDaysLeft === 0 ? '今日还款' : getCreditCardCycleInfo(group.parent).effectiveDaysLeft + '天后还款') }}
+                    </span>
+                    <span
+                      v-else-if="group.parent.repaymentDay"
+                      style="font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 999px;"
+                      :style="{
+                        background: getNextDayDistance(group.parent.repaymentDay) <= 5 && getAccountDisplayBalance(group.parent) < 0 ? 'rgba(239,68,68,0.12)' : 'rgba(100,116,139,0.1)',
+                        color: getNextDayDistance(group.parent.repaymentDay) <= 5 && getAccountDisplayBalance(group.parent) < 0 ? '#dc2626' : 'var(--text-muted)'
+                      }"
+                    >
+                      {{ getNextDayDistance(group.parent.repaymentDay) === 0 ? '今日还款' : getNextDayDistance(group.parent.repaymentDay) + '天后还款' }}
+                    </span>
+                  </div>
+                  <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">
+                    <template v-if="group.parent.billingDay && group.parent.repaymentDay">
+                      {{ `每月${group.parent.billingDay}日出账 · ${getAccountDisplayBalance(group.parent) < 0 && getCreditCardCycleInfo(group.parent).hasCycleSplit ? (getCreditCardCycleInfo(group.parent).isCurrentSettled ? '下期' : '本期') + getCreditCardCycleInfo(group.parent).effectiveRepayMonthLabel + '还' : '每月' + group.parent.repaymentDay + '日还'}` }}
+                    </template>
+                    <template v-else>
+                      {{ (group.parent.billingDay ? `每月${group.parent.billingDay}日出账` : '账单日未设') + ' · ' + (group.parent.repaymentDay ? `每月${group.parent.repaymentDay}日还` : '还款日未设') }}
+                    </template>
+                  </div>
                 </div>
-                <div style="display: flex; align-items: center; gap: 4px;">
-                  <span style="font-size: 11px; font-weight: 700; color: #10b981;">剩余可用</span>
-                  <span style="font-size: 14px; font-weight: 800; color: #10b981;">
-                    ¥{{ hideAmount ? '••••' : (group.parent.creditLimit ? formatNumber(getCreditCardRemainingLimit(group.parent)) : formatNumber(group.parent.balance)) }}
-                  </span>
+                <div style="text-align: right; flex-shrink: 0;">
+                  <div
+                    style="font-size: 18px; font-weight: 900; line-height: 1.15;"
+                    :style="{
+                      color: group.parent.balance > 0 ? '#059669' : ((group.parent.billingDay && group.parent.repaymentDay && getAccountDisplayBalance(group.parent) < 0 && getCreditCardCycleInfo(group.parent).hasCycleSplit) ? (getCreditCardCycleInfo(group.parent).isCurrentSettled ? '#059669' : '#dc2626') : (group.parent.balance < 0 ? '#dc2626' : '#059669'))
+                    }"
+                  >
+                    <template v-if="hideAmount">••••</template>
+                    <template v-else-if="group.parent.balance > 0">+¥{{ formatNumber(group.parent.balance) }}</template>
+                    <template v-else-if="group.parent.billingDay && group.parent.repaymentDay && getAccountDisplayBalance(group.parent) < 0 && getCreditCardCycleInfo(group.parent).hasCycleSplit">
+                      ¥{{ formatNumber(getCreditCardCycleInfo(group.parent).currentDue) }}
+                    </template>
+                    <template v-else>¥{{ formatNumber(group.parent.balance < 0 ? Math.abs(group.parent.balance) : 0) }}</template>
+                  </div>
+                  <div style="font-size: 10.5px; color: var(--text-muted); margin-top: 2px;">
+                    {{ group.parent.balance > 0 ? '多还余钱' : '本期应还' }}
+                  </div>
                 </div>
               </div>
 
-              <!-- 额度剩余进度条 -->
-              <div v-if="group.parent.creditLimit > 0" style="margin-top: 4px;">
-                <div style="height: 6px; background: rgba(16, 185, 129, 0.2); border-radius: 4px; overflow: hidden; position: relative;">
+              <!-- 轻量化额度进度条 + 一行辅助信息 -->
+              <template v-if="group.parent.creditLimit > 0">
+                <div style="height: 5px; background: rgba(16, 185, 129, 0.16); border-radius: 999px; overflow: hidden; margin-bottom: 6px;">
                   <div
-                    style="height: 100%; background: #10b981; border-radius: 4px; transition: width 0.3s ease;"
+                    style="height: 100%; background: #10b981; border-radius: 999px; transition: width 0.3s ease;"
                     :style="{ width: Math.max(0, Math.min(100, Math.round(((getCreditCardRemainingLimit(group.parent)) / group.parent.creditLimit) * 100))) + '%' }"
                   ></div>
                 </div>
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 4px; font-size: 10.5px; color: var(--text-muted);">
-                  <span v-if="group.parent.balance > 0" style="color: #059669; font-weight: 600;">多还余钱: +¥{{ hideAmount ? '•••' : formatNumber(group.parent.balance) }}（刷卡优先扣）</span>
-                  <span v-else>待还欠款: ¥{{ hideAmount ? '•••' : formatNumber(group.parent.balance < 0 ? Math.abs(group.parent.balance) : 0) }}</span>
-                  <span>额度剩余率: {{ Math.max(0, Math.min(100, Math.round(((getCreditCardRemainingLimit(group.parent)) / group.parent.creditLimit) * 100))) }}%</span>
+                <div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--text-muted); gap: 8px;">
+                  <span>可用 ¥{{ hideAmount ? '•••' : formatNumber(getCreditCardRemainingLimit(group.parent)) }} / 总额 ¥{{ hideAmount ? '•••' : formatNumber(group.parent.creditLimit) }}</span>
+                  <span v-if="group.parent.billingDay && group.parent.repaymentDay && getAccountDisplayBalance(group.parent) < 0 && getCreditCardCycleInfo(group.parent).nextUnbilled > 0" style="color: #ea580c; font-weight: 600; white-space: nowrap;">
+                    下期未出 ¥{{ hideAmount ? '•••' : formatNumber(getCreditCardCycleInfo(group.parent).nextUnbilled) }}
+                  </span>
                 </div>
-              </div>
+              </template>
               <div v-else style="font-size: 11px; color: var(--text-muted); display: flex; justify-content: space-between; align-items: center; margin-top: 2px;">
-                <span>暂未设置总额度</span>
+                <span v-if="group.parent.billingDay && group.parent.repaymentDay && getAccountDisplayBalance(group.parent) < 0 && getCreditCardCycleInfo(group.parent).nextUnbilled > 0" style="color: #ea580c; font-weight: 600;">
+                  下期未出 ¥{{ hideAmount ? '•••' : formatNumber(getCreditCardCycleInfo(group.parent).nextUnbilled) }}
+                </span>
+                <span v-else>暂未设置总额度</span>
                 <button class="btn-sm" style="padding: 2px 8px; font-size: 11px;" @click="openEditAccountModal(group.parent)">点击设置额度</button>
-              </div>
-              <div v-if="group.parent.billingDay || group.parent.repaymentDay" style="margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--border-subtle); font-size: 10.5px; color: var(--text-muted); display: flex; flex-direction: column; gap: 4px;">
-                <div style="display: flex; justify-content: space-between; align-items: center;">
-                  <span>{{ group.parent.billingDay ? `账单日 每月${group.parent.billingDay}日` : '账单日 未设' }}</span>
-                  <template v-if="group.parent.repaymentDay">
-                    <span
-                      v-if="group.parent.billingDay && getAccountDisplayBalance(group.parent) < 0 && getCreditCardCycleInfo(group.parent).hasCycleSplit"
-                      :style="{ fontWeight: 700, color: getCreditCardCycleInfo(group.parent).isCurrentSettled ? '#059669' : (getCreditCardCycleInfo(group.parent).effectiveDaysLeft <= 5 ? '#dc2626' : 'var(--text-main)') }"
-                    >
-                      {{ getCreditCardCycleInfo(group.parent).isCurrentSettled
-                        ? `本期已清 · 下期 ${getCreditCardCycleInfo(group.parent).effectiveRepayMonthLabel}（还剩${getCreditCardCycleInfo(group.parent).effectiveDaysLeft}天）`
-                        : `本期还款 ${getCreditCardCycleInfo(group.parent).effectiveRepayMonthLabel}（${getCreditCardCycleInfo(group.parent).effectiveDaysLeft === 0 ? '今日' : '还剩' + getCreditCardCycleInfo(group.parent).effectiveDaysLeft + '天'}）` }}
-                    </span>
-                    <span
-                      v-else
-                      :style="{ fontWeight: 700, color: getNextDayDistance(group.parent.repaymentDay) <= 5 ? '#dc2626' : 'var(--text-main)' }"
-                    >
-                      {{ `还款日 每月${group.parent.repaymentDay}日（${getNextDayDistance(group.parent.repaymentDay) === 0 ? '今日' : '还剩' + getNextDayDistance(group.parent.repaymentDay) + '天'}）` }}
-                    </span>
-                  </template>
-                  <span v-else>还款日 未设</span>
-                </div>
-                <div
-                  v-if="group.parent.billingDay && group.parent.repaymentDay && getAccountDisplayBalance(group.parent) < 0 && getCreditCardCycleInfo(group.parent).hasCycleSplit"
-                  style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 2px;"
-                >
-                  <div style="padding: 4px 8px; border-radius: 7px; background: var(--bg-subtle); display: flex; justify-content: space-between; align-items: center;">
-                    <span>本期已出待还</span>
-                    <b :style="{ color: getCreditCardCycleInfo(group.parent).isCurrentSettled ? '#059669' : '#dc2626' }">
-                      {{ hideAmount ? '•••' : '¥' + formatNumber(getCreditCardCycleInfo(group.parent).currentDue) }}
-                    </b>
-                  </div>
-                  <div style="padding: 4px 8px; border-radius: 7px; background: var(--bg-subtle); display: flex; justify-content: space-between; align-items: center;">
-                    <span>下期未出账</span>
-                    <b style="color: #ea580c;">
-                      {{ hideAmount ? '•••' : '¥' + formatNumber(getCreditCardCycleInfo(group.parent).nextUnbilled) }}
-                    </b>
-                  </div>
-                </div>
               </div>
             </div>
 
@@ -2165,10 +2168,17 @@
               </select>
             </div>
           </div>
-          <div class="form-group" style="margin-bottom: 0;">
+          <div class="form-group" style="margin-bottom: 10px;">
             <label class="form-label">备注 (选填)</label>
             <input v-model="recurringForm.note" type="text" class="form-input" placeholder="如：微信自动扣费" maxlength="40" />
           </div>
+          <label style="display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 11px; border-radius: 10px; background: var(--bg-subtle); border: 1px solid var(--border-subtle); cursor: pointer;">
+            <div>
+              <div style="font-size: 12.5px; font-weight: 700; color: var(--text-main);">同时计入本期支出流水</div>
+              <div style="font-size: 11px; color: var(--text-muted);">开启后保存常付的同时记一笔支出并扣减账户余额</div>
+            </div>
+            <input type="checkbox" v-model="recurringForm.recordToTx" style="width: 16px; height: 16px; accent-color: var(--primary); flex-shrink: 0;" />
+          </label>
 
           <div style="display: flex; gap: 10px; margin-top: 16px;">
             <button
@@ -2204,21 +2214,46 @@
 
         <div style="padding: 12px 14px; border-radius: 12px; background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.25); display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
           <div>
-            <div style="font-size: 11.5px; color: var(--text-muted); font-weight: 600;">当前待回款总额 ({{ pendingReimbursementCount }} 笔)</div>
+            <div style="font-size: 11.5px; color: var(--text-muted); font-weight: 600;">当前待回款总额 ({{ pendingReimbursementCount }} 项)</div>
             <div style="font-size: 22px; font-weight: 900; color: #d97706; margin-top: 2px;">
               {{ hideAmount ? '••••' : '¥ ' + formatNumber(pendingReimbursementTotal) }}
             </div>
           </div>
           <div style="font-size: 11px; color: var(--text-muted); text-align: right; line-height: 1.45; max-width: 185px;">
-            已自动剔除出月度消费统计，核销后自动恢复账户余额
+            含待报销流水与借出款账户，核销/收回后同步恢复可用现金
           </div>
         </div>
 
         <div style="flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 2px;">
-          <div v-if="pendingReimbursementList.length === 0" class="empty-state" style="padding: 28px 16px;">
+          <div v-if="pendingReimbursementList.length === 0 && pendingLendAccounts.length === 0" class="empty-state" style="padding: 28px 16px;">
             <div class="empty-icon"><app-icon name="check-circle" :size="30"></app-icon></div>
-            <div>当前没有待报销/代垫款项</div>
-            <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 4px;">记账支出时勾选「标记为待报销 / 帮人代垫」即可进入此处管理</div>
+            <div>当前没有待报销/借出款项</div>
+            <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 4px;">记账支出时勾选「标记为待报销」或新建「借出款」账户即可在此管理</div>
+          </div>
+
+          <!-- 借出款账户列表 -->
+          <div
+            v-for="acc in pendingLendAccounts"
+            :key="'lend_' + acc.id"
+            style="padding: 11px 12px; border-radius: 12px; background: var(--bg-subtle); border: 1px solid var(--border-subtle); display: flex; justify-content: space-between; align-items: center; gap: 10px;"
+          >
+            <div style="min-width: 0;">
+              <div style="font-size: 13.5px; font-weight: 700; color: var(--text-main); display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                <span>借出款 · {{ acc.name }}</span>
+                <span v-if="acc.counterparty" style="font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 9999px; background: rgba(14, 165, 233, 0.14); color: #0284c7;">
+                  {{ acc.counterparty }}
+                </span>
+              </div>
+              <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 3px;">
+                {{ getLoanMetaLabel(acc) || '借出款账户余额' }}
+              </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
+              <span style="font-size: 15px; font-weight: 800; color: #0284c7;">¥{{ hideAmount ? '•••' : formatNumber(acc.balance) }}</span>
+              <button type="button" class="btn-sm" style="padding: 4px 10px; font-size: 11.5px; font-weight: 700; color: #0284c7; border-color: rgba(14,165,233,0.35);" @click="showReimbursementModal = false; openLoanSettlementTransfer(acc)">
+                收回本金
+              </button>
+            </div>
           </div>
 
           <div
@@ -2341,7 +2376,11 @@
             <div style="font-size: 12px; font-weight: 700; color: var(--text-main); margin-bottom: 8px;"><app-icon name="tag" :size="13"></app-icon> 分类预算 (选填)</div>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
               <div v-for="cat in expenseCategories.slice(0, 8)" :key="'bcat_' + cat.name">
-                <label class="form-label" style="font-size: 11px;">{{ cat.emoji }} {{ cat.name }}</label>
+                <label class="form-label" style="font-size: 11px; display: flex; align-items: center; gap: 4px;">
+                  <img v-if="getCategoryImg(cat.name)" :src="getCategoryImg(cat.name)" style="width: 14px; height: 14px; object-fit: contain;" alt="" />
+                  <app-icon v-else name="tag" :size="12"></app-icon>
+                  <span>{{ cat.name }}</span>
+                </label>
                 <input type="number" step="50" min="0" v-model.number="budgetForm.categoryBudgets[cat.name]" class="form-input" style="height: 34px; font-size: 12.5px;" placeholder="不限" />
               </div>
             </div>
@@ -2833,7 +2872,7 @@
             }
           }
         });
-        const currentVersion = ref('v6.4.2');
+        const currentVersion = ref('v6.4.3');
         const versionHistoryList = window.MIAOWU_VERSION_HISTORY || [];
 
         // 当前运行版本对应的发布时间 (自动与最新版本历程保持同步)
@@ -3567,11 +3606,22 @@
             .slice(0, 10);
         });
 
-        const pendingReimbursementTotal = computed(() => {
-          return +pendingReimbursementList.value.reduce((sum, t) => sum + (Number(t.amount) || 0), 0).toFixed(2);
+        const pendingLendAccounts = computed(() => {
+          const allAccs = accounts.value || [];
+          const parentIds = new Set(allAccs.filter(a => a && a.parentId).map(a => a.parentId));
+          return allAccs
+            .filter(a => a && !parentIds.has(a.id) && a.type === 'receivable' && Number(a.balance || 0) > 0.005)
+            .slice()
+            .sort((a, b) => Number(b.balance || 0) - Number(a.balance || 0));
         });
 
-        const pendingReimbursementCount = computed(() => pendingReimbursementList.value.length);
+        const pendingReimbursementTotal = computed(() => {
+          const txSum = pendingReimbursementList.value.reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
+          const accSum = pendingLendAccounts.value.reduce((sum, a) => sum + (Number(a.balance) || 0), 0);
+          return +(txSum + accSum).toFixed(2);
+        });
+
+        const pendingReimbursementCount = computed(() => pendingReimbursementList.value.length + pendingLendAccounts.value.length);
 
         function openReimbursementModal() {
           blurActiveInput();
@@ -4240,7 +4290,8 @@
           kind: 'soft',
           category: '休闲娱乐',
           accountId: '',
-          note: ''
+          note: '',
+          recordToTx: false
         });
 
         function getCurrentPeriodKey(cycle = 'monthly') {
@@ -4502,6 +4553,7 @@
             recurringForm.category = item.category || '休闲娱乐';
             recurringForm.accountId = item.accountId || '';
             recurringForm.note = item.note || '';
+            recurringForm.recordToTx = false;
           } else {
             editingRecurringId.value = '';
             recurringForm.name = '';
@@ -4514,6 +4566,7 @@
             const selectable = groupedTxAccountSections.value.flatMap(sec => sec.items);
             recurringForm.accountId = selectable.length > 0 ? selectable[0].id : '';
             recurringForm.note = '';
+            recurringForm.recordToTx = false;
           }
           showRecurringModal.value = true;
         }
@@ -4524,7 +4577,7 @@
         }
 
         let isSubmittingRecurring = false;
-        function submitRecurringForm() {
+        async function submitRecurringForm() {
           if (isSubmittingRecurring) return;
           const name = (recurringForm.name || '').trim();
           const amount = parseFloat(recurringForm.amount);
@@ -4538,6 +4591,7 @@
           isSubmittingRecurring = true;
           try {
             const list = loadRecurringBills();
+            const curPeriod = recurringForm.recordToTx ? getCurrentPeriodKey(cycle) : '';
             if (editingRecurringId.value) {
               const idx = list.findIndex(b => b.id === editingRecurringId.value);
               if (idx !== -1) {
@@ -4551,10 +4605,10 @@
                   kind: recurringForm.kind === 'fixed' ? 'fixed' : 'soft',
                   category: recurringForm.category || '休闲娱乐',
                   accountId: recurringForm.accountId || '',
-                  note: (recurringForm.note || '').trim()
+                  note: (recurringForm.note || '').trim(),
+                  lastLoggedPeriod: curPeriod || list[idx].lastLoggedPeriod || ''
                 };
               }
-              showToast('已更新常付项目');
             } else {
               list.unshift({
                 id: 'rec_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
@@ -4568,15 +4622,30 @@
                 accountId: recurringForm.accountId || '',
                 note: (recurringForm.note || '').trim(),
                 status: 'active',
-                lastLoggedPeriod: '',
+                lastLoggedPeriod: curPeriod,
                 createdAt: Date.now()
               });
-              showToast(`已添加「${name}」到常付`);
+            }
+            if (recurringForm.recordToTx) {
+              await AssetDB.recordTransaction({
+                type: 'expense',
+                amount: +amount.toFixed(2),
+                category: recurringForm.category || '休闲娱乐',
+                accountId: recurringForm.accountId || '',
+                date: AssetDB.formatDate(),
+                notes: `[常付] ${name}${(recurringForm.note || '').trim() ? ' · ' + (recurringForm.note || '').trim() : ''}`
+              });
+              await refreshAllData();
+              showToast(editingRecurringId.value ? `已更新「${name}」并同步记入本期流水` : `已添加「${name}」并同步记入本期流水`);
+            } else {
+              showToast(editingRecurringId.value ? '已更新常付项目' : `已添加「${name}」到常付`);
             }
             saveRecurringBillsToLS(list);
             recurringBills.value = list;
             closeRecurringModal();
             scheduleCloudAutoBackup();
+          } catch (err) {
+            showToast((err && err.message) ? err.message : '保存常付失败', 'error');
           } finally {
             isSubmittingRecurring = false;
           }
@@ -8077,11 +8146,21 @@
             }
           } else if (payload.type === 'stop_moyu') {
             stopAndSaveMoyu();
+          } else if (payload.type === 'open_new_account') {
+            openAddAccountModal();
+            nextTick(() => {
+              if (payload.name) accountForm.name = payload.name;
+              if (payload.accountType) accountForm.type = payload.accountType;
+            });
           } else if (payload.type === 'open_query_detail') {
             const qt = payload.queryType || '';
             const qst = payload.querySubType || '';
             if (qt === 'networth') {
               switchTab('accounts');
+              if (payload.filterAccountGroup === 'debt') {
+                selectedAccountCategory.value = 'credit';
+              }
+              accountSearchKeyword.value = (payload.filterKeyword || '').toLowerCase();
             } else if (qst === 'recurring_list' || qt === 'recurring') {
               analyticsSubView.value = 'recurring';
               switchTab('analytics');
@@ -8097,6 +8176,11 @@
               switchTab('overview');
             } else if (qt === 'moyu') {
               showMoyuModal.value = true;
+            } else if (payload.isPeriodSummary && payload.filterMonth) {
+              analyticsSubView.value = 'chart';
+              analyticsTimeMode.value = 'month';
+              selectedAnalyticsMonth.value = payload.filterMonth;
+              switchTab('analytics');
             } else {
               switchTab('transactions');
               txFilterType.value = payload.filterType || '';
@@ -11235,6 +11319,7 @@
           showReimbursementModal,
           reimburseTargetAccountMap,
           pendingReimbursementList,
+          pendingLendAccounts,
           settledReimbursementList,
           pendingReimbursementTotal,
           pendingReimbursementCount,

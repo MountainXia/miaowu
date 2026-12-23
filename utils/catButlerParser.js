@@ -1784,11 +1784,14 @@
       ? ` · 日均 ¥${(totalAmt / rangeDays).toFixed(2)}`
       : '';
 
+    const isMonthRange = Boolean(range && range.start && range.end && range.start.slice(0, 7) === range.end.slice(0, 7) && range.start.slice(0, 7) !== '0000-01');
     return {
       isQuery: true,
       queryType: 'summary',
       filterType: filter.txType || '',
       filterKeyword: filter.matchedCat || filter.keyword || '',
+      filterMonth: isMonthRange ? range.start.slice(0, 7) : '',
+      isPeriodSummary: !filter.keyword && !filter.matchedCat,
       iconImg: 'icons/category/图表.png', title: `${range.label} · ${subjectLabel}${filter.matchedCat || filter.keyword ? typeLabel : ''}统计`,
       badge: `${matched.length} 笔`,
       mainValue: `¥${totalAmt.toFixed(2)}`,
@@ -2061,8 +2064,8 @@
       const unit = durMatch[2].toLowerCase();
       const minutes = unit === '小时' || unit === 'h' ? Math.round(val * 60) : Math.round(val);
       const validMins = Math.max(1, Math.min(480, minutes));
-      const matchedTag = MOYU_TAGS.find(t => raw.includes(t)) || '闲聊摸鱼';
-      return { isMoyu: true, mode: 'log', minutes: validMins, tag: matchedTag };
+      const matchedTag = MOYU_TAGS.find(t => raw.includes(t)) || '';
+      return { isMoyu: true, mode: 'log', minutes: validMins, tag: matchedTag || '闲聊摸鱼', hasExplicitTag: Boolean(matchedTag) };
     }
 
     // 3. 查询摸鱼战绩（今日/本月/本年）
@@ -2270,6 +2273,7 @@
       isTransfer: true,
       fromAccountId: fromId || defaultAccountId || '',
       toAccountId: toId || '',
+      missingTargetAccountName: !toId && toText ? toText : '',
       amount: Math.round(amount * 100) / 100,
       date: dateInfo.date || formatLocalToday(now),
       notes: raw
@@ -2408,6 +2412,9 @@
       isQuery: true,
       queryType: 'reimbursement',
       querySubType: 'reimbursement_list',
+      lendAccountCount: matchedLendAccs.length,
+      reimburseCount: pending.length,
+      personFilter: personFilter || '',
       iconImg: 'icons/category/待报销小账本.png', title: personFilter ? `${personFilter} · 待报销 / 借出` : '待报销 / 借出应收款',
       badge: `${totalCount} 项`,
       mainValue: `¥${total.toFixed(2)}`,
@@ -2480,6 +2487,8 @@
       return {
         isQuery: true,
         queryType: 'networth',
+        filterAccountGroup: 'debt',
+        filterKeyword: debtLeaves.length === 1 ? debtLeaves[0].name : '',
         iconImg: 'icons/category/私借欠款.png', title: '当前待还负债 / 欠款',
         badge: `${debtLeaves.length} 个账户`,
         mainValue: `¥${totalDebt.toFixed(2)}`,

@@ -1551,6 +1551,74 @@
         return canvas.toDataURL('image/png');
       }
 
+      function saveMoyuLogRecord(tag, minutes, wage) {
+        const mins = Math.max(1, Math.min(1440, Math.round(Number(minutes) || 15)));
+        const seconds = mins * 60;
+        const amount = +((seconds / 3600) * wage).toFixed(2);
+        const now = new Date();
+        const newRec = {
+          id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+          date: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`,
+          time: `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`,
+          tag: tag || '闲聊摸鱼',
+          seconds,
+          minutes: mins,
+          hourlyWage: +wage.toFixed(2),
+          amount
+        };
+        let list = [];
+        try {
+          const parsed = JSON.parse(localStorage.getItem('cat_moyu_records') || '[]');
+          if (Array.isArray(parsed)) list = parsed;
+        } catch (_) {}
+        list.unshift(newRec);
+        if (list.length > 500) list = list.slice(0, 500);
+        localStorage.setItem('cat_moyu_records', JSON.stringify(list));
+        emit('saved');
+        messages.value.push({
+          role: 'cat',
+          type: 'query_result_card',
+          isQuery: true,
+          queryType: 'moyu',
+          title: `摸鱼回血记录 · ${newRec.tag}`,
+          badge: `${mins} 分钟`,
+          mainValue: `+¥${amount.toFixed(2)}`,
+          subLabel: `按时薪 ¥${wage.toFixed(2)} 结算（仅供娱乐统计，不影响真实余额）`,
+          items: []
+        });
+        scrollBottom();
+        return amount;
+      }
+
+      function confirmMoyuQuickCard(msg) {
+        if (!msg || msg.status !== 'pending') return;
+        const wage = Number(msg.hourlyWage || props.hourlyWage || 0);
+        const mins = Math.max(1, Math.min(1440, Math.round(Number(msg.minutes) || 15)));
+        const amount = saveMoyuLogRecord(msg.selectedTag, mins, wage);
+        msg.minutes = mins;
+        msg.earnedAmount = amount;
+        msg.status = 'confirmed';
+      }
+
+      function ignoreMissingTransferTarget(msg) {
+        if (!msg) return;
+        msg.type = 'transfer_confirm_card';
+        msg.status = 'pending';
+        msg.saving = false;
+        msg.validationError = '';
+      }
+
+      function createMissingTransferTarget(msg) {
+        if (!msg) return;
+        const name = msg.missingTargetName || '';
+        open.value = false;
+        emit('action', {
+          type: 'open_new_account',
+          name,
+          accountType: /花呗|白条|信用卡|信用|月付/.test(name) ? 'credit' : 'bank'
+        });
+      }
+
       function openQueryDetail(msg) {
         if (!msg) return;
         emit('action', {
@@ -1558,7 +1626,13 @@
           queryType: msg.queryType || 'summary',
           querySubType: msg.querySubType || '',
           filterType: msg.filterType || '',
-          filterKeyword: msg.filterKeyword || ''
+          filterKeyword: msg.filterKeyword || '',
+          filterMonth: msg.filterMonth || '',
+          isPeriodSummary: !!msg.isPeriodSummary,
+          filterAccountGroup: msg.filterAccountGroup || '',
+          lendAccountCount: msg.lendAccountCount || 0,
+          reimburseCount: msg.reimburseCount || 0,
+          personFilter: msg.personFilter || ''
         });
         open.value = false;
       }
@@ -1829,40 +1903,27 @@
               scrollBottom();
               return;
             }
-            const seconds = moyuIntent.minutes * 60;
-            const amount = +((seconds / 3600) * wage).toFixed(2);
-            const now = new Date();
-            const newRec = {
-              id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-              date: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`,
-              time: `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`,
-              tag: moyuIntent.tag || '闲聊摸鱼',
-              seconds,
-              minutes: moyuIntent.minutes,
-              hourlyWage: +wage.toFixed(2),
-              amount
-            };
-            let list = [];
-            try {
-              const parsed = JSON.parse(localStorage.getItem('cat_moyu_records') || '[]');
-              if (Array.isArray(parsed)) list = parsed;
-            } catch (_) {}
-            list.unshift(newRec);
-            if (list.length > 500) list = list.slice(0, 500);
-            localStorage.setItem('cat_moyu_records', JSON.stringify(list));
-            emit('saved');
-            messages.value.push({
-              role: 'cat',
-              type: 'query_result_card',
-              isQuery: true,
-              queryType: 'moyu',
-              title: `摸鱼回血记录 · ${newRec.tag}`,
-              badge: `${moyuIntent.minutes} 分钟`,
-              mainValue: `+¥${amount.toFixed(2)}`,
-              subLabel: `按时薪 ¥${wage.toFixed(2)} 结算（仅供娱乐统计，不影响真实余额）`,
-              items: []
-            });
-            scrollBottom();
+            if (!moyuIntent.hasExplicitTag) {
+              const DEFAULT_MOYU = ['蹲坑放空', '续命发呆', '刷刷手机', '闲聊摸鱼', '零食补给', '活动活动'];
+              let customTags = [];
+              try {
+                const rawCustom = JSON.parse(localStorage.getItem('cat_moyu_custom_tags') || '[]');
+                if (Array.isArray(rawCustom)) customTags = rawCustom.filter(t => typeof t === 'string' && t.trim() && !DEFAULT_MOYU.includes(t.trim()));
+              } catch (_) {}
+              messages.value.push({
+                role: 'cat',
+                type: 'moyu_confirm_card',
+                status: 'pending',
+                tags: [...DEFAULT_MOYU, ...customTags],
+                selectedTag: DEFAULT_MOYU[0],
+                minutes: moyuIntent.minutes,
+                hourlyWage: +wage.toFixed(2),
+                earnedAmount: 0
+              });
+              scrollBottom();
+              return;
+            }
+            saveMoyuLogRecord(moyuIntent.tag || '闲聊摸鱼', moyuIntent.minutes, wage);
             return;
           }
           if (moyuIntent.mode === 'query' && moyuIntent.queryResult) {
@@ -1938,20 +1999,31 @@
         // 1.3 检测是否为“一句话内部转账”指令
         const transferIntent = parseTransferIntent(text, props.accounts || [], defaultIdForRec, new Date());
         if (transferIntent && transferIntent.isTransfer) {
-          messages.value.push({
-            role: 'cat',
-            type: 'transfer_confirm_card',
-            status: 'pending',
-            saving: false,
-            validationError: '',
-            draftTransfer: {
-              fromAccountId: transferIntent.fromAccountId,
-              toAccountId: transferIntent.toAccountId,
-              amount: transferIntent.amount,
-              date: transferIntent.date,
-              notes: transferIntent.notes
-            }
-          });
+          const draftTransfer = {
+            fromAccountId: transferIntent.fromAccountId,
+            toAccountId: transferIntent.toAccountId,
+            amount: transferIntent.amount,
+            date: transferIntent.date,
+            notes: transferIntent.notes
+          };
+          if (transferIntent.missingTargetAccountName) {
+            messages.value.push({
+              role: 'cat',
+              type: 'missing_account_prompt_card',
+              missingTargetName: transferIntent.missingTargetAccountName,
+              rawText: text,
+              draftTransfer
+            });
+          } else {
+            messages.value.push({
+              role: 'cat',
+              type: 'transfer_confirm_card',
+              status: 'pending',
+              saving: false,
+              validationError: '',
+              draftTransfer
+            });
+          }
           scrollBottom();
           return;
         }
@@ -2492,7 +2564,7 @@
         confirmRecurringCard, cancelRecurringCard, logRecurringFromButler, logQueryRecurringItem,
         confirmPhysicalCard, cancelPhysicalCard, confirmTransferCard, cancelTransferCard,
         settleReimbursementFromButler, triggerButlerAction, selectMoyuTagInButler, stopMoyuFromButler,
-        sharePreview, openQueryDetail, openShareCardPreview, redrawShareCard, closeShareCard, downloadShareCard, shareCardToSystem,
+        sharePreview, openQueryDetail, confirmMoyuQuickCard, ignoreMissingTransferTarget, createMissingTransferTarget, openShareCardPreview, redrawShareCard, closeShareCard, downloadShareCard, shareCardToSystem,
         resolveDuplicateMerge, resolveA1CreateSubAccount, resolveA1MergeExistingChild, resolveA2ConvertToSubAccount,
         dismissDuplicateModalForRename, resolveMigrationConfirm, dismissMigrationModal,
         accountHierarchyName, accountName, accIcon, catImg, catEmoji, fmtMoney, workHoursHint,
@@ -2604,7 +2676,7 @@
                     style="flex:1;padding:4px 10px;font-size:11px;border-radius:8px;background:rgba(59,130,246,.09);color:#2563eb;border:1px solid rgba(59,130,246,.24)"
                     @click="openQueryDetail(msg)"
                   >
-                    {{ msg.queryType === 'networth' ? '查看账户详情 ›' : '查看完整明细 ›' }}
+                    {{ msg.isPeriodSummary && msg.filterMonth ? '查看统计图表 ›' : (msg.queryType === 'networth' ? '查看账户详情 ›' : '查看完整明细 ›') }}
                   </button>
                   <button
                     type="button"
@@ -2713,6 +2785,65 @@
                   <button type="button" class="cb-btn cb-btn-primary" style="width:100%;margin-top:10px" @click="triggerButlerAction('open_settings', { tab: 'market' })">
                     <img src="icons/category/带薪摸鱼.png" style="width:13px;height:13px;object-fit:contain;vertical-align:-2px;" alt=""> 去设置工作时薪
                   </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div v-else-if="msg.type === 'missing_account_prompt_card'" class="cb-row cb-cat">
+            <img class="cb-ava" :src="AVATAR" alt="">
+            <div class="cb-card">
+              <div class="cb-q-head">
+                <div class="cb-card-title" style="padding:0;border:0;margin:0">未找到「{{ msg.missingTargetName }}」账户</div>
+                <span class="cb-q-badge">需确认</span>
+              </div>
+              <div class="cb-q-body" style="padding-top:10px">
+                <div class="cb-q-sub">当前账户列表中还没有「{{ msg.missingTargetName }}」账户，是否先新建后再继续转账？</div>
+                <div style="display:flex;gap:8px;margin-top:10px">
+                  <button type="button" class="cb-btn cb-btn-primary" style="flex:1" @click="createMissingTransferTarget(msg)">
+                    新建{{ msg.missingTargetName }}账户
+                  </button>
+                  <button type="button" class="cb-btn" style="flex:1" @click="ignoreMissingTransferTarget(msg)">
+                    忽略并继续转账
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div v-else-if="msg.type === 'moyu_confirm_card'" class="cb-row cb-cat">
+            <img class="cb-ava" :src="AVATAR" alt="">
+            <div class="cb-card">
+              <div class="cb-q-head">
+                <div class="cb-card-title" style="padding:0;border:0;margin:0;display:inline-flex;align-items:center;gap:5px"><img src="icons/category/带薪摸鱼.png" style="width:15px;height:15px;object-fit:contain;" alt=""> 请确认摸鱼分类与时长</div>
+                <span class="cb-q-badge">+¥{{ (((Math.max(1, Number(msg.minutes) || 15)) / 60) * Number(msg.hourlyWage || 0)).toFixed(2) }}</span>
+              </div>
+              <div class="cb-q-body" style="padding-top:10px">
+                <div class="cb-q-sub" style="margin-bottom:8px">你未指定具体摸鱼类型，请点选分类后确认记入：</div>
+                <div class="cb-type-pills" style="margin-bottom:10px">
+                  <button
+                    v-for="tg in msg.tags"
+                    :key="tg"
+                    type="button"
+                    class="cb-type-pill"
+                    style="padding:5px 9px;font-size:11.5px"
+                    :class="{ 'cb-selected': msg.selectedTag === tg }"
+                    :disabled="msg.status !== 'pending'"
+                    @click="msg.selectedTag = tg"
+                  >
+                    {{ tg }}
+                  </button>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+                  <span style="font-size:11.5px;color:var(--text-muted,#64748b);white-space:nowrap">时长(分钟)</span>
+                  <input type="number" min="1" max="1440" v-model.number="msg.minutes" :disabled="msg.status !== 'pending'" style="width:88px;height:32px;border-radius:8px;border:1px solid var(--border-subtle,#ddd);padding:0 8px;font-size:12.5px" />
+                </div>
+                <div v-if="msg.status === 'pending'" style="display:flex;gap:8px">
+                  <button type="button" class="cb-btn" style="flex:1" @click="msg.status = 'cancelled'">取消</button>
+                  <button type="button" class="cb-btn cb-btn-primary" style="flex:1.4" @click="confirmMoyuQuickCard(msg)">确认记入</button>
+                </div>
+                <div v-else class="cb-q-sub" style="font-weight:700;color:#059669">
+                  {{ msg.status === 'confirmed' ? ('已记入「' + msg.selectedTag + '」' + msg.minutes + ' 分钟（+¥' + Number(msg.earnedAmount || 0).toFixed(2) + '）') : '已取消本次摸鱼记录' }}
                 </div>
               </div>
             </div>
