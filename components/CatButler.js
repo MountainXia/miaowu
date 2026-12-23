@@ -157,12 +157,12 @@
   .cb-q-item{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--text-secondary,#444)}
   .cb-q-item-left{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .cb-q-item-amt{font-weight:700;flex-shrink:0}
-  .cb-help-grid{display:grid;grid-template-columns:1fr;gap:5px;margin-top:2px}
-  .cb-help-item{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:10px;border:1px solid var(--border-subtle,#e5e7eb);background:var(--bg-subtle,#f8fafc);cursor:pointer;text-align:left;box-sizing:border-box;transition:all .15s ease}
+  .cb-help-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:2px}
+  .cb-help-item{display:flex;align-items:center;gap:5px;padding:7px 7px;min-width:0;border-radius:10px;border:1px solid var(--border-subtle,#e5e7eb);background:var(--bg-subtle,#f8fafc);cursor:pointer;text-align:left;box-sizing:border-box;transition:all .15s ease}
   .cb-help-item:active{transform:scale(.99);background:rgba(59,130,246,.08);border-color:var(--primary,#3b82f6)}
-  .cb-help-num{flex-shrink:0;width:20px;height:20px;border-radius:6px;background:rgba(59,130,246,.12);color:var(--primary,#3b82f6);font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center}
-  .cb-help-meta{min-width:0;flex:1;display:flex;align-items:center;gap:6px}
-  .cb-help-title{font-size:12px;font-weight:700;color:var(--text-main,#1e293b);white-space:nowrap;flex-shrink:0}
+  .cb-help-num{flex-shrink:0;width:18px;height:18px;border-radius:6px;background:rgba(59,130,246,.12);color:var(--primary,#3b82f6);font-size:10.5px;font-weight:800;display:flex;align-items:center;justify-content:center}
+  .cb-help-meta{min-width:0;flex:1;display:flex;align-items:center;gap:4px}
+  .cb-help-title{font-size:11.5px;font-weight:700;color:var(--text-main,#1e293b);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
   .cb-help-sub{font-size:11px;color:var(--text-muted,#64748b);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
   .cb-help-arrow{flex-shrink:0;font-size:13px;color:var(--text-muted,#94a3b8);line-height:1}
   .cb-help-desc{font-size:12.5px;line-height:1.55;color:var(--text-main,#1e293b)}
@@ -1551,6 +1551,18 @@
         return canvas.toDataURL('image/png');
       }
 
+      function openQueryDetail(msg) {
+        if (!msg) return;
+        emit('action', {
+          type: 'open_query_detail',
+          queryType: msg.queryType || 'summary',
+          querySubType: msg.querySubType || '',
+          filterType: msg.filterType || '',
+          filterKeyword: msg.filterKeyword || ''
+        });
+        open.value = false;
+      }
+
       function openShareCardPreview(msg) {
         sharePreview.msgRef = msg;
         sharePreview.dataUrl = renderQueryShareCanvas(msg, sharePreview.hideAmount);
@@ -1765,7 +1777,8 @@
             budgetAmount: shortcut.budgetAmount,
             showBudget: shortcut.showBudget,
             leadDays: shortcut.leadDays,
-            displayMode: shortcut.displayMode || ''
+            displayMode: shortcut.displayMode || '',
+            minimal: !!shortcut.minimal
           });
           scrollBottom();
           return;
@@ -2479,7 +2492,7 @@
         confirmRecurringCard, cancelRecurringCard, logRecurringFromButler, logQueryRecurringItem,
         confirmPhysicalCard, cancelPhysicalCard, confirmTransferCard, cancelTransferCard,
         settleReimbursementFromButler, triggerButlerAction, selectMoyuTagInButler, stopMoyuFromButler,
-        sharePreview, openShareCardPreview, redrawShareCard, closeShareCard, downloadShareCard, shareCardToSystem,
+        sharePreview, openQueryDetail, openShareCardPreview, redrawShareCard, closeShareCard, downloadShareCard, shareCardToSystem,
         resolveDuplicateMerge, resolveA1CreateSubAccount, resolveA1MergeExistingChild, resolveA2ConvertToSubAccount,
         dismissDuplicateModalForRename, resolveMigrationConfirm, dismissMigrationModal,
         accountHierarchyName, accountName, accIcon, catImg, catEmoji, fmtMoney, workHoursHint,
@@ -2570,7 +2583,13 @@
                     </div>
                   </template>
                   <template v-else>
-                    <div v-for="it in msg.items" :key="it.id" class="cb-q-item">
+                    <div
+                      v-for="it in msg.items"
+                      :key="it.id"
+                      class="cb-q-item"
+                      style="cursor:pointer"
+                      @click="openQueryDetail(msg)"
+                    >
                       <span class="cb-q-item-left">{{ it.date.slice(5) }} {{ it.category }}{{ it.notes ? ' · ' + it.notes : '' }}</span>
                       <span class="cb-q-item-amt" :style="{ color: it.type === 'income' ? '#10b981' : '#ef4444' }">
                         {{ it.type === 'income' ? '+' : '-' }}¥{{ Number(it.amount).toFixed(2) }}
@@ -2578,11 +2597,19 @@
                     </div>
                   </template>
                 </div>
-                <div style="margin-top:9px;padding-top:8px;border-top:1px dashed var(--border-subtle,#ececec);display:flex;justify-content:flex-end">
+                <div style="margin-top:9px;padding-top:8px;border-top:1px dashed var(--border-subtle,#ececec);display:flex;justify-content:space-between;gap:8px">
                   <button
                     type="button"
                     class="cb-btn"
-                    style="flex:none;padding:4px 10px;font-size:11px;border-radius:8px;background:rgba(225,29,72,.1);color:#e11d48;border:1px solid rgba(225,29,72,.24)"
+                    style="flex:1;padding:4px 10px;font-size:11px;border-radius:8px;background:rgba(59,130,246,.09);color:#2563eb;border:1px solid rgba(59,130,246,.24)"
+                    @click="openQueryDetail(msg)"
+                  >
+                    {{ msg.queryType === 'networth' ? '查看账户详情 ›' : '查看完整明细 ›' }}
+                  </button>
+                  <button
+                    type="button"
+                    class="cb-btn"
+                    style="flex:1;padding:4px 10px;font-size:11px;border-radius:8px;background:rgba(225,29,72,.1);color:#e11d48;border:1px solid rgba(225,29,72,.24)"
                     @click="openShareCardPreview(msg)"
                   >
                     <app-icon name="camera" :size="13" /> 生成分享图
@@ -2647,7 +2674,19 @@
                   </button>
                 </div>
                 <div v-else-if="msg.actionType === 'minimal_mode'">
-                  <div class="cb-q-sub">已为你切换总览展示模式，可随时在总览右上角「极简 / 全能」按钮一键切换回来。</div>
+                  <div class="cb-q-sub">
+                    {{ msg.minimal ? '已为你开启「极简模式」，仅保留首屏净资产与核心流水。' : '已为你切回「全能模式」，首页全部统计与卡片已恢复展示。' }}
+                  </div>
+                  <div style="display:flex;gap:8px;margin-top:10px">
+                    <button
+                      type="button"
+                      class="cb-btn cb-btn-primary"
+                      style="flex:1"
+                      @click="triggerButlerAction('set_minimal_mode', { minimal: !msg.minimal }); msg.minimal = !msg.minimal"
+                    >
+                      {{ msg.minimal ? '切回全能模式' : '切换为极简模式' }}
+                    </button>
+                  </div>
                 </div>
                 <div v-else-if="msg.actionType === 'guide'">
                   <div class="cb-q-sub">包含 10 页全功能实景图文说明：余粮测算、喵管家、物记、待报销、摸鱼回本、常付、专题账本与备份迁移。</div>
@@ -3090,7 +3129,7 @@
                   </div>
 
                   <div v-if="msg.validationError && !msg.nameError" class="cb-acc-err">
-                    ⚠️ {{ msg.validationError }}
+                    <app-icon name="alert" :size="12" /> {{ msg.validationError }}
                   </div>
                 </div>
 
@@ -3161,8 +3200,8 @@
                     <div>
                       <div class="cb-acc-label-row"><span>支出类型</span></div>
                       <select v-model="msg.draftRecurring.kind">
-                        <option value="soft">📱 会员订阅</option>
-                        <option value="fixed">🏠 刚性开支</option>
+                        <option value="soft">会员订阅</option>
+                        <option value="fixed">刚性开支</option>
                       </select>
                     </div>
                   </div>
@@ -3342,7 +3381,6 @@
                     <span class="cb-help-num">{{ m.id }}</span>
                     <div class="cb-help-meta">
                       <span class="cb-help-title">{{ m.title }}</span>
-                      <span class="cb-help-sub">· {{ m.shortDesc }}</span>
                     </div>
                     <span class="cb-help-arrow">›</span>
                   </button>

@@ -640,8 +640,8 @@ async function runAllTests() {
     assert.ok(html.includes('version-date'), '应包含迭代日期');
     assert.ok(html.includes('version-features-list'), '应包含功能列表');
 
-    // 5. 检查版本历程数据完整性 (从 v1.0 到 v6.4.1)
-    const expectedVersions = ['v6.4.1', 'v6.4.0', 'v6.3.3', 'v6.3.2', 'v6.3.1', 'v6.3.0', 'v6.2.0', 'v6.1.1', 'v6.1.0', 'v6.0.0', 'v5.11.0', 'v5.10.0', 'v5.9.0', 'v5.8.0', 'v5.7.0', 'v5.6.0', 'v5.5.1', 'v5.5.0', 'v5.4.3', 'v5.4.2', 'v5.4.1', 'v5.4.0', 'v5.3.0', 'v5.2.0', 'v5.1.0', 'v5.0.9', 'v5.0.8', 'v5.0.7', 'v5.0.6', 'v5.0.5', 'v5.0.4', 'v5.0.3', 'v5.0.2', 'v5.0.1', 'v5.0.0', 'v4.8.6', 'v4.8.5', 'v4.8.4', 'v4.8.3', 'v4.8.2', 'v4.8.1', 'v4.8.0', 'v4.7.2', 'v4.7.1', 'v4.7', 'v4.6', 'v4.5', 'v4.4', 'v4.3', 'v4.2', 'v4.1', 'v4.0', 'v3.9', 'v3.8', 'v3.7', 'v3.2', 'v3.1', 'v3.0', 'v2.9', 'v2.6', 'v2.5', 'v2.3', 'v2.0', 'v1.0'];
+    // 5. 检查版本历程数据完整性 (从 v1.0 到 v6.4.2)
+    const expectedVersions = ['v6.4.2', 'v6.4.1', 'v6.4.0', 'v6.3.3', 'v6.3.2', 'v6.3.1', 'v6.3.0', 'v6.2.0', 'v6.1.1', 'v6.1.0', 'v6.0.0', 'v5.11.0', 'v5.10.0', 'v5.9.0', 'v5.8.0', 'v5.7.0', 'v5.6.0', 'v5.5.1', 'v5.5.0', 'v5.4.3', 'v5.4.2', 'v5.4.1', 'v5.4.0', 'v5.3.0', 'v5.2.0', 'v5.1.0', 'v5.0.9', 'v5.0.8', 'v5.0.7', 'v5.0.6', 'v5.0.5', 'v5.0.4', 'v5.0.3', 'v5.0.2', 'v5.0.1', 'v5.0.0', 'v4.8.6', 'v4.8.5', 'v4.8.4', 'v4.8.3', 'v4.8.2', 'v4.8.1', 'v4.8.0', 'v4.7.2', 'v4.7.1', 'v4.7', 'v4.6', 'v4.5', 'v4.4', 'v4.3', 'v4.2', 'v4.1', 'v4.0', 'v3.9', 'v3.8', 'v3.7', 'v3.2', 'v3.1', 'v3.0', 'v2.9', 'v2.6', 'v2.5', 'v2.3', 'v2.0', 'v1.0'];
     for (const ver of expectedVersions) {
       assert.ok(html.includes(`version: '${ver}'`), `版本历史列表中应包含 ${ver}`);
     }
@@ -650,7 +650,7 @@ async function runAllTests() {
     assert.ok(html.includes('settingsTab'), 'Vue 状态中应包含 settingsTab');
     assert.ok(html.includes('openSettingsModal'), 'Vue 状态中应包含 openSettingsModal');
     assert.ok(html.includes('currentVersion'), 'Vue 状态中应包含 currentVersion');
-    assert.ok(html.includes("currentVersion = ref('v6.4.1')"), '当前运行版本应为 v6.4.1');
+    assert.ok(html.includes("currentVersion = ref('v6.4.2')"), '当前运行版本应为 v6.4.2');
     assert.ok(html.includes('versionHistoryList'), 'Vue 状态中应包含 versionHistoryList');
     assert.ok(html.includes('creditLimit'), 'index.html 应包含 creditLimit 信用额度支持');
     assert.ok(html.includes('getCreditCardRemainingLimit'), 'index.html 应包含信用卡额度剩余计算');
@@ -853,6 +853,40 @@ async function runAllTests() {
     const guessCashflow = CatButlerParser.buildGuessYouWantIntent('下个月够花吗');
     assert.strictEqual(guessCashflow.matchedFuzzy, true, '模糊关键词应命中猜你想问');
     assert.ok(guessCashflow.prompts.includes('未来现金流怎么样'), '现金流模糊猜想应推荐未来现金流提示词');
+    for (const incText of ['收入 500', '收益 300', '赚到 200', '攒了 1000', '挣了 150', '进账 400']) {
+      const parsedInc = CatButlerParser.parseMultiMessage(incText);
+      assert.strictEqual(parsedInc.length, 1, `「${incText}」应解析出 1 条记账草稿`);
+      assert.strictEqual(parsedInc[0].type, 'income', `「${incText}」应识别为收入 (income)`);
+    }
+    const minOn = CatButlerParser.parseActionShortcutIntent('极简模式');
+    assert.strictEqual(minOn.minimal, true, '极简模式应设置 minimal=true');
+    const minOff = CatButlerParser.parseActionShortcutIntent('全能模式');
+    assert.strictEqual(minOff.minimal, false, '全能模式应设置 minimal=false');
+
+    // 11.8 信用卡账单日/还款日跨期拆分单测
+    const ccCard = { id: 'cc_test', name: '招行经典白', type: 'credit', balance: -900, billingDay: 4, repaymentDay: 28, isOverpay: false };
+    const ccTxsA = [
+      { type: 'transfer', accountId: 'b1', toAccountId: 'cc_test', amount: 2100, date: '2026-12-15' },
+      { type: 'expense', accountId: 'cc_test', amount: 900, date: '2026-12-20' }
+    ];
+    const cycleA = FinanceCalc.calcCreditCardCycleBreakdown(ccCard, ccTxsA, new Date('2026-12-23T10:00:00'));
+    assert.strictEqual(cycleA.currentDue, 0, '15号已还清上期且当前900为4号出账后新消费，本期已出待还应为 0');
+    assert.strictEqual(cycleA.nextUnbilled, 900, '下期未出账消费应为 900');
+    assert.strictEqual(cycleA.isCurrentSettled, true, '本期应标记为已还清');
+    assert.strictEqual(cycleA.effectiveRepayMonthLabel, '1月28日', '有效还款日应顺延至下月28日');
+
+    const cycleB = FinanceCalc.calcCreditCardCycleBreakdown({ ...ccCard, balance: -1400 }, ccTxsA, new Date('2026-12-23T10:00:00'));
+    assert.strictEqual(cycleB.currentDue, 500, '总欠1400且900为出账后新消费时，本期已出待还应为 500');
+    assert.strictEqual(cycleB.nextUnbilled, 900, '下期未出账消费应为 900');
+    assert.strictEqual(cycleB.effectiveRepayMonthLabel, '12月28日', '本期尚有欠款时有效还款日应为本月28日');
+
+    const ccRadar30 = FinanceCalc.calcCashflowRadar({
+      accounts: [{ id: 'b1', type: 'bank', balance: 500 }, ccCard],
+      transactions: ccTxsA,
+      horizonDays: 30,
+      now: new Date('2026-12-23T10:00:00')
+    });
+    assert.strictEqual(ccRadar30.totalOutflow, 0, '本期已清时30天雷达不应把下月28日才还的900算作本月扣款');
   });
 
   console.log(`\n测试完成: 共 ${total} 项测试，通过 ${passed} 项，失败 ${total - passed} 项。`);
