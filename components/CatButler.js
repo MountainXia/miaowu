@@ -204,7 +204,8 @@
       accountIconList: { type: Array, default: () => [] },
       getCategoryImg: { type: Function, default: null },
       getCategoryEmoji: { type: Function, default: null },
-      getAccountIconImg: { type: Function, default: null }
+      getAccountIconImg: { type: Function, default: null },
+      hideAmount: { type: Boolean, default: false }
     },
     emits: ['saved', 'action'],
     setup(props, { emit }) {
@@ -1055,7 +1056,7 @@
         catSay('已取消创建账户');
       }
 
-      function confirmRecurringCard(msg) {
+      async function confirmRecurringCard(msg) {
         if (!msg || msg.status !== 'pending' || msg.saving) return;
         const d = msg.draftRecurring || {};
         const name = String(d.name || '').trim();
@@ -1091,11 +1092,14 @@
             accountId: d.accountId || '',
             note: '喵管家记录',
             status: 'active',
-            lastLoggedPeriod: '',
+            lastLoggedPeriod: d.recordToTx ? getRecurringPeriodKey(cycle) : '',
             createdAt: Date.now()
           };
           list.unshift(newItem);
           localStorage.setItem('cat_recurring_bills', JSON.stringify(list));
+          if (d.recordToTx) {
+            await executeRecurringTransaction(newItem);
+          }
           msg.resultRecurring = newItem;
           msg.status = 'confirmed';
           emit('saved');
@@ -1594,10 +1598,26 @@
         if (!msg || msg.status !== 'pending') return;
         const wage = Number(msg.hourlyWage || props.hourlyWage || 0);
         const mins = Math.max(1, Math.min(1440, Math.round(Number(msg.minutes) || 15)));
+        if (msg.saveAsCustom && msg.candidateTag) {
+          const DEFAULT_MOYU = ['蹲坑放空', '续命发呆', '刷刷手机', '闲聊摸鱼', '零食补给', '活动活动'];
+          try {
+            const raw = JSON.parse(localStorage.getItem('cat_moyu_custom_tags') || '[]');
+            const list = Array.isArray(raw) ? raw.filter(t => typeof t === 'string' && t.trim() && !DEFAULT_MOYU.includes(t.trim())) : [];
+            if (!list.includes(msg.candidateTag) && list.length < 8) {
+              list.push(msg.candidateTag);
+              localStorage.setItem('cat_moyu_custom_tags', JSON.stringify(list));
+            }
+          } catch (_) {}
+        }
         const amount = saveMoyuLogRecord(msg.selectedTag, mins, wage);
         msg.minutes = mins;
         msg.earnedAmount = amount;
         msg.status = 'confirmed';
+      }
+
+      function maskMoneyStr(val) {
+        if (!props.hideAmount) return val;
+        return String(val ?? '').replace(/¥\s*[\d,]+(?:\.\d+)?/g, '¥••••');
       }
 
       function ignoreMissingTransferTarget(msg) {
@@ -1627,6 +1647,9 @@
           querySubType: msg.querySubType || '',
           filterType: msg.filterType || '',
           filterKeyword: msg.filterKeyword || '',
+          filterDateStart: msg.filterDateStart || '',
+          filterDateEnd: msg.filterDateEnd || '',
+          filterDateLabel: msg.filterDateLabel || '',
           filterMonth: msg.filterMonth || '',
           isPeriodSummary: !!msg.isPeriodSummary,
           filterAccountGroup: msg.filterAccountGroup || '',
@@ -1910,12 +1933,19 @@
                 const rawCustom = JSON.parse(localStorage.getItem('cat_moyu_custom_tags') || '[]');
                 if (Array.isArray(rawCustom)) customTags = rawCustom.filter(t => typeof t === 'string' && t.trim() && !DEFAULT_MOYU.includes(t.trim()));
               } catch (_) {}
+              const cand = moyuIntent.candidateTag || '';
+              const baseTags = cand && !DEFAULT_MOYU.includes(cand) && !customTags.includes(cand)
+                ? [cand, ...DEFAULT_MOYU, ...customTags]
+                : [...DEFAULT_MOYU, ...customTags];
               messages.value.push({
                 role: 'cat',
                 type: 'moyu_confirm_card',
                 status: 'pending',
-                tags: [...DEFAULT_MOYU, ...customTags],
-                selectedTag: DEFAULT_MOYU[0],
+                tags: baseTags,
+                selectedTag: cand || DEFAULT_MOYU[0],
+                candidateTag: cand,
+                saveAsCustom: false,
+                customCount: customTags.length,
                 minutes: moyuIntent.minutes,
                 hourlyWage: +wage.toFixed(2),
                 earnedAmount: 0
@@ -2567,7 +2597,7 @@
         sharePreview, openQueryDetail, confirmMoyuQuickCard, ignoreMissingTransferTarget, createMissingTransferTarget, openShareCardPreview, redrawShareCard, closeShareCard, downloadShareCard, shareCardToSystem,
         resolveDuplicateMerge, resolveA1CreateSubAccount, resolveA1MergeExistingChild, resolveA2ConvertToSubAccount,
         dismissDuplicateModalForRename, resolveMigrationConfirm, dismissMigrationModal,
-        accountHierarchyName, accountName, accIcon, catImg, catEmoji, fmtMoney, workHoursHint,
+        accountHierarchyName, accountName, accIcon, catImg, catEmoji, fmtMoney, maskMoneyStr, workHoursHint,
         lockedBook, cycleLockedBook, clearBillBook,
         send, onKeydown, toggleVoice, normalizeVoiceText, toggleEdit, setType, removeBill, cancelCard, confirmCard,
         openHelpMenu, openHelpDetail, trySamplePrompt, dismissGuessCard,
@@ -2619,13 +2649,13 @@
                 <span v-if="msg.badge" class="cb-q-badge">{{ msg.badge }}</span>
               </div>
               <div class="cb-q-body">
-                <div class="cb-q-main">{{ msg.mainValue }}</div>
-                <div class="cb-q-sub">{{ msg.subLabel }}</div>
+                <div class="cb-q-main">{{ maskMoneyStr(msg.mainValue) }}</div>
+                <div class="cb-q-sub">{{ maskMoneyStr(msg.subLabel) }}</div>
                 <div v-if="msg.items && msg.items.length" class="cb-q-list">
                   <template v-if="msg.querySubType === 'recurring_list'">
                     <div v-for="it in msg.items" :key="it.id" class="cb-q-item" style="gap:6px">
                       <span class="cb-q-item-left" style="flex:1">{{ it.kindLabel }} {{ it.name }} · {{ it.scheduleText }}</span>
-                      <span class="cb-q-item-amt" style="color:#ef4444">-¥{{ Number(it.amount).toFixed(2) }}</span>
+                      <span class="cb-q-item-amt" style="color:#ef4444">{{ hideAmount ? '-¥••••' : '-¥' + Number(it.amount).toFixed(2) }}</span>
                       <button
                         type="button"
                         class="cb-btn"
@@ -2640,7 +2670,7 @@
                   <template v-else-if="msg.querySubType === 'reimbursement_list'">
                     <div v-for="it in msg.items" :key="it.id" class="cb-q-item" style="gap:6px">
                       <span class="cb-q-item-left" style="flex:1">{{ it.isLendAccount ? '借贷' : it.date.slice(5) }} {{ it.category }}{{ it.notes ? ' · ' + it.notes : '' }}</span>
-                      <span class="cb-q-item-amt" style="color:#d97706">¥{{ Number(it.amount).toFixed(2) }}</span>
+                      <span class="cb-q-item-amt" style="color:#d97706">{{ hideAmount ? '¥••••' : '¥' + Number(it.amount).toFixed(2) }}</span>
                       <button
                         v-if="!it.isLendAccount"
                         type="button"
@@ -2662,9 +2692,9 @@
                       style="cursor:pointer"
                       @click="openQueryDetail(msg)"
                     >
-                      <span class="cb-q-item-left">{{ it.date.slice(5) }} {{ it.category }}{{ it.notes ? ' · ' + it.notes : '' }}</span>
+                      <span class="cb-q-item-left">{{ it.date.slice(5) }} {{ it.category }}{{ it.notes ? ' · ' + maskMoneyStr(it.notes) : '' }}</span>
                       <span class="cb-q-item-amt" :style="{ color: it.type === 'income' ? '#10b981' : '#ef4444' }">
-                        {{ it.type === 'income' ? '+' : '-' }}¥{{ Number(it.amount).toFixed(2) }}
+                        {{ it.type === 'income' ? '+' : '-' }}{{ hideAmount ? '¥••••' : '¥' + Number(it.amount).toFixed(2) }}
                       </span>
                     </div>
                   </template>
@@ -2819,7 +2849,10 @@
                 <span class="cb-q-badge">+¥{{ (((Math.max(1, Number(msg.minutes) || 15)) / 60) * Number(msg.hourlyWage || 0)).toFixed(2) }}</span>
               </div>
               <div class="cb-q-body" style="padding-top:10px">
-                <div class="cb-q-sub" style="margin-bottom:8px">你未指定具体摸鱼类型，请点选分类后确认记入：</div>
+                <div v-if="msg.candidateTag" style="font-size:11.5px;color:#2563eb;background:rgba(59,130,246,.08);padding:6px 9px;border-radius:8px;margin-bottom:8px">
+                  识别到新分类「<b>{{ msg.candidateTag }}</b>」，本次可直接使用；勾选下方可存入常用（最多 8 个自定义）。
+                </div>
+                <div v-else class="cb-q-sub" style="margin-bottom:8px">你未指定具体摸鱼类型，请点选分类后确认记入：</div>
                 <div class="cb-type-pills" style="margin-bottom:10px">
                   <button
                     v-for="tg in msg.tags"
@@ -2834,6 +2867,13 @@
                     {{ tg }}
                   </button>
                 </div>
+                <label
+                  v-if="msg.candidateTag && msg.status === 'pending' && msg.customCount < 8"
+                  style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px;border-radius:8px;background:var(--bg-subtle,#f8fafc);border:1px solid var(--border-subtle,#e5e7eb);font-size:11.5px;margin-bottom:10px;cursor:pointer"
+                >
+                  <span>将「{{ msg.candidateTag }}」保存为常用摸鱼分类 ({{ msg.customCount }}/8)</span>
+                  <input type="checkbox" v-model="msg.saveAsCustom" style="width:15px;height:15px;accent-color:var(--primary,#e11d48)" />
+                </label>
                 <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
                   <span style="font-size:11.5px;color:var(--text-muted,#64748b);white-space:nowrap">时长(分钟)</span>
                   <input type="number" min="1" max="1440" v-model.number="msg.minutes" :disabled="msg.status !== 'pending'" style="width:88px;height:32px;border-radius:8px;border:1px solid var(--border-subtle,#ddd);padding:0 8px;font-size:12.5px" />
@@ -3375,6 +3415,10 @@
                       </select>
                     </div>
                   </div>
+                  <label style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px;border-radius:8px;background:var(--bg-subtle,#f8fafc);border:1px solid var(--border-subtle,#e5e7eb);font-size:11.5px;cursor:pointer">
+                    <span style="font-weight:700;color:var(--text-main,#1e293b)">同时计入本期支出流水</span>
+                    <input type="checkbox" v-model="msg.draftRecurring.recordToTx" style="width:15px;height:15px;accent-color:var(--primary,#e11d48)" />
+                  </label>
                   <div v-if="msg.validationError" class="cb-acc-err"><app-icon name="alert" :size="12"></app-icon> {{ msg.validationError }}</div>
                 </div>
                 <div class="cb-card-foot">

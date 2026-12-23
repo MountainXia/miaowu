@@ -27,9 +27,9 @@
   <script src="./db.js?v=5"></script>
   <script src="./icloudSync.js"></script>
   <script src="./biometricLock.js"></script>
-  <script src="./utils/catButlerParser.js?v=6.4.5"></script>
+  <script src="./utils/catButlerParser.js?v=6.4.7"></script>
   <script src="./components/AppIcon.js?v=6.4.2"></script>
-  <script src="./components/CatButler.js?v=6.4.6"></script>
+  <script src="./components/CatButler.js?v=6.4.9"></script>
   <script src="./components/GuideModal.js?v=6.3.2"></script>
   <script src="./components/CsvImportModal.js?v=6.4.3"></script>
   <script src="./components/SettingsModal.js?v=6.4.4"></script>
@@ -40,7 +40,7 @@
   <script src="./utils/financeCalc.js?v=6.4.2"></script>
   <script src="./utils/csvImporter.js?v=6.3.3"></script>
 
-  <link rel="stylesheet" href="./styles/main.css?v=6.4.4">
+  <link rel="stylesheet" href="./styles/main.css?v=6.4.5">
 </head>
 <body>
   <div id="app">
@@ -1688,95 +1688,120 @@
           >×</button>
         </div>
 
-        <div v-if="txSearchKeyword" style="font-size: 12px; color: var(--text-muted); margin-top: -4px; padding: 5px 10px; border-radius: 8px; background: var(--bg-subtle); border: 1px solid var(--border-subtle);">
-          共找到 <b style="color: var(--text-main);">{{ filteredTxStats.count }}</b> 笔记录 | 支出 <span class="amt-expense">¥{{ hideAmount ? '•••' : formatNumber(filteredTxStats.totalExpense) }}</span> · 收入 <span class="amt-income">¥{{ hideAmount ? '•••' : formatNumber(filteredTxStats.totalIncome) }}</span>
+        <div v-if="txSearchKeyword || txFilterDateRange.start" style="font-size: 12px; color: var(--text-muted); margin-top: -4px; padding: 5px 10px; border-radius: 8px; background: var(--bg-subtle); border: 1px solid var(--border-subtle); display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+          <span>共找到 <b style="color: var(--text-main);">{{ filteredTxStats.count }}</b> 笔记录 | 支出 <span class="amt-expense">¥{{ hideAmount ? '•••' : formatNumber(filteredTxStats.totalExpense) }}</span> · 收入 <span class="amt-income">¥{{ hideAmount ? '•••' : formatNumber(filteredTxStats.totalIncome) }}</span></span>
+          <button
+            v-if="txFilterDateRange.start"
+            type="button"
+            class="pill active"
+            style="height: 22px; line-height: 20px; padding: 0 8px; font-size: 11px;"
+            @click="clearTxDateFilter"
+            title="点击清除时间范围筛选"
+          >
+            {{ txFilterDateRange.label || (txFilterDateRange.start + ' ~ ' + txFilterDateRange.end) }} ×
+          </button>
         </div>
 
-        <!-- 第三行：紧凑筛选栏 (全部收支/支出/收入/内部转账 + 全部账户) -->
-        <div class="tx-filter-row">
-          <div class="filter-pills">
-            <button class="pill" :class="{ active: txFilterType === '' }" @click="txFilterType = ''">全部收支</button>
-            <button class="pill" :class="{ active: txFilterType === 'expense' }" @click="txFilterType = 'expense'">支出</button>
-            <button class="pill" :class="{ active: txFilterType === 'income' }" @click="txFilterType = 'income'">收入</button>
-            <button class="pill" :class="{ active: txFilterType === 'transfer' }" @click="txFilterType = 'transfer'">内部转账</button>
-          </div>
-          
-          <div style="display: flex; align-items: center; gap: 4px; flex-shrink: 0; flex-wrap: nowrap;">
-            <!-- 自定义「全部账户」下拉选择器：图标与账户页面完全对齐 -->
-            <div style="position: relative;">
-              <div v-if="txAccountDropdownOpen" @click="txAccountDropdownOpen = false" style="position: fixed; inset: 0; z-index: 55;"></div>
+        <!-- 第三行：紧凑单行 4 联筛选栏 (全部收支 / 全部账户 / 全部时间 / 全部账本) -->
+        <div class="tx-filter-row" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; align-items: center;">
+          <select
+            v-model="txFilterType"
+            class="pill pill-select"
+            :class="{ active: txFilterType !== '' }"
+            style="width: 100%; max-width: none; text-align: center;"
+            title="按收支类型筛选"
+          >
+            <option value="">全部收支</option>
+            <option value="expense">支出</option>
+            <option value="income">收入</option>
+            <option value="transfer">内部转账</option>
+          </select>
+
+          <!-- 自定义「全部账户」下拉选择器：图标与账户页面完全对齐 -->
+          <div style="position: relative; min-width: 0;">
+            <div v-if="txAccountDropdownOpen" @click="txAccountDropdownOpen = false" style="position: fixed; inset: 0; z-index: 55;"></div>
+            <button
+              type="button"
+              @click="txAccountDropdownOpen = !txAccountDropdownOpen"
+              class="pill pill-select"
+              :class="{ active: txFilterAccountId !== '' }"
+              style="width: 100%; max-width: none; display: inline-flex; align-items: center; justify-content: center; gap: 3px;"
+            >
+              <img
+                v-if="txFilterSelectedAccount && getAccountIconImg(txFilterSelectedAccount)"
+                :src="getAccountIconImg(txFilterSelectedAccount)"
+                style="width: 11px; height: 11px; object-fit: contain; flex-shrink: 0;"
+                alt=""
+              />
+              <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                {{ txFilterAccountId === '' ? '全部账户' : (txFilterAccountId === 'pure' ? '纯流水' : getAccountHierarchyLabel(txFilterSelectedAccount)) }}
+              </span>
+            </button>
+
+            <div
+              v-if="txAccountDropdownOpen"
+              style="position: absolute; left: 0; top: calc(100% + 6px); z-index: 60; min-width: 196px; max-width: 250px; max-height: 270px; overflow-y: auto; background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 12px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.14); padding: 6px;"
+            >
               <button
                 type="button"
-                @click="txAccountDropdownOpen = !txAccountDropdownOpen"
-                class="pill pill-select"
-                :class="{ active: txFilterAccountId !== '' }"
-                style="display: inline-flex; align-items: center; gap: 4px; max-width: 112px; text-align: left; cursor: pointer;"
+                @click="txFilterAccountId = ''; txAccountDropdownOpen = false"
+                style="width: 100%; display: flex; align-items: center; gap: 8px; padding: 7px 9px; border: none; border-radius: 8px; font-size: 12px; text-align: left; cursor: pointer;"
+                :style="{ background: txFilterAccountId === '' ? 'var(--bg-subtle)' : 'transparent', color: txFilterAccountId === '' ? 'var(--primary)' : 'var(--text-main)', fontWeight: txFilterAccountId === '' ? 700 : 500 }"
               >
-                <img
-                  v-if="txFilterSelectedAccount && getAccountIconImg(txFilterSelectedAccount)"
-                  :src="getAccountIconImg(txFilterSelectedAccount)"
-                  style="width: 13px; height: 13px; object-fit: contain; flex-shrink: 0;"
-                  alt=""
-                />
-                <span v-else-if="txFilterSelectedAccount" style="font-size: 11px; flex-shrink: 0;">{{ txFilterSelectedAccount.icon || getAccountEmoji(txFilterSelectedAccount.type) }}</span>
-                <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-                  {{ txFilterAccountId === '' ? '全部账户' : (txFilterAccountId === 'pure' ? '纯流水' : getAccountHierarchyLabel(txFilterSelectedAccount)) }}
-                </span>
+                <span>全部账户</span>
               </button>
-
-              <div
-                v-if="txAccountDropdownOpen"
-                style="position: absolute; right: 0; top: calc(100% + 6px); z-index: 60; min-width: 196px; max-width: 250px; max-height: 270px; overflow-y: auto; background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 12px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.14); padding: 6px;"
+              <button
+                type="button"
+                @click="txFilterAccountId = 'pure'; txAccountDropdownOpen = false"
+                style="width: 100%; display: flex; align-items: center; gap: 8px; padding: 7px 9px; border: none; border-radius: 8px; font-size: 12px; text-align: left; cursor: pointer;"
+                :style="{ background: txFilterAccountId === 'pure' ? 'var(--bg-subtle)' : 'transparent', color: txFilterAccountId === 'pure' ? 'var(--primary)' : 'var(--text-main)', fontWeight: txFilterAccountId === 'pure' ? 700 : 500 }"
               >
-                <button
-                  type="button"
-                  @click="txFilterAccountId = ''; txAccountDropdownOpen = false"
-                  style="width: 100%; display: flex; align-items: center; gap: 8px; padding: 7px 9px; border: none; border-radius: 8px; font-size: 12px; text-align: left; cursor: pointer;"
-                  :style="{ background: txFilterAccountId === '' ? 'var(--bg-subtle)' : 'transparent', color: txFilterAccountId === '' ? 'var(--primary)' : 'var(--text-main)', fontWeight: txFilterAccountId === '' ? 700 : 500 }"
-                >
-                  <span>全部账户</span>
-                </button>
-                <button
-                  type="button"
-                  @click="txFilterAccountId = 'pure'; txAccountDropdownOpen = false"
-                  style="width: 100%; display: flex; align-items: center; gap: 8px; padding: 7px 9px; border: none; border-radius: 8px; font-size: 12px; text-align: left; cursor: pointer;"
-                  :style="{ background: txFilterAccountId === 'pure' ? 'var(--bg-subtle)' : 'transparent', color: txFilterAccountId === 'pure' ? 'var(--primary)' : 'var(--text-main)', fontWeight: txFilterAccountId === 'pure' ? 700 : 500 }"
-                >
-                  <app-icon name="zap" :size="13"></app-icon>
-                  <span>仅看纯流水 (不计入资产)</span>
-                </button>
-                <button
-                  v-for="a in accounts"
-                  :key="'txf-' + a.id"
-                  type="button"
-                  @click="txFilterAccountId = a.id; txAccountDropdownOpen = false"
-                  style="width: 100%; display: flex; align-items: center; gap: 8px; padding: 7px 9px; border: none; border-radius: 8px; font-size: 12px; text-align: left; cursor: pointer;"
-                  :style="{ background: txFilterAccountId === a.id ? 'var(--bg-subtle)' : 'transparent', color: txFilterAccountId === a.id ? 'var(--primary)' : 'var(--text-main)', fontWeight: txFilterAccountId === a.id ? 700 : 500 }"
-                >
-                  <img
-                    v-if="getAccountIconImg(a)"
-                    :src="getAccountIconImg(a)"
-                    style="width: 17px; height: 17px; object-fit: contain; flex-shrink: 0;"
-                    alt=""
-                  />
-                  <span v-else style="font-size: 14px; width: 17px; text-align: center; flex-shrink: 0;">{{ a.icon || getAccountEmoji(a.type) }}</span>
-                  <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ getAccountHierarchyLabel(a) }}</span>
-                </button>
-              </div>
+                <app-icon name="zap" :size="13"></app-icon>
+                <span>仅看纯流水 (不计入资产)</span>
+              </button>
+              <button
+                v-for="a in accounts"
+                :key="'txf-' + a.id"
+                type="button"
+                @click="txFilterAccountId = a.id; txAccountDropdownOpen = false"
+                style="width: 100%; display: flex; align-items: center; gap: 8px; padding: 7px 9px; border: none; border-radius: 8px; font-size: 12px; text-align: left; cursor: pointer;"
+                :style="{ background: txFilterAccountId === a.id ? 'var(--bg-subtle)' : 'transparent', color: txFilterAccountId === a.id ? 'var(--primary)' : 'var(--text-main)', fontWeight: txFilterAccountId === a.id ? 700 : 500 }"
+              >
+                <img v-if="getAccountIconImg(a)" :src="getAccountIconImg(a)" style="width: 14px; height: 14px; object-fit: contain; flex-shrink: 0;" alt="" />
+                <app-icon v-else name="wallet" :size="13" style="flex-shrink: 0;"></app-icon>
+                <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ getAccountHierarchyLabel(a) }}</span>
+              </button>
             </div>
-
-            <select
-              v-model="txFilterBook"
-              @change="onTxFilterBookChange"
-              class="pill pill-select"
-              :class="{ active: txFilterBook !== '' }"
-            >
-              <option value="">全部账本</option>
-              <option value="__daily__">日常账本</option>
-              <option v-for="b in availableBooks" :key="b" :value="b">{{ b }}</option>
-              <option value="__manage__">+ 新建 / 管理专题账本...</option>
-            </select>
           </div>
+
+          <select
+            v-model="txFilterMonthPreset"
+            @change="applyTxMonthPreset"
+            class="pill pill-select"
+            :class="{ active: txFilterDateRange.start !== '' }"
+            style="width: 100%; max-width: none; text-align: center;"
+            title="按时间筛选流水"
+          >
+            <option value="">全部时间</option>
+            <option value="thisMonth">本月</option>
+            <option value="lastMonth">上月</option>
+            <option value="recent3m">近3个月</option>
+            <option value="thisYear">今年</option>
+            <option v-if="txFilterMonthPreset === 'custom'" value="custom">{{ txFilterDateRange.label || '指定时段' }}</option>
+          </select>
+
+          <select
+            v-model="txFilterBook"
+            @change="onTxFilterBookChange"
+            class="pill pill-select"
+            :class="{ active: txFilterBook !== '' }"
+            style="width: 100%; max-width: none; text-align: center;"
+          >
+            <option value="">全部账本</option>
+            <option value="__daily__">日常账本</option>
+            <option v-for="b in availableBooks" :key="b" :value="b">{{ b }}</option>
+            <option value="__manage__">+ 新建 / 管理专题账本...</option>
+          </select>
         </div>
 
         <!-- 流水列表 -->
@@ -1903,6 +1928,7 @@
       :get-category-img="getCategoryImg"
       :get-category-emoji="getCategoryEmoji"
       :get-account-icon-img="getAccountIconImg"
+      :hide-amount="hideAmount"
       @saved="onCatButlerSaved"
       @action="onCatButlerAction"
     ></cat-butler>
@@ -2209,7 +2235,12 @@
             <img src="icons/category/待报销小账本.png" style="width:20px;height:20px;object-fit:contain;" alt="">
             <span>待报销 / 借出小账本</span>
           </div>
-          <button class="btn-close" @click="showReimbursementModal = false">✕</button>
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <button type="button" class="btn-sm" @click="hideAmount = !hideAmount" style="height: 28px; padding: 0 9px; font-size: 11px; border-radius: 8px;">
+              {{ hideAmount ? '显示金额' : '隐藏金额' }}
+            </button>
+            <button class="btn-close" @click="showReimbursementModal = false">✕</button>
+          </div>
         </div>
 
         <div style="padding: 12px 14px; border-radius: 12px; background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.25); display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
@@ -2872,7 +2903,7 @@
             }
           }
         });
-        const currentVersion = ref('v6.4.3');
+        const currentVersion = ref('v6.4.4');
         const versionHistoryList = window.MIAOWU_VERSION_HISTORY || [];
 
         // 当前运行版本对应的发布时间 (自动与最新版本历程保持同步)
@@ -5546,6 +5577,43 @@
         // 流水多字段关键字搜索（150ms 防抖）与筛选
         const txSearchInput = ref('');
         const txSearchKeyword = ref('');
+        const txFilterDateRange = reactive({ start: '', end: '', label: '' });
+        const txFilterMonthPreset = ref('');
+        function applyTxMonthPreset() {
+          const val = txFilterMonthPreset.value;
+          if (!val) {
+            clearTxDateFilter();
+            return;
+          }
+          const now = new Date();
+          const y = now.getFullYear();
+          const m = now.getMonth();
+          const fmt = (dt) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+          if (val === 'thisMonth') {
+            txFilterDateRange.start = fmt(new Date(y, m, 1));
+            txFilterDateRange.end = fmt(new Date(y, m + 1, 0));
+            txFilterDateRange.label = '本月';
+          } else if (val === 'lastMonth') {
+            txFilterDateRange.start = fmt(new Date(y, m - 1, 1));
+            txFilterDateRange.end = fmt(new Date(y, m, 0));
+            txFilterDateRange.label = '上月';
+          } else if (val === 'recent3m') {
+            const start = new Date(y, m, now.getDate() - 89);
+            txFilterDateRange.start = fmt(start);
+            txFilterDateRange.end = fmt(now);
+            txFilterDateRange.label = '近3个月';
+          } else if (val === 'thisYear') {
+            txFilterDateRange.start = `${y}-01-01`;
+            txFilterDateRange.end = `${y}-12-31`;
+            txFilterDateRange.label = '今年';
+          }
+        }
+        function clearTxDateFilter() {
+          txFilterDateRange.start = '';
+          txFilterDateRange.end = '';
+          txFilterDateRange.label = '';
+          txFilterMonthPreset.value = '';
+        }
         let txSearchTimer = null;
         watch(txSearchInput, (val) => {
           if (txSearchTimer) clearTimeout(txSearchTimer);
@@ -5618,6 +5686,9 @@
           const kw = txSearchKeyword.value;
           if (kw) {
             list = list.filter(t => matchesTxKeywords(t, kw));
+          }
+          if (txFilterDateRange.start && txFilterDateRange.end) {
+            list = list.filter(t => t && t.date >= txFilterDateRange.start && t.date <= txFilterDateRange.end);
           }
           return list;
         });
@@ -8185,6 +8256,11 @@
               switchTab('transactions');
               txFilterType.value = payload.filterType || '';
               txSearchKeyword.value = (payload.filterKeyword || '').toLowerCase();
+              txSearchInput.value = payload.filterKeyword || '';
+              txFilterDateRange.start = payload.filterDateStart || '';
+              txFilterDateRange.end = payload.filterDateEnd || '';
+              txFilterDateRange.label = payload.filterDateLabel || '';
+              txFilterMonthPreset.value = payload.filterDateStart ? 'custom' : '';
             }
           }
         }
@@ -10194,32 +10270,36 @@
           }
         }
 
-        // 强制清除所有 SW 与 CacheStorage 并深度刷新
+        // 强制清除应用壳 SW 与 CacheStorage 并深度刷新（带超时熔断，保留 ocr-cache-v1 大文件池）
         async function forceReloadApp() {
           showToast('正在清理缓存并获取最新版本...');
+          const withTimeout = (promise, ms) => Promise.race([
+            promise,
+            new Promise((resolve) => setTimeout(resolve, ms))
+          ]);
+          const tasks = [];
           if ('serviceWorker' in navigator) {
-            try {
-              const regs = await navigator.serviceWorker.getRegistrations();
-              for (const r of regs) {
-                await r.unregister();
-              }
-            } catch (e) {
-              console.warn('[PWA] Unregister SW failed:', e);
-            }
+            tasks.push(
+              navigator.serviceWorker.getRegistrations()
+                .then((regs) => Promise.all(regs.map((r) => r.unregister().catch(() => {}))))
+                .catch((e) => console.warn('[PWA] Unregister SW failed:', e))
+            );
           }
           if ('caches' in window) {
-            try {
-              const keys = await caches.keys();
-              for (const k of keys) {
-                await caches.delete(k);
-              }
-            } catch (e) {
-              console.warn('[PWA] Delete cache failed:', e);
-            }
+            tasks.push(
+              caches.keys()
+                .then((keys) => Promise.all(
+                  keys
+                    .filter((k) => k !== 'ocr-cache-v1')
+                    .map((k) => caches.delete(k).catch(() => {}))
+                ))
+                .catch((e) => console.warn('[PWA] Delete cache failed:', e))
+            );
           }
-          setTimeout(() => {
-            window.location.href = window.location.origin + window.location.pathname + '?refresh=' + Date.now();
-          }, 350);
+          try {
+            await withTimeout(Promise.all(tasks), 1200);
+          } catch (_) {}
+          window.location.replace(window.location.origin + window.location.pathname + '?refresh=' + Date.now());
         }
 
         // ==============================================
@@ -11037,6 +11117,10 @@
           recentSearchStats,
           txSearchInput,
           txSearchKeyword,
+          txFilterDateRange,
+          txFilterMonthPreset,
+          applyTxMonthPreset,
+          clearTxDateFilter,
           clearTxSearch,
           txAutoBanner,
           clipboardConfirmModal,
