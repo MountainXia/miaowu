@@ -5,7 +5,7 @@
     root.TxModals = factory(root.Vue);
   }
 })(typeof self !== "undefined" ? self : this, function (Vue) {
-  const { toRef } = Vue || {};
+  const { ref, toRef } = Vue || {};
 
   return {
     name: "TxModals",
@@ -13,6 +13,7 @@
       ctx: { type: Object, required: true }
     },
     setup(props) {
+      const showMoreOptions = ref(false);
       const openDatePicker = (e) => {
         try {
           if (e && e.target && typeof e.target.showPicker === 'function') {
@@ -20,7 +21,7 @@
           }
         } catch (_) {}
       };
-      const bindings = { openDatePicker };
+      const bindings = { openDatePicker, showMoreOptions };
       for (const k of Object.keys(props.ctx || {})) {
         bindings[k] = typeof props.ctx[k] === "function" ? props.ctx[k] : toRef(props.ctx, k);
       }
@@ -230,43 +231,61 @@
             </datalist>
           </div>
 
-          <!-- 🔗 退款关联冲销原支出（收入且为退款返还时可选） -->
-          <div v-if="txForm.type === 'income' && txForm.category === '退款返还'" style="margin: 8px 0; padding: 9px 11px; border-radius: 10px; background: rgba(14, 165, 233, 0.08); border: 1px solid rgba(14, 165, 233, 0.28);">
-            <label class="form-label" style="color: #0284c7; font-weight: 700; margin-bottom: 4px;"><app-icon name="link" :size="13" /> 关联冲销原支出（可选）</label>
-            <select v-model="txForm.refundForTxId" class="form-select" style="height: 36px; min-height: 36px; font-size: 12px;">
-              <option value="">不关联（普通退款/返现收入）</option>
-              <option v-for="exp in recentExpensesForRefund" :key="exp.id" :value="exp.id">
-                {{ exp.date }} · {{ exp.category }} ¥{{ formatNumber(exp.amount) }}{{ exp.notes ? ' (' + exp.notes + ')' : '' }}
-              </option>
-            </select>
-            <div style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">
-              关联后，退款金额将在统计图表中自动抵扣原支出分类，避免消费统计虚高。
-            </div>
-          </div>
-
-          <!-- 🔖 待报销 / 代垫标记 -->
-          <div v-if="txForm.type === 'expense'" style="margin: 8px 0; padding: 9px 11px; border-radius: 10px; background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.28);">
-            <label style="display: flex; align-items: flex-start; gap: 8px; cursor: pointer; margin: 0;">
-              <input
-                type="checkbox"
-                v-model="txForm.isReimbursement"
-                style="margin-top: 2px; accent-color: #d97706; width: 15px; height: 15px; flex-shrink: 0;"
-              />
-              <span style="font-size: 12px; color: var(--text-main); line-height: 1.45;">
-                <b style="color: #b45309; display: inline-flex; align-items: center; gap: 4px;"><img src="icons/category/待报销小账本.png" style="width:14px;height:14px;object-fit:contain;" alt=""> 标记为待报销 / 借出</b>
-                <span style="display: block; font-size: 11px; color: var(--text-muted); margin-top: 2px;">
-                  账户会真实扣款，但不计入本月消费饼图与日均花销；到账后可在首页「待报销 / 借出」一键核销回款。
-                </span>
+          <!-- 更多选项：退款抵扣 / 待报销折叠收纳 -->
+          <div v-if="(txForm.type === 'income' && txForm.category === '退款返还') || txForm.type === 'expense'" style="margin: 8px 0;">
+            <button
+              type="button"
+              @click="showMoreOptions = !showMoreOptions"
+              style="width: 100%; height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border-subtle); background: var(--bg-subtle); display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; font-weight: 700; color: var(--text-main); cursor: pointer;"
+            >
+              <span>更多选项：{{ txForm.type === 'income' ? '退款抵扣原支出' : '待报销 / 借出' }}</span>
+              <span style="font-size: 11.5px; color: var(--text-muted); font-weight: 600;">
+                {{ (txForm.isReimbursement || txForm.refundForTxId) ? '已启用 · ' : '' }}{{ (showMoreOptions || txForm.isReimbursement || txForm.refundForTxId) ? '收起 ▴' : '展开 ▾' }}
               </span>
-            </label>
-            <div v-if="txForm.isReimbursement" style="margin-top: 8px;">
-              <input
-                type="text"
-                v-model="txForm.reimbursementTarget"
-                class="form-input"
-                placeholder="对象（如：公司、朋友小王、老李）"
-                style="height: 34px; font-size: 12.5px;"
-              />
+            </button>
+
+            <div v-if="showMoreOptions || txForm.isReimbursement || txForm.refundForTxId" style="margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: var(--bg-subtle); border: 1px solid var(--border-subtle);">
+              <!-- 🔗 退款关联冲销原支出（收入且为退款返还时可选） -->
+              <template v-if="txForm.type === 'income' && txForm.category === '退款返还'">
+                <label class="form-label" style="font-weight: 700; margin-bottom: 6px; display: flex; align-items: center; gap: 5px;"><app-icon name="link" :size="13" /> 关联冲销原支出（可选）</label>
+                <select v-model="txForm.refundForTxId" class="form-select" style="height: 36px; min-height: 36px; font-size: 12px;">
+                  <option value="">不关联（普通退款/返现收入）</option>
+                  <option v-for="exp in recentExpensesForRefund" :key="exp.id" :value="exp.id">
+                    {{ exp.date }} · {{ exp.category }} ¥{{ formatNumber(exp.amount) }}{{ exp.notes ? ' (' + exp.notes + ')' : '' }}
+                  </option>
+                </select>
+                <div style="font-size: 11px; color: var(--text-muted); margin-top: 5px;">
+                  抵扣原支出分类，不计入普通收入。
+                </div>
+              </template>
+
+              <!-- 🔖 待报销 / 代垫标记 -->
+              <template v-else-if="txForm.type === 'expense'">
+                <label style="display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; margin: 0;">
+                  <div style="min-width: 0;">
+                    <div style="font-size: 12.5px; font-weight: 700; color: var(--text-main); display: inline-flex; align-items: center; gap: 5px;">
+                      <img src="icons/category/待报销小账本.png" style="width:14px;height:14px;object-fit:contain;" alt=""> 标记为待报销 / 借出
+                    </div>
+                    <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">
+                      不计入本月消费统计，回款后在首页核销。
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    v-model="txForm.isReimbursement"
+                    style="accent-color: var(--primary); width: 16px; height: 16px; flex-shrink: 0;"
+                  />
+                </label>
+                <div v-if="txForm.isReimbursement" style="margin-top: 8px;">
+                  <input
+                    type="text"
+                    v-model="txForm.reimbursementTarget"
+                    class="form-input"
+                    placeholder="对象（如：公司、朋友小王、老李）"
+                    style="height: 36px; font-size: 12.5px;"
+                  />
+                </div>
+              </template>
             </div>
           </div>
 
