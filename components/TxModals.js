@@ -503,11 +503,8 @@
             <button v-if="selectedTx.type === 'expense'" class="btn-sm" style="height: 36px; padding: 0 12px; border-radius: 8px; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; color: #0284c7; border-color: rgba(14,165,233,0.4);" @click="openRefundForTx(selectedTx)">
               <app-icon name="undo" :size="13" /> 退款冲销
             </button>
-            <button class="btn-secondary" style="height: 36px; padding: 0 14px; border-radius: 8px; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; gap: 4px;" @click="openEditTxModal(selectedTx)">
+            <button class="btn-primary" style="height: 36px; padding: 0 14px; border-radius: 8px; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; gap: 4px;" @click="openEditTxModal(selectedTx)">
               <app-icon name="edit" :size="13" /> 编辑
-            </button>
-            <button class="btn-primary" style="height: 36px; padding: 0 14px; border-radius: 8px; font-size: 13px; display: inline-flex; align-items: center; justify-content: center;" @click="showTxDetailModal = false">
-              关闭
             </button>
           </div>
         </div>

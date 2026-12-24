@@ -359,12 +359,12 @@
       font-size: 16px;
     }
 
-    /* 主容器（底部留足空间避免最末卡片被右下角悬浮按钮遮挡） */
+    /* 主容器（仅底部留出约一个悬浮球高度的缓冲，避免大片空白） */
     main.container {
       width: 100%;
       max-width: 720px;
       margin: 0 auto;
-      padding: 16px 16px 88px;
+      padding: 16px 16px 44px;
       display: flex;
       flex-direction: column;
       gap: 18px;
