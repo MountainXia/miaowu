@@ -61,34 +61,37 @@
         <template v-if="analyticsSubView === 'chart'">
         <!-- 1. 月份/年份筛选与总体收支卡片 -->
         <div class="card">
-          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-            <div style="display: flex; align-items: center; gap: 8px;">
-              <img src="icons/category/图表.png" style="width:18px;height:18px;object-fit:contain;" alt="">
-              <span style="font-weight: 800; font-size: 16px; color: var(--text-main);">{{ analyticsTimeMode === 'year' ? '年度流水统计分析' : '月度流水统计分析' }}</span>
-            </div>
-
-            <!-- 月度 / 年度 模式切换 Tab 与时间筛选器 -->
-            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-              <div class="filter-pills" style="margin: 0;">
-                <button class="pill" :class="{ active: analyticsTimeMode === 'month' }" @click="analyticsTimeMode = 'month'">按月</button>
-                <button class="pill" :class="{ active: analyticsTimeMode === 'year' }" @click="analyticsTimeMode = 'year'">按年</button>
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+              <div style="display: flex; align-items: center; gap: 8px; min-width: 0;">
+                <img src="icons/category/图表.png" style="width:18px;height:18px;object-fit:contain;flex-shrink:0;" alt="">
+                <span style="font-weight: 800; font-size: 16px; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ analyticsTimeMode === 'year' ? '年度流水统计分析' : '月度流水统计分析' }}</span>
               </div>
               <select
                 v-if="hasMultipleBooks"
                 v-model="analyticsFilterBook"
                 class="pill pill-select"
                 :class="{ active: analyticsFilterBook !== '' }"
+                style="height: 28px; min-height: 28px; font-size: 12px; padding: 0 24px 0 10px; flex-shrink: 0;"
               >
                 <option value="">全部账本</option>
                 <option value="__daily__">日常账本</option>
                 <option v-for="b in availableBooks" :key="b" :value="b">{{ b }}</option>
               </select>
+            </div>
+
+            <!-- 月度 / 年度 模式切换 Tab 与时间筛选器 -->
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+              <div class="filter-pills" style="margin: 0; gap: 8px; flex-shrink: 0;">
+                <button class="pill" style="height: 28px; padding: 0 12px; font-size: 12px;" :class="{ active: analyticsTimeMode === 'month' }" @click="analyticsTimeMode = 'month'">按月</button>
+                <button class="pill" style="height: 28px; padding: 0 12px; font-size: 12px;" :class="{ active: analyticsTimeMode === 'year' }" @click="analyticsTimeMode = 'year'">按年</button>
+              </div>
 
               <!-- 原生月份选择器 (胶囊视觉居中 + 原生月历选择器浮层) -->
-              <div v-if="analyticsTimeMode === 'month'" style="display: flex; align-items: center; gap: 6px;">
-                <button class="btn-sm analytics-step-btn" @click="changeAnalyticsMonth(-1)" title="上个月"><app-icon name="chevron-left" :size="13" /></button>
+              <div v-if="analyticsTimeMode === 'month'" style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
+                <button class="btn-sm analytics-step-btn" style="width: 28px; height: 28px; padding: 0; justify-content: center;" @click="changeAnalyticsMonth(-1)" title="上个月"><app-icon name="chevron-left" :size="13" /></button>
                 <label class="analytics-month-picker-wrap" title="选择统计月份">
-                  <span class="analytics-period-pill">{{ formattedAnalyticsMonth }}</span>
+                  <span class="analytics-period-pill" style="height: 28px; line-height: 28px; font-size: 12px; padding: 0 12px;">{{ formattedAnalyticsMonth }}</span>
                   <input
                     type="month"
                     v-model="selectedAnalyticsMonth"
@@ -97,16 +100,16 @@
                     @click="openAnalyticsMonthPicker"
                   />
                 </label>
-                <button class="btn-sm analytics-step-btn" @click="changeAnalyticsMonth(1)" title="下个月"><app-icon name="chevron-right" :size="13" /></button>
+                <button class="btn-sm analytics-step-btn" style="width: 28px; height: 28px; padding: 0; justify-content: center;" @click="changeAnalyticsMonth(1)" title="下个月"><app-icon name="chevron-right" :size="13" /></button>
               </div>
 
               <!-- 年度快速步进选择器 -->
-              <div v-else style="display: flex; align-items: center; gap: 6px;">
-                <button class="btn-sm analytics-step-btn" @click="changeAnalyticsYear(-1)" title="上一年"><app-icon name="chevron-left" :size="13" /></button>
-                <span class="analytics-period-pill">
+              <div v-else style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
+                <button class="btn-sm analytics-step-btn" style="width: 28px; height: 28px; padding: 0; justify-content: center;" @click="changeAnalyticsYear(-1)" title="上一年"><app-icon name="chevron-left" :size="13" /></button>
+                <span class="analytics-period-pill" style="height: 28px; line-height: 28px; font-size: 12px; padding: 0 12px;">
                   {{ selectedAnalyticsYear }} 年
                 </span>
-                <button class="btn-sm analytics-step-btn" @click="changeAnalyticsYear(1)" title="下一年"><app-icon name="chevron-right" :size="13" /></button>
+                <button class="btn-sm analytics-step-btn" style="width: 28px; height: 28px; padding: 0; justify-content: center;" @click="changeAnalyticsYear(1)" title="下一年"><app-icon name="chevron-right" :size="13" /></button>
               </div>
             </div>
           </div>
@@ -743,11 +746,7 @@
                   v-for="item in sec.items"
                   :key="item.id"
                   class="card"
-                  :style="{
-                    padding: '12px 13px',
-                    borderColor: item.isDueSoon ? 'rgba(245, 158, 11, 0.55)' : undefined,
-                    background: item.isDueSoon ? 'rgba(254, 243, 199, 0.35)' : undefined
-                  }"
+                  style="padding: 12px 13px;"
                 >
                   <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
                     <div style="display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1;">
@@ -755,13 +754,13 @@
                         <img :src="getCategoryImg(item.category) || sec.pngIcon" class="w-10 h-10 object-contain" :alt="item.category || sec.title" />
                       </div>
                       <div style="min-width: 0;">
-                        <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-                          <span style="font-size: 14px; font-weight: 800; color: var(--text-main);">{{ item.name }}</span>
-                          <span v-if="item.status === 'pending_cancel'" style="font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 6px; background: rgba(245, 158, 11, 0.18); color: #b45309;">待退订</span>
-                          <span v-else-if="item.loggedThisPeriod" style="font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 6px; background: rgba(16, 185, 129, 0.15); color: #059669;">{{ item.loggedBadgeText }}</span>
-                          <span v-else-if="item.isDueSoon" style="font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 6px; background: rgba(245, 158, 11, 0.18); color: #b45309;">{{ item.dueDaysLeft === 0 ? '今日扣费' : item.dueDaysLeft + '天内扣费' }}</span>
+                        <div style="display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; min-width: 0;">
+                          <span style="font-size: 14px; font-weight: 800; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ item.name }}</span>
+                          <span v-if="item.status === 'pending_cancel'" style="font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: rgba(245, 158, 11, 0.16); color: #b45309; flex-shrink: 0;">待退订</span>
+                          <span v-else-if="item.loggedThisPeriod" style="font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: rgba(16, 185, 129, 0.14); color: #059669; flex-shrink: 0;">{{ item.loggedBadgeText }}</span>
+                          <span v-else-if="item.isDueSoon" style="font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: rgba(245, 158, 11, 0.16); color: #b45309; flex-shrink: 0;">{{ item.dueDaysLeft === 0 ? '今日扣费' : item.dueDaysLeft + '天后扣费' }}</span>
                         </div>
-                        <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">
+                        <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
                           {{ item.scheduleText }} · {{ item.category || '其他支出' }} · <img v-if="item.accountId && getAccountIconById(item.accountId)" :src="getAccountIconById(item.accountId)" style="width:12px;height:12px;object-fit:contain;vertical-align:-2px;margin-right:2px;" alt="">{{ getAccountLabelById(item.accountId) }}
                         </div>
                       </div>
@@ -775,29 +774,11 @@
                       </div>
                     </div>
                   </div>
-                  <div style="display: flex; gap: 7px; margin-top: 10px; padding-top: 9px; border-top: 1px dashed var(--border-subtle);">
-                    <button type="button" class="btn-secondary" style="flex: 1.25; height: 30px; justify-content: center; font-size: 11.5px; border-radius: 9px; color: var(--primary);" @click="logRecurringBillNow(item)">
+                  <div style="display: flex; gap: 8px; margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--border-subtle);">
+                    <button type="button" class="btn-secondary" style="flex: 1; height: 32px; justify-content: center; font-size: 12px; border-radius: 8px; color: var(--primary); font-weight: 700;" @click="logRecurringBillNow(item)">
                       {{ item.loggedThisPeriod ? '再记一笔' : '一键记入流水' }}
                     </button>
-                    <button
-                      v-if="sec.key === 'soft'"
-                      type="button"
-                      class="btn-secondary"
-                      style="flex: 1; height: 30px; justify-content: center; font-size: 11.5px; border-radius: 9px; color: #b45309;"
-                      @click="toggleRecurringCancel(item)"
-                    >
-                      {{ item.status === 'pending_cancel' ? '确认已退订' : '标记待退订' }}
-                    </button>
-                    <button
-                      v-else
-                      type="button"
-                      class="btn-secondary"
-                      style="flex: 1; height: 30px; justify-content: center; font-size: 11.5px; border-radius: 9px; color: #6b7280;"
-                      @click="pauseRecurringBill(item)"
-                    >
-                      暂停停用
-                    </button>
-                    <button type="button" class="btn-secondary" style="height: 30px; padding: 0 11px; justify-content: center; font-size: 11.5px; border-radius: 9px;" @click="openRecurringModal(item)">
+                    <button type="button" class="btn-secondary" style="width: 72px; height: 32px; padding: 0; justify-content: center; font-size: 12px; border-radius: 8px;" @click="openRecurringModal(item)">
                       编辑
                     </button>
                   </div>
@@ -811,7 +792,7 @@
             <button
               type="button"
               class="btn-secondary"
-              style="width: 100%; height: 36px; justify-content: space-between; padding: 0 12px; border-style: dashed; border-radius: 12px; font-size: 12px;"
+              style="width: 100%; height: 36px; justify-content: space-between; padding: 0 12px; border-radius: 12px; font-size: 12px;"
               @click="showArchivedRecurring = !showArchivedRecurring"
             >
               <span><app-icon name="box" :size="14" /> 已停用 / 已退订（{{ pausedRecurringBills.length }} 项）</span>

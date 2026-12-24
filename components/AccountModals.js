@@ -588,9 +588,20 @@
           <input type="text" v-model="accountForm.notes" class="form-input" placeholder="使用说明或账号尾号" />
         </div>
 
-        <button class="btn-primary" style="width: 100%; justify-content: center; padding: 12px; font-size: 15px; margin-top: 10px;" @click="submitAccountForm">
-          {{ isEditAccount ? '保存修改' : '立即创建账户' }}
-        </button>
+        <div style="display: flex; gap: 10px; margin-top: 12px;">
+          <button
+            v-if="isEditAccount"
+            type="button"
+            class="btn-sm danger"
+            style="height: 44px; padding: 0 14px; border-radius: 12px; font-size: 13.5px; font-weight: 700; flex-shrink: 0;"
+            @click="deleteEditingAccount"
+          >
+            删除账户
+          </button>
+          <button class="btn-primary" style="flex: 1; height: 44px; justify-content: center; font-size: 15px; border-radius: 12px;" @click="submitAccountForm">
+            {{ isEditAccount ? '保存修改' : '立即创建账户' }}
+          </button>
+        </div>
       </div>
     </div>
 

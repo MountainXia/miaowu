@@ -27,20 +27,20 @@
   <script src="./db.js?v=5"></script>
   <script src="./icloudSync.js"></script>
   <script src="./biometricLock.js"></script>
-  <script src="./utils/catButlerParser.js?v=6.4.7"></script>
+  <script src="./utils/catButlerParser.js?v=6.4.10"></script>
   <script src="./components/AppIcon.js?v=6.4.2"></script>
-  <script src="./components/CatButler.js?v=6.4.9"></script>
+  <script src="./components/CatButler.js?v=6.4.10"></script>
   <script src="./components/GuideModal.js?v=6.3.2"></script>
   <script src="./components/CsvImportModal.js?v=6.4.3"></script>
-  <script src="./components/SettingsModal.js?v=6.4.4"></script>
-  <script src="./components/AnalyticsTab.js?v=6.4.3"></script>
-  <script src="./components/TxModals.js?v=6.4.3"></script>
-  <script src="./components/AccountModals.js?v=6.4.3"></script>
-  <script src="./data/changelog.js?v=6.4.1"></script>
+  <script src="./components/SettingsModal.js?v=6.4.10"></script>
+  <script src="./components/AnalyticsTab.js?v=6.4.10"></script>
+  <script src="./components/TxModals.js?v=6.4.10"></script>
+  <script src="./components/AccountModals.js?v=6.4.10"></script>
+  <script src="./data/changelog.js?v=6.4.10"></script>
   <script src="./utils/financeCalc.js?v=6.4.2"></script>
   <script src="./utils/csvImporter.js?v=6.3.3"></script>
 
-  <link rel="stylesheet" href="./styles/main.css?v=6.4.5">
+  <link rel="stylesheet" href="./styles/main.css?v=6.4.11">
 </head>
 <body>
   <div id="app">
@@ -400,15 +400,15 @@
             title="点击设置本月总预算、分类预算或隐藏展示"
           >
             <template v-if="monthlyBudgetSummary.total > 0">
-              <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; flex-wrap: wrap;">
-                <span style="font-weight: 700; color: var(--text-main); display: inline-flex; align-items: center; gap: 5px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; flex-wrap: nowrap;">
+                <span style="font-weight: 700; color: var(--text-main); display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; flex-shrink: 0;">
                   <img src="icons/category/月度预算.png" style="width:15px;height:15px;object-fit:contain;" alt="">
-                  本月预算 ¥{{ hideAmount ? '••••' : formatNumber(monthlyBudgetSummary.total) }}
+                  预算 ¥{{ hideAmount ? '••••' : formatNumber(monthlyBudgetSummary.total) }}
                 </span>
-                <span :style="{ fontWeight: 700, color: monthlyBudgetSummary.remaining < 0 ? '#dc2626' : (monthlyBudgetSummary.usedPct >= 80 ? '#d97706' : '#059669') }">
+                <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; text-align: right;" :style="{ fontWeight: 700, color: monthlyBudgetSummary.remaining < 0 ? '#dc2626' : (monthlyBudgetSummary.usedPct >= 80 ? '#d97706' : '#059669') }">
                   {{ monthlyBudgetSummary.remaining < 0
-                    ? `已超支 ¥${hideAmount ? '•••' : formatNumber(Math.abs(monthlyBudgetSummary.remaining))}`
-                    : `剩余 ¥${hideAmount ? '•••' : formatNumber(monthlyBudgetSummary.remaining)} · 日均可用 ¥${hideAmount ? '•••' : formatNumber(monthlyBudgetSummary.dailyAvailable)}` }}
+                    ? `超支 ¥${hideAmount ? '•••' : formatNumber(Math.abs(monthlyBudgetSummary.remaining))}`
+                    : `剩 ¥${hideAmount ? '•••' : formatNumber(monthlyBudgetSummary.remaining)} · 日均 ¥${hideAmount ? '•••' : formatNumber(monthlyBudgetSummary.dailyAvailable)}` }}
                 </span>
               </div>
               <div style="height: 5px; background: rgba(148, 163, 184, 0.22); border-radius: 4px; overflow: hidden; margin-top: 6px;">
@@ -435,16 +435,16 @@
           :style="{ order: getOverviewModuleOrder('netWorth') }"
           style="padding: 13px 14px;"
         >
-          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap;">
-            <div style="display: flex; align-items: center; gap: 6px;">
-              <img src="icons/category/还款与借贷到期提醒.png" style="width:16px;height:16px;object-fit:contain;" alt="">
-              <span style="font-size: 13.5px; font-weight: 800; color: var(--text-main);">近期资金待办（{{ unifiedDueTodos.length }}）</span>
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: nowrap;">
+            <div style="display: flex; align-items: center; gap: 6px; min-width: 0;">
+              <img src="icons/category/还款与借贷到期提醒.png" style="width:16px;height:16px;object-fit:contain;flex-shrink:0;" alt="">
+              <span style="font-size: 14px; font-weight: 800; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">资金待办 ({{ unifiedDueTodos.length }})</span>
             </div>
-            <div style="display: flex; align-items: center; gap: 6px;">
+            <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
               <select
                 :value="reminderLeadDays"
                 @change="setReminderLeadDays($event.target.value)"
-                style="height: 25px; padding: 0 7px; border-radius: 999px; border: 1px solid var(--border-subtle); background: var(--bg-subtle); color: var(--text-main); font-size: 11px; font-weight: 600; cursor: pointer;"
+                style="height: 28px; padding: 0 8px; border-radius: 999px; border: 1px solid var(--border-subtle); background: var(--bg-subtle); color: var(--text-main); font-size: 11.5px; font-weight: 600; cursor: pointer;"
                 title="设置提前几天提醒"
               >
                 <option :value="0">仅当天</option>
@@ -566,10 +566,10 @@
 
         <!-- 1.3 未来现金流预警雷达 (按日推演未来已知刚性收支与资金缺口) -->
         <section v-if="showCashflowRadar && !overviewMinimalMode" class="card" :style="{ order: getOverviewModuleOrder('cashflowRadar') }" style="padding: 14px 16px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap;">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: nowrap;">
             <div style="display: flex; align-items: center; gap: 6px; min-width: 0;">
-              <img src="icons/category/未来现金流预警雷达.png" style="width:20px;height:20px;object-fit:contain;" alt="">
-              <span style="font-weight: 800; font-size: 14.5px; color: var(--text-main);">未来现金流预警雷达</span>
+              <img src="icons/category/未来现金流预警雷达.png" style="width:20px;height:20px;object-fit:contain;flex-shrink:0;" alt="">
+              <span style="font-weight: 800; font-size: 14px; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">未来现金流预警雷达</span>
             </div>
             <div style="display: flex; align-items: center; gap: 5px; flex-shrink: 0;">
               <div v-if="isEditingOverviewOrder" class="overview-sort-controls">
@@ -1410,147 +1410,91 @@
             v-for="group in filteredAccountGroups"
             :key="group.parent.id"
             class="account-card"
+            style="padding: 12px 13px;"
           >
-            <div class="acc-card-top">
-              <div class="acc-brand">
-                <div class="acc-icon">
+            <!-- 默认极简一行：图标 · 名称(含子账户折叠) · 金额 · ⋯ -->
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+              <div style="display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1;">
+                <div class="acc-icon" style="width: 34px; height: 34px; flex-shrink: 0;">
                   <img v-if="getAccountIconImg(group.parent)" :src="getAccountIconImg(group.parent)" class="w-10 h-10 object-contain" :alt="group.parent.name" />
                   <span v-else>{{ group.parent.icon || getAccountEmoji(group.parent.type) }}</span>
                 </div>
-                <div class="acc-name-box">
-                  <div class="acc-name" style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-                    <span>{{ group.parent.name }}</span>
-                    <button
-                      v-if="group.allChildren.length > 0"
-                      type="button"
-                      class="acc-parent-toggle"
-                      @click="toggleParentCollapse(group.parent.id)"
-                      :title="isParentCollapsed(group.parent.id) ? '展开子账户' : '收起子账户'"
-                    >
-                      <span>{{ isParentCollapsed(group.parent.id) ? '▸' : '▾' }}</span>
-                      <span>{{ group.allChildren.length }} 个子账户</span>
-                    </button>
-                  </div>
-                  <div class="acc-type-text">{{ getAccountTypeLabel(group.parent.type) }} <span v-if="group.parent.notes">· {{ group.parent.notes }}</span></div>
-                </div>
+                <span style="font-size: 14px; font-weight: 800; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ group.parent.name }}</span>
+                <button
+                  v-if="group.allChildren.length > 0"
+                  type="button"
+                  class="acc-parent-toggle"
+                  style="flex-shrink: 0; white-space: nowrap;"
+                  @click="toggleParentCollapse(group.parent.id)"
+                  :title="isParentCollapsed(group.parent.id) ? '展开子账户' : '收起子账户'"
+                >
+                  <span>{{ isParentCollapsed(group.parent.id) ? '▸' : '▾' }}</span>
+                  <span>{{ group.allChildren.length }}</span>
+                </button>
+              </div>
+              <div style="display: flex; align-items: center; gap: 4px; flex-shrink: 0;">
+                <span
+                  style="font-size: 15px; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums;"
+                  :style="{
+                    color: (group.allChildren.length === 0 && group.parent.type === 'credit' && group.parent.balance > 0)
+                      ? '#10b981'
+                      : ((group.allChildren.length === 0 && ((group.parent.type === 'credit' && group.parent.balance < 0) || group.parent.type === 'payable')) ? '#dc2626' : 'var(--text-main)')
+                  }"
+                >
+                  {{ (group.allChildren.length === 0 && group.parent.type === 'credit' && group.parent.balance > 0) ? '+' : '' }}¥{{ hideAmount ? '••••••' : formatNumber(group.parent.type === 'credit' && group.allChildren.length === 0 ? Math.abs(group.parent.balance || 0) : getAccountDisplayBalance(group.parent)) }}
+                </span>
+                <button
+                  type="button"
+                  @click="toggleAccountActions(group.parent.id)"
+                  :title="expandedAccountId === group.parent.id ? '收起操作' : '展开操作'"
+                  style="width: 28px; height: 28px; border-radius: 8px; border: none; font-size: 15px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;"
+                  :style="expandedAccountId === group.parent.id ? 'background: rgba(59,130,246,0.12); color: var(--primary);' : 'background: transparent; color: var(--text-muted);'"
+                >
+                  ⋯
+                </button>
               </div>
             </div>
 
-            <!-- 余额区域：若有子账户，统计名下所有子账户余额总额 -->
-            <div class="acc-balance-section">
-              <div>
-                <div class="acc-bal-title">
-                  {{ group.allChildren.length > 0 ? '账户总额' : (group.parent.type === 'credit' ? (group.parent.balance > 0 ? '多还余钱（溢缴）' : (group.parent.balance < 0 ? '当前待还欠款' : '本期已还清')) : (group.parent.type === 'payable' ? '当前待还欠款' : '当前实时余额')) }}
-                </div>
-                <div class="acc-bal-value" :class="{ 'is-credit': group.allChildren.length === 0 && ((group.parent.type === 'credit' && group.parent.balance < 0) || group.parent.type === 'payable') }" :style="(group.allChildren.length === 0 && group.parent.type === 'credit' && group.parent.balance > 0) ? 'color: #10b981;' : ''">
-                  {{ (group.allChildren.length === 0 && group.parent.type === 'credit' && group.parent.balance > 0) ? '+' : '' }}<span class="acc-bal-currency">¥</span>{{ hideAmount ? '••••••' : formatNumber(group.parent.type === 'credit' && group.allChildren.length === 0 ? Math.abs(group.parent.balance || 0) : getAccountDisplayBalance(group.parent)) }}
-                </div>
-              </div>
-
-              <!-- 无子账户时显示快捷调额 -->
-              <button v-if="group.allChildren.length === 0" class="btn-sm adjust" @click="openAdjustModal(group.parent)">
-                <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
-                直接调额
-              </button>
+            <!-- 借出 / 借入紧凑摘要（严格单行精简展示） -->
+            <div v-if="isLoanAccountType(group.parent.type) && group.allChildren.length === 0 && (group.parent.counterparty || group.parent.lendDate || group.parent.dueDate || Number(group.parent.annualRate) > 0)" style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 5px; padding-left: 43px; font-size: 11px; color: var(--text-muted); line-height: 1.4; white-space: nowrap;">
+              <span style="overflow: hidden; text-overflow: ellipsis;">
+                <template v-if="group.parent.counterparty">{{ group.parent.counterparty }}</template><template v-if="group.parent.dueDate">{{ (group.parent.counterparty ? ' · ' : '') + (getLoanMetaLabel(group.parent).includes('逾期') ? getLoanMetaLabel(group.parent).match(/已逾期 \d+ 天/)[0].replace('已', '').replace(' ', '') : (getLoanMetaLabel(group.parent).includes('今日到期') ? '今日到期' : (Number(group.parent.dueDate.slice(5,7)) + '月' + Number(group.parent.dueDate.slice(8,10)) + '日到期'))) }}</template><template v-else-if="group.parent.lendDate">{{ (group.parent.counterparty ? ' · ' : '') + getLoanMetaLabel(group.parent).split(' · ')[0] }}</template><template v-if="Number(group.parent.annualRate) > 0">{{ (group.parent.counterparty || group.parent.dueDate || group.parent.lendDate ? ' · ' : '') + '年化' + group.parent.annualRate + '%' }}</template>
+              </span>
+              <span v-if="Number(group.parent.annualRate) > 0" style="flex-shrink: 0;">
+                已计息 ¥{{ hideAmount ? '•••' : formatNumber(calcLoanInterest(group.parent.balance, group.parent.annualRate, group.parent.lendDate, group.parent.dueDate).accruedInterest) }}
+              </span>
             </div>
 
-            <!-- 借出 / 借入专属：仅当未拆分子账户时显示精简借贷卡片 -->
-            <div v-if="isLoanAccountType(group.parent.type) && group.allChildren.length === 0 && (group.parent.counterparty || group.parent.lendDate || Number(group.parent.annualRate) > 0)" style="background: var(--bg-subtle); border-radius: 10px; padding: 8px 12px; margin: 8px 0 10px; border: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: 4px; font-size: 11.5px;">
-              <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
-                <span style="font-weight: 700; color: var(--text-main);">
-                  {{ group.parent.counterparty ? ('' + group.parent.counterparty) : (group.parent.type === 'payable' ? '借入款项' : '借出款项') }}
-                </span>
-                <span :style="{ fontWeight: 600, color: group.parent.type === 'payable' ? '#dc2626' : '#0284c7' }">
-                  {{ getLoanMetaLabel(group.parent).split(' · 年利率')[0] }}
-                </span>
-              </div>
-              <div v-if="Number(group.parent.annualRate) > 0" style="display: flex; justify-content: space-between; align-items: center; color: var(--text-muted); font-size: 11px;">
-                <span>年利率 {{ group.parent.annualRate }}%</span>
-                <span>已计息 <strong style="color: var(--text-main);">¥{{ hideAmount ? '••••' : formatNumber(calcLoanInterest(group.parent.balance, group.parent.annualRate, group.parent.lendDate, group.parent.dueDate).accruedInterest) }}</strong></span>
-              </div>
-            </div>
-
-            <!-- 信用卡专属：仅当未拆分子账户时显示主次分明去框卡片 -->
-            <div v-if="group.parent.type === 'credit' && group.allChildren.length === 0" class="credit-limit-section" style="background: var(--bg-subtle); border-radius: 10px; padding: 10px 12px; margin: 8px 0 10px; border: 1px solid var(--border-subtle);">
-              <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 8px;">
-                <div style="min-width: 0;">
-                  <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-                    <span
-                      v-if="group.parent.billingDay && group.parent.repaymentDay && getAccountDisplayBalance(group.parent) < 0 && getCreditCardCycleInfo(group.parent).hasCycleSplit"
-                      style="font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 999px;"
-                      :style="{
-                        background: getCreditCardCycleInfo(group.parent).isCurrentSettled ? 'rgba(16,185,129,0.12)' : 'rgba(239,68,68,0.12)',
-                        color: getCreditCardCycleInfo(group.parent).isCurrentSettled ? '#059669' : '#dc2626'
-                      }"
-                    >
-                      {{ getCreditCardCycleInfo(group.parent).isCurrentSettled ? '本期已清' : (getCreditCardCycleInfo(group.parent).effectiveDaysLeft === 0 ? '今日还款' : getCreditCardCycleInfo(group.parent).effectiveDaysLeft + '天后还款') }}
-                    </span>
-                    <span
-                      v-else-if="group.parent.repaymentDay"
-                      style="font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 999px;"
-                      :style="{
-                        background: getNextDayDistance(group.parent.repaymentDay) <= 5 && getAccountDisplayBalance(group.parent) < 0 ? 'rgba(239,68,68,0.12)' : 'rgba(100,116,139,0.1)',
-                        color: getNextDayDistance(group.parent.repaymentDay) <= 5 && getAccountDisplayBalance(group.parent) < 0 ? '#dc2626' : 'var(--text-muted)'
-                      }"
-                    >
-                      {{ getNextDayDistance(group.parent.repaymentDay) === 0 ? '今日还款' : getNextDayDistance(group.parent.repaymentDay) + '天后还款' }}
-                    </span>
-                  </div>
-                  <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">
-                    <template v-if="group.parent.billingDay && group.parent.repaymentDay">
-                      {{ `每月${group.parent.billingDay}日出账 · ${getAccountDisplayBalance(group.parent) < 0 && getCreditCardCycleInfo(group.parent).hasCycleSplit ? (getCreditCardCycleInfo(group.parent).isCurrentSettled ? '下期' : '本期') + getCreditCardCycleInfo(group.parent).effectiveRepayMonthLabel + '还' : '每月' + group.parent.repaymentDay + '日还'}` }}
-                    </template>
-                    <template v-else>
-                      {{ (group.parent.billingDay ? `每月${group.parent.billingDay}日出账` : '账单日未设') + ' · ' + (group.parent.repaymentDay ? `每月${group.parent.repaymentDay}日还` : '还款日未设') }}
-                    </template>
-                  </div>
-                </div>
-                <div style="text-align: right; flex-shrink: 0;">
-                  <div
-                    style="font-size: 18px; font-weight: 900; line-height: 1.15;"
-                    :style="{
-                      color: group.parent.balance > 0 ? '#059669' : ((group.parent.billingDay && group.parent.repaymentDay && getAccountDisplayBalance(group.parent) < 0 && getCreditCardCycleInfo(group.parent).hasCycleSplit) ? (getCreditCardCycleInfo(group.parent).isCurrentSettled ? '#059669' : '#dc2626') : (group.parent.balance < 0 ? '#dc2626' : '#059669'))
-                    }"
-                  >
-                    <template v-if="hideAmount">••••</template>
-                    <template v-else-if="group.parent.balance > 0">+¥{{ formatNumber(group.parent.balance) }}</template>
-                    <template v-else-if="group.parent.billingDay && group.parent.repaymentDay && getAccountDisplayBalance(group.parent) < 0 && getCreditCardCycleInfo(group.parent).hasCycleSplit">
-                      ¥{{ formatNumber(getCreditCardCycleInfo(group.parent).currentDue) }}
-                    </template>
-                    <template v-else>¥{{ formatNumber(group.parent.balance < 0 ? Math.abs(group.parent.balance) : 0) }}</template>
-                  </div>
-                  <div style="font-size: 10.5px; color: var(--text-muted); margin-top: 2px;">
-                    {{ group.parent.balance > 0 ? '多还余钱' : '本期应还' }}
-                  </div>
-                </div>
-              </div>
-
-              <!-- 轻量化额度进度条 + 一行辅助信息 -->
-              <template v-if="group.parent.creditLimit > 0">
-                <div style="height: 5px; background: rgba(16, 185, 129, 0.16); border-radius: 999px; overflow: hidden; margin-bottom: 6px;">
-                  <div
-                    style="height: 100%; background: #10b981; border-radius: 999px; transition: width 0.3s ease;"
-                    :style="{ width: Math.max(0, Math.min(100, Math.round(((getCreditCardRemainingLimit(group.parent)) / group.parent.creditLimit) * 100))) + '%' }"
-                  ></div>
-                </div>
-                <div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--text-muted); gap: 8px;">
-                  <span>可用 ¥{{ hideAmount ? '•••' : formatNumber(getCreditCardRemainingLimit(group.parent)) }} / 总额 ¥{{ hideAmount ? '•••' : formatNumber(group.parent.creditLimit) }}</span>
-                  <span v-if="group.parent.billingDay && group.parent.repaymentDay && getAccountDisplayBalance(group.parent) < 0 && getCreditCardCycleInfo(group.parent).nextUnbilled > 0" style="color: #ea580c; font-weight: 600; white-space: nowrap;">
-                    下期未出 ¥{{ hideAmount ? '•••' : formatNumber(getCreditCardCycleInfo(group.parent).nextUnbilled) }}
-                  </span>
-                </div>
-              </template>
-              <div v-else style="font-size: 11px; color: var(--text-muted); display: flex; justify-content: space-between; align-items: center; margin-top: 2px;">
-                <span v-if="group.parent.billingDay && group.parent.repaymentDay && getAccountDisplayBalance(group.parent) < 0 && getCreditCardCycleInfo(group.parent).nextUnbilled > 0" style="color: #ea580c; font-weight: 600;">
-                  下期未出 ¥{{ hideAmount ? '•••' : formatNumber(getCreditCardCycleInfo(group.parent).nextUnbilled) }}
-                </span>
-                <span v-else>暂未设置总额度</span>
-                <button class="btn-sm" style="padding: 2px 8px; font-size: 11px;" @click="openEditAccountModal(group.parent)">点击设置额度</button>
-              </div>
+            <!-- 信用卡紧凑摘要（严格单行精简展示，与原型一致） -->
+            <div v-if="group.parent.type === 'credit' && group.allChildren.length === 0" style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 5px; padding-left: 43px; font-size: 11px; color: var(--text-muted); line-height: 1.4; white-space: nowrap;">
+              <span style="overflow: hidden; text-overflow: ellipsis;">
+                <template v-if="group.parent.billingDay && group.parent.repaymentDay">
+                  {{ getAccountDisplayBalance(group.parent) < 0 && getCreditCardCycleInfo(group.parent).hasCycleSplit ? ((getCreditCardCycleInfo(group.parent).isCurrentSettled ? '下期' : '本期') + getCreditCardCycleInfo(group.parent).effectiveRepayMonthLabel + '还') : (group.parent.billingDay + '日出账 · ' + group.parent.repaymentDay + '日还') }}<template v-if="getAccountDisplayBalance(group.parent) < 0 && getCreditCardCycleInfo(group.parent).hasCycleSplit && getCreditCardCycleInfo(group.parent).isCurrentSettled && getCreditCardCycleInfo(group.parent).nextUnbilled > 0"> · 未出 ¥{{ hideAmount ? '•••' : formatNumber(getCreditCardCycleInfo(group.parent).nextUnbilled) }}</template><template v-else-if="group.parent.creditLimit > 0"> · 可用 ¥{{ hideAmount ? '•••' : formatNumber(getCreditCardRemainingLimit(group.parent)) }}</template>
+                </template>
+                <template v-else>
+                  {{ (group.parent.billingDay ? `${group.parent.billingDay}日出账` : '账单日未设') + ' · ' + (group.parent.repaymentDay ? `${group.parent.repaymentDay}日还` : '还款日未设') }}<template v-if="group.parent.creditLimit > 0"> · 可用 ¥{{ hideAmount ? '•••' : formatNumber(getCreditCardRemainingLimit(group.parent)) }}</template>
+                </template>
+              </span>
+              <span
+                v-if="group.parent.billingDay && group.parent.repaymentDay && getAccountDisplayBalance(group.parent) < 0 && getCreditCardCycleInfo(group.parent).hasCycleSplit"
+                style="font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 999px; flex-shrink: 0;"
+                :style="{
+                  background: getCreditCardCycleInfo(group.parent).isCurrentSettled ? 'rgba(16,185,129,0.12)' : 'rgba(239,68,68,0.12)',
+                  color: getCreditCardCycleInfo(group.parent).isCurrentSettled ? '#059669' : '#dc2626'
+                }"
+              >
+                {{ getCreditCardCycleInfo(group.parent).isCurrentSettled ? '本期已清' : (getCreditCardCycleInfo(group.parent).effectiveDaysLeft === 0 ? '今日还款' : getCreditCardCycleInfo(group.parent).effectiveDaysLeft + '天后还款') }}
+              </span>
+              <span
+                v-else-if="group.parent.repaymentDay && getNextDayDistance(group.parent.repaymentDay) <= 5 && getAccountDisplayBalance(group.parent) < 0"
+                style="font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: rgba(239,68,68,0.12); color: #dc2626; flex-shrink: 0;"
+              >
+                {{ getNextDayDistance(group.parent.repaymentDay) === 0 ? '今日还款' : getNextDayDistance(group.parent.repaymentDay) + '天后还款' }}
+              </span>
             </div>
 
             <!-- 缩进层级子账户列表 -->
-            <div v-if="group.children.length > 0 && !isParentCollapsed(group.parent.id)" class="sub-accounts-wrap">
+            <div v-if="group.children.length > 0 && !isParentCollapsed(group.parent.id)" class="sub-accounts-wrap" style="margin-top: 10px;">
               <div
                 v-for="sub in group.children"
                 :key="sub.id"
@@ -1562,48 +1506,64 @@
                       <img v-if="getAccountIconImg(sub)" :src="getAccountIconImg(sub)" class="w-10 h-10 object-contain" style="width: 24px; height: 24px;" :alt="sub.name" />
                       <span v-else>{{ sub.icon || getAccountEmoji(sub.type) }}</span>
                     </div>
-                    <div style="min-width: 0; flex: 1; display: flex; flex-direction: column; justify-content: center;">
-                      <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-                        <span style="font-size: 13.5px; font-weight: 700; color: var(--text-main); line-height: 1.3; display: inline-flex; align-items: center;">{{ sub.name }}</span>
-                        <span class="sub-type-badge">{{ getAccountTypeLabel(sub.type) }}</span>
-                        <span v-if="isLoanAccountType(sub.type) && sub.counterparty" :style="{ fontSize: '10.5px', padding: '1px 6px', borderRadius: '999px', background: sub.type === 'payable' ? 'rgba(239,68,68,0.1)' : 'rgba(14,165,233,0.1)', color: sub.type === 'payable' ? '#dc2626' : '#0284c7', fontWeight: 700 }"><img :src="sub.type === 'payable' ? 'icons/category/私借欠款.png' : 'icons/category/借出应收.png'" style="width:11px;height:11px;object-fit:contain;vertical-align:-1px;margin-right:2px;" alt="">{{ sub.counterparty }}</span>
+                    <div style="min-width: 0; flex: 1;">
+                      <div style="display: flex; align-items: center; gap: 6px; min-width: 0;">
+                        <span style="font-size: 13.5px; font-weight: 700; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ sub.name }}</span>
+                        <span class="sub-type-badge" style="flex-shrink: 0;">{{ getAccountTypeLabel(sub.type) }}</span>
                       </div>
                       <div v-if="isLoanAccountType(sub.type) && getLoanMetaLabel(sub)" style="font-size: 11px; color: var(--text-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
                         {{ getLoanMetaLabel(sub) }}
                       </div>
-                      <div v-if="sub.notes" style="font-size: 11px; color: var(--text-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                        {{ sub.notes }}
-                      </div>
                     </div>
                   </div>
-                  <div style="display: flex; align-items: center; font-size: 15px; font-weight: 800; line-height: 1.2; white-space: nowrap;" :style="{ color: (sub.type === 'credit' || sub.type === 'payable') ? 'var(--danger)' : 'var(--text-main)' }">
+                  <div style="font-size: 14.5px; font-weight: 800; white-space: nowrap; flex-shrink: 0;" :style="{ color: (sub.type === 'credit' || sub.type === 'payable') ? 'var(--danger)' : 'var(--text-main)' }">
                     ¥{{ hideAmount ? '••••' : formatNumber(sub.balance) }}
                   </div>
                 </div>
-                <div class="sub-account-actions">
-                  <button class="btn-sm adjust" style="padding: 3px 8px; font-size: 11px;" @click="openAdjustModal(sub)">直接调额</button>
+                <div class="sub-account-actions" style="margin-top: 6px;">
+                  <button class="btn-sm adjust" style="padding: 3px 8px; font-size: 11px;" @click="openAdjustModal(sub)">调额</button>
                   <button class="btn-sm" style="padding: 3px 8px; font-size: 11px;" @click="openEditAccountModal(sub)">编辑</button>
                   <button class="btn-sm danger" style="padding: 3px 8px; font-size: 11px;" @click="confirmDeleteAccount(sub)">删除</button>
                 </div>
               </div>
             </div>
 
-            <!-- 底部操作与更新时间 -->
-            <div class="acc-card-actions" style="flex-wrap: wrap; gap: 6px;">
-              <div class="acc-time">更新于 {{ formatTime(group.parent.updatedAt) }}</div>
-              <div class="acc-btns" style="flex-wrap: wrap;">
-                <button class="btn-sm" @click="openAddSubAccountModal(group.parent)" style="color: var(--primary); border-color: rgba(59,130,246,0.35); font-weight: 700;">+ 子账户</button>
-                <button
-                  v-if="getAccountDisplayBalance(group.parent) > 0"
-                  class="btn-sm"
-                  @click="openBatchSplitModal(group.parent)"
-                  style="color: #059669; border-color: rgba(16,185,129,0.35); font-weight: 700;"
-                ><app-icon name="balance" :size="12"></app-icon> 拆分</button>
-                <button class="btn-sm" :disabled="isFirstAccount(group.parent)" @click="moveAccount(group.parent.id, -1)" title="上移一位" style="padding: 4px 7px;"><app-icon name="arrow-up" :size="12"></app-icon></button>
-                <button class="btn-sm" :disabled="isLastAccount(group.parent)" @click="moveAccount(group.parent.id, 1)" title="下移一位" style="padding: 4px 7px;"><app-icon name="arrow-down" :size="12"></app-icon></button>
-                <button class="btn-sm" @click="openEditAccountModal(group.parent)">编辑</button>
-                <button class="btn-sm danger" @click="confirmDeleteAccount(group.parent)">删除</button>
-              </div>
+            <!-- 点「⋯」展开的单行操作条 -->
+            <div v-if="expandedAccountId === group.parent.id" style="margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border-subtle); display: flex; align-items: center; gap: 6px;">
+              <button
+                v-if="group.allChildren.length === 0"
+                type="button"
+                class="btn-sm"
+                style="flex: 1; height: 32px; padding: 0 6px; justify-content: center; font-size: 11.5px; border-radius: 8px; white-space: nowrap;"
+                @click="openAdjustModal(group.parent)"
+              >
+                调额
+              </button>
+              <button
+                type="button"
+                class="btn-sm"
+                style="flex: 1; height: 32px; padding: 0 6px; justify-content: center; font-size: 11.5px; border-radius: 8px; white-space: nowrap;"
+                @click="openAddSubAccountModal(group.parent)"
+              >
+                + 子账户
+              </button>
+              <button
+                v-if="getAccountDisplayBalance(group.parent) > 0"
+                type="button"
+                class="btn-sm"
+                style="flex: 1; height: 32px; padding: 0 6px; justify-content: center; font-size: 11.5px; border-radius: 8px; white-space: nowrap;"
+                @click="openBatchSplitModal(group.parent)"
+              >
+                拆分
+              </button>
+              <button
+                type="button"
+                class="btn-sm"
+                style="flex: 1; height: 32px; padding: 0 6px; justify-content: center; font-size: 11.5px; border-radius: 8px; background: rgba(59,130,246,0.1); border-color: rgba(59,130,246,0.28); color: var(--primary); font-weight: 700; white-space: nowrap;"
+                @click="openEditAccountModal(group.parent)"
+              >
+                编辑
+              </button>
             </div>
           </div>
         </div>
@@ -2205,6 +2165,23 @@
             </div>
             <input type="checkbox" v-model="recurringForm.recordToTx" style="width: 16px; height: 16px; accent-color: var(--primary); flex-shrink: 0;" />
           </label>
+
+          <div v-if="editingRecurringId" class="form-group" style="margin-top: 10px; margin-bottom: 0;">
+            <label class="form-label">订阅状态</label>
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;">
+              <button
+                v-for="st in [{v:'active',l:'启用中'},{v:'pending_cancel',l:'待退订'},{v:'paused',l:'已暂停'}]"
+                :key="st.v"
+                type="button"
+                class="pill"
+                style="height: 34px; justify-content: center; font-size: 12px; font-weight: 700;"
+                :class="{ active: recurringForm.status === st.v }"
+                @click="recurringForm.status = st.v"
+              >
+                {{ st.l }}
+              </button>
+            </div>
+          </div>
 
           <div style="display: flex; gap: 10px; margin-top: 16px;">
             <button
@@ -4322,6 +4299,7 @@
           category: '休闲娱乐',
           accountId: '',
           note: '',
+          status: 'active',
           recordToTx: false
         });
 
@@ -4584,6 +4562,7 @@
             recurringForm.category = item.category || '休闲娱乐';
             recurringForm.accountId = item.accountId || '';
             recurringForm.note = item.note || '';
+            recurringForm.status = item.status || 'active';
             recurringForm.recordToTx = false;
           } else {
             editingRecurringId.value = '';
@@ -4597,6 +4576,7 @@
             const selectable = groupedTxAccountSections.value.flatMap(sec => sec.items);
             recurringForm.accountId = selectable.length > 0 ? selectable[0].id : '';
             recurringForm.note = '';
+            recurringForm.status = 'active';
             recurringForm.recordToTx = false;
           }
           showRecurringModal.value = true;
@@ -4637,6 +4617,7 @@
                   category: recurringForm.category || '休闲娱乐',
                   accountId: recurringForm.accountId || '',
                   note: (recurringForm.note || '').trim(),
+                  status: recurringForm.status || list[idx].status || 'active',
                   lastLoggedPeriod: curPeriod || list[idx].lastLoggedPeriod || ''
                 };
               }
@@ -9980,6 +9961,17 @@
           }
         }
 
+        const expandedAccountId = ref(null);
+        function toggleAccountActions(id) {
+          expandedAccountId.value = expandedAccountId.value === id ? null : id;
+        }
+        function deleteEditingAccount() {
+          const acc = accounts.value.find(a => a.id === accountForm.id);
+          if (!acc) return;
+          showAccountModal.value = false;
+          confirmDeleteAccount(acc);
+        }
+
         async function confirmDeleteAccount(acc) {
           const children = getChildAccounts(acc.id);
           if (children.length > 0) {
@@ -10993,7 +10985,7 @@
           duplicateAccountModal, confirmDuplicateMerge, confirmA1CreateSubAccount,
           confirmA1MergeExistingChild, confirmA2ConvertToSubAccount, cancelDuplicateRename,
           accountIconList, getAccountEmoji, submitAdjustBalance, switchCreditToOverpay,
-          switchAdjustCreditToOverpay, switchEditToAdjustModal, submitAccountForm
+          switchAdjustCreditToOverpay, switchEditToAdjustModal, submitAccountForm, deleteEditingAccount
         });
 
         return {
@@ -11076,6 +11068,8 @@
           filteredAccountGroups,
           availableParentAccounts,
           collapsedParentIds,
+          expandedAccountId,
+          toggleAccountActions,
           balanceMigrateModal,
           batchSplitModal,
           batchSplitRowsSum,
