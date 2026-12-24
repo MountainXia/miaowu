@@ -5,7 +5,7 @@
     root.TxModals = factory(root.Vue);
   }
 })(typeof self !== "undefined" ? self : this, function (Vue) {
-  const { ref, toRef } = Vue || {};
+  const { ref, toRef, watch, nextTick } = Vue || {};
 
   return {
     name: "TxModals",
@@ -14,6 +14,7 @@
     },
     setup(props) {
       const showMoreOptions = ref(false);
+      const amountInputRef = ref(null);
       const openDatePicker = (e) => {
         try {
           if (e && e.target && typeof e.target.showPicker === 'function') {
@@ -21,9 +22,37 @@
           }
         } catch (_) {}
       };
-      const bindings = { openDatePicker, showMoreOptions };
+      const openCatButlerFromTx = () => {
+        try {
+          if (props.ctx && 'showTxModal' in props.ctx) {
+            props.ctx.showTxModal = false;
+          }
+          nextTick(() => {
+            const fab = document.querySelector('.cb-fab');
+            if (fab && !document.querySelector('.cb-sheet')) {
+              fab.click();
+            }
+          });
+        } catch (_) {}
+      };
+      const bindings = { openDatePicker, showMoreOptions, amountInputRef, openCatButlerFromTx };
       for (const k of Object.keys(props.ctx || {})) {
         bindings[k] = typeof props.ctx[k] === "function" ? props.ctx[k] : toRef(props.ctx, k);
+      }
+      if (watch && bindings.showTxModal) {
+        watch(bindings.showTxModal, (opened) => {
+          if (opened) {
+            nextTick(() => {
+              setTimeout(() => {
+                try {
+                  if (amountInputRef.value && typeof amountInputRef.value.focus === 'function') {
+                    amountInputRef.value.focus();
+                  }
+                } catch (_) {}
+              }, 60);
+            });
+          }
+        });
       }
       return bindings;
     },
@@ -52,10 +81,19 @@
           </div>
 
           <!-- 📷 OCR 智能识别票据/长图快捷入口 -->
-          <div v-if="!editingTxId" style="margin-bottom: 12px;">
+          <div v-if="!editingTxId" style="margin-bottom: 8px;">
             <label for="ocr-file-input" class="btn-ocr-trigger" @click="ocrFileInputRef && (ocrFileInputRef.value = '')">
               <app-icon name="camera" :size="15" /> 智能识别票据/长图 (OCR 批量入账)
             </label>
+          </div>
+
+          <!-- 喵管家一句话记账快捷提示（中性灰底，不抢主表单） -->
+          <div v-if="!editingTxId" style="margin-bottom: 12px; padding: 6px 10px; border-radius: 8px; background: var(--bg-subtle); border: 1px solid var(--border-subtle); display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--text-muted);">
+            <span style="display: inline-flex; align-items: center; gap: 6px; min-width: 0;">
+              <img src="icons/app-logo.png" style="width: 16px; height: 16px; border-radius: 4px; object-fit: cover; flex-shrink: 0;" alt="" />
+              <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">懒得手动填？试试找喵管家一句话记账</span>
+            </span>
+            <button type="button" @click="openCatButlerFromTx" style="border: none; background: transparent; color: var(--primary); font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; flex-shrink: 0; padding: 0;">去记账</button>
           </div>
 
           <div class="tx-type-tabs">
@@ -90,7 +128,9 @@
             <div class="input-amount-wrapper">
               <span class="input-amount-symbol">¥</span>
               <input
+                ref="amountInputRef"
                 type="number"
+                inputmode="decimal"
                 step="0.01"
                 v-model.number="txForm.amount"
                 @input="triggerHaptic('light')"
@@ -99,7 +139,7 @@
                 autofocus
               />
             </div>
-            <div v-if="txForm.type === 'expense' && Number(txForm.amount) > 0 && formatWorkHours(txForm.amount)" style="margin-top: 6px; font-size: 12px; font-weight: 600; color: #b45309; background: rgba(245, 158, 11, 0.12); padding: 4px 10px; border-radius: 8px; display: inline-flex; align-items: center; gap: 4px;">
+            <div v-if="txForm.type === 'expense' && Number(txForm.amount) > 0 && formatWorkHours(txForm.amount)" style="margin-top: 6px; font-size: 12px; font-weight: 600; color: var(--badge-amber-text, #b45309); background: var(--badge-amber-bg, rgba(245, 158, 11, 0.12)); padding: 4px 10px; border-radius: 8px; display: inline-flex; align-items: center; gap: 4px;">
               <img src="icons/category/带薪摸鱼.png" style="width:14px;height:14px;object-fit:contain;vertical-align:-2px;margin-right:4px;" alt="">这笔支出 ≈ {{ formatWorkHours(txForm.amount) }}
             </div>
           </div>
