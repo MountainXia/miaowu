@@ -496,7 +496,7 @@
       };
       const accIcon = (acc) => (props.getAccountIconImg ? props.getAccountIconImg(acc) : '') || '';
       const catImg = (cat) => (props.getCategoryImg ? (props.getCategoryImg(ICON_ALIAS[cat] || cat) || '') : '');
-      const catEmoji = (cat) => (props.getCategoryEmoji ? props.getCategoryEmoji(ICON_ALIAS[cat] || cat) : '📦') || '📦';
+      const catEmoji = (cat) => (props.getCategoryEmoji ? props.getCategoryEmoji(ICON_ALIAS[cat] || cat) : '') || '';
       const fmtMoney = (v) => (Number(v) || 0).toFixed(2);
 
       // ---------- 账户创建待确认、图标选择、同名防重与母账户余额迁移确认 ----------

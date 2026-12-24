@@ -359,15 +359,30 @@
       font-size: 16px;
     }
 
-    /* 主容器 */
+    /* 主容器（底部留足空间避免最末卡片被右下角悬浮按钮遮挡） */
     main.container {
       width: 100%;
       max-width: 720px;
       margin: 0 auto;
-      padding: 16px;
+      padding: 16px 16px 88px;
       display: flex;
       flex-direction: column;
       gap: 18px;
+    }
+
+    /* 隐藏数字输入框原生上下箭头（避免深色皮肤出现刺眼白底块） */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    .market-item-tag {
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
     /* 卡片通用 */
@@ -440,15 +455,17 @@
     .diff-row {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
-      margin-bottom: 16px;
+      gap: 6px;
+      margin-bottom: 12px;
     }
 
     .diff-badge {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 5px 10px;
+      gap: 4px;
+      padding: 3px 8px;
+      font-size: 11px;
+      white-space: nowrap;
       border-radius: 8px;
       font-size: 12px;
       font-weight: 600;

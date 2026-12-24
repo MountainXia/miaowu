@@ -34,19 +34,11 @@
             <app-icon v-else name="settings" :size="18"></app-icon>
             <span>粮仓应用设置</span>
           </div>
-          <div style="display: flex; align-items: center; gap: 6px;">
+          <div style="display: flex; align-items: center; gap: 8px;">
             <button
               type="button"
               class="btn-sm"
-              style="padding: 4px 9px; font-size: 11.5px; font-weight: 700; border-radius: 9999px;"
-              @click="openPrivacyModal"
-            >
-              <app-icon name="shield" :size="12" /> 隐私
-            </button>
-            <button
-              type="button"
-              class="btn-sm"
-              style="padding: 4px 10px; font-size: 12px; font-weight: 700; border-radius: 9999px;"
+              style="height: 28px; padding: 0 10px; font-size: 12px; font-weight: 700; border-radius: 999px;"
               @click="openGuideModal(0)"
             >
               <app-icon name="book" :size="12" /> 指南
@@ -64,7 +56,7 @@
             @click="settingsTab = 'theme'"
           >
             <img v-if="getCategoryImg('主题设置')" :src="getCategoryImg('主题设置')" class="w-10 h-10 object-contain" alt="主题设置" />
-            <span v-else class="settings-tab-icon">🎨</span>
+            <app-icon v-else name="sparkles" :size="16" class="settings-tab-icon" />
             <span class="settings-tab-text">主题设置</span>
           </button>
           <button
@@ -74,7 +66,7 @@
             @click="settingsTab = 'security'"
           >
             <img v-if="getCategoryImg('暗号设置')" :src="getCategoryImg('暗号设置')" class="w-10 h-10 object-contain" alt="暗号设置" />
-            <span v-else class="settings-tab-icon">🔐</span>
+            <app-icon v-else name="lock" :size="16" class="settings-tab-icon" />
             <span class="settings-tab-text">暗号设置</span>
           </button>
           <button
@@ -84,7 +76,7 @@
             @click="settingsTab = 'reset'"
           >
             <img v-if="getCategoryImg('重置设置')" :src="getCategoryImg('重置设置')" class="w-10 h-10 object-contain" alt="数据管理" />
-            <span v-else class="settings-tab-icon">💾</span>
+            <app-icon v-else name="download" :size="16" class="settings-tab-icon" />
             <span class="settings-tab-text">数据管理</span>
           </button>
           <button
@@ -94,7 +86,7 @@
             @click="settingsTab = 'market'"
           >
             <img v-if="getCategoryImg('总览设置')" :src="getCategoryImg('总览设置')" class="w-10 h-10 object-contain" alt="总览设置" />
-            <span v-else class="settings-tab-icon">📈</span>
+            <app-icon v-else name="settings" :size="16" class="settings-tab-icon" />
             <span class="settings-tab-text">总览设置</span>
           </button>
           <button
@@ -104,7 +96,7 @@
             @click="settingsTab = 'version'"
           >
             <img v-if="getCategoryImg('版本历史')" :src="getCategoryImg('版本历史')" class="w-10 h-10 object-contain" alt="版本历史" />
-            <span v-else class="settings-tab-icon">📜</span>
+            <app-icon v-else name="book" :size="16" class="settings-tab-icon" />
             <span class="settings-tab-text">版本历史</span>
           </button>
         </div>
@@ -178,7 +170,7 @@
           <div class="settings-card-box" style="margin-top: 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px;">
             <div style="min-width: 0; flex: 1;">
               <div style="font-size: 13px; font-weight: 700; color: var(--text-main);">触觉震动反馈</div>
-              <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">输入金额、切换分类与保存记账时提供轻触震动反馈</div>
+              <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">输入、切换与保存记账时提供轻触震动</div>
             </div>
             <button
               type="button"
@@ -194,13 +186,23 @@
 
         <!-- 模块 2: 暗号设置 -->
         <div v-if="settingsTab === 'security'" class="settings-module-body">
-          <div class="settings-module-header">
-            <div class="settings-module-title" style="display: flex; align-items: center; gap: 6px;">
-              <img v-if="getCategoryImg('暗号设置')" :src="getCategoryImg('暗号设置')" class="w-10 h-10 object-contain" style="width: 18px; height: 18px;" alt="暗号设置" />
-              <app-icon v-else name="lock" :size="16" style="color: var(--primary);" />
-              <span>本地隐私暗号与密保</span>
+          <div class="settings-module-header" style="display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;">
+            <div>
+              <div class="settings-module-title" style="display: flex; align-items: center; gap: 6px;">
+                <img v-if="getCategoryImg('暗号设置')" :src="getCategoryImg('暗号设置')" class="w-10 h-10 object-contain" style="width: 18px; height: 18px;" alt="暗号设置" />
+                <app-icon v-else name="lock" :size="16" style="color: var(--primary);" />
+                <span>本地隐私暗号与密保</span>
+              </div>
+              <div class="settings-module-desc">点击下方标签展开管理纯本地隐私暗号与 Face ID 解锁：</div>
             </div>
-            <div class="settings-module-desc">点击下方标签展开管理纯本地隐私暗号与 Face ID 解锁：</div>
+            <button
+              type="button"
+              class="btn-sm"
+              style="height: 28px; padding: 0 10px; font-size: 12px; font-weight: 700; border-radius: 999px; flex-shrink: 0;"
+              @click="openPrivacyModal"
+            >
+              <app-icon name="shield" :size="12" /> 隐私声明
+            </button>
           </div>
 
           <!-- 折叠项 1：本地隐私暗号保护 -->
@@ -280,7 +282,7 @@
           <div class="settings-module-header">
             <div class="settings-module-title" style="display: flex; align-items: center; gap: 6px;">
               <img v-if="getCategoryImg('重置设置')" :src="getCategoryImg('重置设置')" class="w-10 h-10 object-contain" style="width: 18px; height: 18px;" alt="数据管理" />
-              <span v-else>💾</span>
+              <app-icon v-else name="download" :size="16" style="color: var(--primary);" />
               <span>数据导入、备份与重置</span>
             </div>
             <div class="settings-module-desc">点击下方标签展开对应的数据迁移、备份与维护操作：</div>
@@ -428,7 +430,7 @@
           <div class="settings-module-header">
             <div class="settings-module-title" style="display: flex; align-items: center; gap: 6px;">
               <img v-if="getCategoryImg('版本历史')" :src="getCategoryImg('版本历史')" class="w-10 h-10 object-contain" style="width: 18px; height: 18px;" alt="版本历史" />
-              <span v-else>📜</span>
+              <app-icon v-else name="book" :size="16" style="color: var(--primary);" />
               <span>粮仓版本迭代历史</span>
             </div>
             <div class="settings-module-desc">记录喵的粮仓自诞生起每一次功能演进与体验升级：</div>
@@ -439,7 +441,7 @@
             <div>
               <div class="version-current-badge" style="font-size: 11.5px; padding: 2px 8px; border-radius: 999px; display: inline-flex; align-items: center; gap: 4px; margin-bottom: 4px;">
                 <img v-if="getCategoryImg('猫爪')" :src="getCategoryImg('猫爪')" class="w-10 h-10 object-contain" style="width: 14px; height: 14px;" alt="猫爪" />
-                <span v-else>🐾</span>
+                <app-icon v-else name="sparkles" :size="13" style="color: var(--primary);" />
                 <span>喵觉得超棒版</span>
               </div>
               <div style="font-size: 17px; font-weight: 800; color: var(--text-main); margin-top: 2px;">
@@ -451,7 +453,7 @@
             </div>
             <div style="font-size: 32px; line-height: 1; user-select: none; opacity: 0.9; display: flex; align-items: center; justify-content: center;">
               <img v-if="getCategoryImg('猫爪')" :src="getCategoryImg('猫爪')" class="w-10 h-10 object-contain" style="width: 36px; height: 36px;" alt="猫爪" />
-              <span v-else>🐱</span>
+              <app-icon v-else name="sparkles" :size="28" style="color: var(--primary);" />
             </div>
           </div>
 
