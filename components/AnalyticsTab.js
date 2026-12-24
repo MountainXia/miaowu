@@ -573,7 +573,10 @@
           <!-- 陪伴中列表 -->
           <div v-if="filteredActivePhysicalAssets.length === 0" class="card empty-state" style="padding: 36px 20px;">
             <div class="empty-icon"><img src="icons/category/物记实体资产.png" style="width:36px;height:36px;object-fit:contain;" alt=""></div>
-            <div>当前暂无陪伴中物品记录，点击右上角「＋ 新增」记录你的第一件实体资产吧</div>
+            <div style="margin-bottom: 12px;">{{ activePhysicalAssets.length === 0 ? '还没有物记记录，先添加第一件实体资产吧' : '该分类下暂无陪伴中物品记录' }}</div>
+            <button v-if="activePhysicalAssets.length === 0" type="button" class="btn-primary" style="margin: 0 auto; display: inline-flex; height: 36px;" @click="openPhysicalAssetModal()">
+              + 新增物记
+            </button>
           </div>
 
           <div v-else style="display: flex; flex-direction: column; gap: 10px;">

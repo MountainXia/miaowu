@@ -29,18 +29,18 @@
   <script src="./biometricLock.js"></script>
   <script src="./utils/catButlerParser.js?v=6.4.16"></script>
   <script src="./components/AppIcon.js?v=6.4.2"></script>
-  <script src="./components/CatButler.js?v=6.4.17"></script>
-  <script src="./components/GuideModal.js?v=6.3.2"></script>
+  <script src="./components/CatButler.js?v=6.4.18"></script>
+  <script src="./components/GuideModal.js?v=6.4.18"></script>
   <script src="./components/CsvImportModal.js?v=6.4.3"></script>
-  <script src="./components/SettingsModal.js?v=6.4.12"></script>
-  <script src="./components/AnalyticsTab.js?v=6.4.16"></script>
-  <script src="./components/TxModals.js?v=6.4.16"></script>
+  <script src="./components/SettingsModal.js?v=6.4.18"></script>
+  <script src="./components/AnalyticsTab.js?v=6.4.18"></script>
+  <script src="./components/TxModals.js?v=6.4.18"></script>
   <script src="./components/AccountModals.js?v=6.4.10"></script>
-  <script src="./data/changelog.js?v=6.4.17"></script>
+  <script src="./data/changelog.js?v=6.4.18"></script>
   <script src="./utils/financeCalc.js?v=6.4.2"></script>
   <script src="./utils/csvImporter.js?v=6.3.3"></script>
 
-  <link rel="stylesheet" href="./styles/main.css?v=6.4.17">
+  <link rel="stylesheet" href="./styles/main.css?v=6.4.18">
 </head>
 <body>
   <div id="app">
@@ -1806,10 +1806,10 @@
                   <span v-if="!item.accountId" class="badge-pure-tx">纯流水</span>
                 </div>
                 <div class="tx-meta">
-                  {{ item.date }} · <img v-if="item.accountId && getAccountIconById(item.accountId)" :src="getAccountIconById(item.accountId)" style="width:13px;height:13px;object-fit:contain;vertical-align:-2px;margin-right:2px;" alt="">{{ item.accountId ? getAccountName(item.accountId) : '纯流水 (不计入资产)' }}
+                  {{ item.date }} · <img v-if="item.accountId && getAccountIconById(item.accountId)" :src="getAccountIconById(item.accountId)" style="width:13px;height:13px;object-fit:contain;vertical-align:-2px;margin-right:2px;" alt="">{{ item.accountId ? getAccountName(item.accountId) : '纯流水' }}
                   <span v-if="item.toAccountId"> → <img v-if="getAccountIconById(item.toAccountId)" :src="getAccountIconById(item.toAccountId)" style="width:13px;height:13px;object-fit:contain;vertical-align:-2px;margin-right:2px;" alt="">{{ getAccountName(item.toAccountId) }}</span>
                   <span v-if="item.reimbursementTarget"> · 报销方: {{ item.reimbursementTarget }}</span>
-                  <span v-if="item.notes"> ({{ item.notes }})</span>
+                  <span v-if="item.notes"> · {{ item.notes }}</span>
                 </div>
               </div>
             </div>
@@ -2401,9 +2401,9 @@
             </div>
           </div>
         </div>
-        <div style="display: flex; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border-subtle);">
-          <button type="button" class="btn-secondary" style="flex: 1; height: 40px; justify-content: center;" @click="clearBudgetConfig">清空预算</button>
-          <button type="button" class="btn-primary" style="flex: 1.5; height: 40px; justify-content: center;" @click="saveBudgetConfig">保存预算</button>
+        <div style="display: flex; gap: 10px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border-subtle);">
+          <button type="button" class="btn-secondary" style="flex: 1; height: 44px; border-radius: 12px; font-size: 14px; font-weight: 700; justify-content: center;" @click="clearBudgetConfig">清空预算</button>
+          <button type="button" class="btn-primary" style="flex: 1.5; height: 44px; border-radius: 12px; font-size: 14px; font-weight: 700; justify-content: center;" @click="saveBudgetConfig">保存预算</button>
         </div>
       </div>
     </div>
@@ -2719,8 +2719,8 @@
             </div>
             <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
               <span style="font-size: 13.5px; font-weight: 800; color: #059669;">+¥{{ hideAmount ? '•••' : formatNumber(rec.amount) }}</span>
-              <button type="button" class="btn-sm" @click="editMoyuRecord(rec)" style="padding: 2px 7px; font-size: 11px;">改</button>
-              <button type="button" class="btn-sm danger" @click="deleteMoyuRecord(rec.id)" style="padding: 2px 7px; font-size: 11px;">删</button>
+              <button type="button" class="btn-sm" @click="editMoyuRecord(rec)" style="height: 28px; padding: 0 10px; font-size: 11.5px; border-radius: 8px; display: inline-flex; align-items: center;">改</button>
+              <button type="button" class="btn-sm danger" @click="deleteMoyuRecord(rec.id)" style="height: 28px; padding: 0 10px; font-size: 11.5px; border-radius: 8px; display: inline-flex; align-items: center;">删</button>
             </div>
           </div>
         </div>
@@ -2898,7 +2898,7 @@
             }
           }
         });
-        const currentVersion = ref('v6.4.6');
+        const currentVersion = ref('v6.4.7');
         const versionHistoryList = window.MIAOWU_VERSION_HISTORY || [];
 
         // 当前运行版本对应的发布时间 (自动与最新版本历程保持同步)
@@ -5503,7 +5503,7 @@
               sections.push({
                 key: parent.id,
                 isGroup: true,
-                label: `${parent.icon || getAccountEmoji(parent.type)} ${parent.name}`,
+                label: parent.name,
                 items: children.map(c => ({
                   id: c.id,
                   label: `${parent.name} - ${c.name}`,

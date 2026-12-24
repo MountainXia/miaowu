@@ -114,7 +114,7 @@
             <button
               type="button"
               class="btn-secondary"
-              style="flex: 0.9; height: 40px; justify-content: center; border-radius: 12px;"
+              style="flex: 0.9; height: 44px; font-size: 14px; font-weight: 700; justify-content: center; border-radius: 12px;"
               @click="slideIndex > 0 ? setIndex(slideIndex - 1) : $emit('close')"
             >
               {{ slideIndex > 0 ? '上一步' : '跳过' }}
@@ -122,7 +122,7 @@
             <button
               type="button"
               class="btn-primary"
-              style="flex: 1.4; height: 40px; justify-content: center; border-radius: 12px;"
+              style="flex: 1.4; height: 44px; font-size: 14px; font-weight: 700; justify-content: center; border-radius: 12px;"
               @click="slideIndex < slides.length - 1 ? setIndex(slideIndex + 1) : $emit('close')"
             >
               {{ slideIndex < slides.length - 1 ? '下一步' : '立即开始记账' }}

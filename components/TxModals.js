@@ -151,29 +151,31 @@
               <div style="position: relative; display: flex; align-items: center;">
                 <span style="position: absolute; left: 10px; pointer-events: none; display: flex; align-items: center; z-index: 1;">
                   <img v-if="getSelectedAccount(txForm.accountId) && getAccountIconImg(getSelectedAccount(txForm.accountId))" :src="getAccountIconImg(getSelectedAccount(txForm.accountId))" class="w-10 h-10 object-contain" style="width: 20px; height: 20px;" alt="" />
-                  <span v-else-if="getSelectedAccount(txForm.accountId)" style="font-size: 16px;">{{ getSelectedAccount(txForm.accountId).icon }}</span>
-                  <img v-else-if="getCategoryImg('wallet')" :src="getCategoryImg('wallet')" class="w-10 h-10 object-contain" style="width: 20px; height: 20px;" alt="" />
-                  <app-icon v-else name="tag" :size="15"></app-icon>
+                  <img v-else-if="!getSelectedAccount(txForm.accountId) && getCategoryImg('wallet')" :src="getCategoryImg('wallet')" class="w-10 h-10 object-contain" style="width: 20px; height: 20px;" alt="" />
+                  <app-icon v-else name="bank" :size="15"></app-icon>
                 </span>
-                <select v-model="txForm.accountId" class="form-select" style="min-width: 0; width: 100%; box-sizing: border-box; padding-left: 36px;">
+                <select v-model="txForm.accountId" class="form-select" style="min-width: 0; width: 100%; height: 36px; min-height: 36px; font-size: 13px; box-sizing: border-box; padding-left: 36px; padding-right: 28px;">
                   <option value="">纯流水 (不计入账户)</option>
                   <template v-for="sec in groupedTxAccountSections" :key="sec.key">
                     <optgroup v-if="sec.isGroup" :label="sec.label">
                       <option v-for="item in sec.items" :key="item.id" :value="item.id">
-                        {{ item.label }} (¥{{ formatNumber(item.balance) }})
+                        {{ item.label }}
                       </option>
                     </optgroup>
                     <option v-else :value="sec.items[0].id">
-                      {{ sec.items[0].label }} (¥{{ formatNumber(sec.items[0].balance) }})
+                      {{ sec.items[0].label }}
                     </option>
                   </template>
                 </select>
+              </div>
+              <div v-if="getSelectedAccount(txForm.accountId)" style="margin-top: 3px; font-size: 11px; color: var(--text-muted); white-space: nowrap;">
+                当前余额：{{ Number(getSelectedAccount(txForm.accountId).balance) < 0 ? '-' : '' }}¥{{ hideAmount ? '•••' : formatNumber(Math.abs(Number(getSelectedAccount(txForm.accountId).balance || 0))) }}
               </div>
             </div>
 
             <div class="form-group" style="min-width: 0; width: 100%; box-sizing: border-box;">
               <label class="form-label">记账日期</label>
-              <input type="date" v-model="txForm.date" @click="openDatePicker" class="form-input form-date-input" style="min-width: 0; width: 100%; box-sizing: border-box;" />
+              <input type="date" v-model="txForm.date" @click="openDatePicker" class="form-input form-date-input" style="min-width: 0; width: 100%; height: 36px; min-height: 36px; font-size: 13px; box-sizing: border-box;" />
             </div>
           </div>
 
@@ -184,18 +186,17 @@
               <div style="position: relative; display: flex; align-items: center;">
                 <span style="position: absolute; left: 10px; pointer-events: none; display: flex; align-items: center; z-index: 1;">
                   <img v-if="getSelectedAccount(txForm.accountId) && getAccountIconImg(getSelectedAccount(txForm.accountId))" :src="getAccountIconImg(getSelectedAccount(txForm.accountId))" class="w-10 h-10 object-contain" style="width: 20px; height: 20px;" alt="" />
-                  <span v-else-if="getSelectedAccount(txForm.accountId)" style="font-size: 16px;">{{ getSelectedAccount(txForm.accountId).icon }}</span>
                   <app-icon v-else name="bank" :size="15"></app-icon>
                 </span>
-                <select v-model="txForm.accountId" class="form-select" style="min-width: 0; width: 100%; box-sizing: border-box; padding-left: 36px;">
+                <select v-model="txForm.accountId" class="form-select" style="min-width: 0; width: 100%; height: 36px; min-height: 36px; font-size: 13px; box-sizing: border-box; padding-left: 36px; padding-right: 28px;">
                   <template v-for="sec in groupedTxAccountSections" :key="sec.key">
                     <optgroup v-if="sec.isGroup" :label="sec.label">
                       <option v-for="item in sec.items" :key="item.id" :value="item.id">
-                        {{ item.label }} (¥{{ formatNumber(item.balance) }})
+                        {{ item.label }}
                       </option>
                     </optgroup>
                     <option v-else :value="sec.items[0].id">
-                      {{ sec.items[0].label }} (¥{{ formatNumber(sec.items[0].balance) }})
+                      {{ sec.items[0].label }}
                     </option>
                   </template>
                 </select>
@@ -207,18 +208,17 @@
               <div style="position: relative; display: flex; align-items: center;">
                 <span style="position: absolute; left: 10px; pointer-events: none; display: flex; align-items: center; z-index: 1;">
                   <img v-if="getSelectedAccount(txForm.toAccountId) && getAccountIconImg(getSelectedAccount(txForm.toAccountId))" :src="getAccountIconImg(getSelectedAccount(txForm.toAccountId))" class="w-10 h-10 object-contain" style="width: 20px; height: 20px;" alt="" />
-                  <span v-else-if="getSelectedAccount(txForm.toAccountId)" style="font-size: 16px;">{{ getSelectedAccount(txForm.toAccountId).icon }}</span>
                   <app-icon v-else name="bank" :size="15"></app-icon>
                 </span>
-                <select v-model="txForm.toAccountId" class="form-select" style="min-width: 0; width: 100%; box-sizing: border-box; padding-left: 36px;">
+                <select v-model="txForm.toAccountId" class="form-select" style="min-width: 0; width: 100%; height: 36px; min-height: 36px; font-size: 13px; box-sizing: border-box; padding-left: 36px; padding-right: 28px;">
                   <template v-for="sec in groupedTxAccountSections" :key="sec.key">
                     <optgroup v-if="sec.isGroup" :label="sec.label">
                       <option v-for="item in sec.items" :key="item.id" :value="item.id" :disabled="item.id === txForm.accountId">
-                        {{ item.label }} (¥{{ formatNumber(item.balance) }})
+                        {{ item.label }}
                       </option>
                     </optgroup>
                     <option v-else :value="sec.items[0].id" :disabled="sec.items[0].id === txForm.accountId">
-                      {{ sec.items[0].label }} (¥{{ formatNumber(sec.items[0].balance) }})
+                      {{ sec.items[0].label }}
                     </option>
                   </template>
                 </select>
@@ -367,7 +367,7 @@
                 style="width: 100%; padding: 8px 12px; border: 1.5px dashed var(--border-subtle); border-radius: 10px; background: var(--bg-card); color: var(--text-main); font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; transition: all 0.2s ease; touch-action: manipulation;"
               >
                 <app-icon name="camera" :size="18" />
-                <span>拍照 / 从相册选择凭据图片 (Canvas 强力压缩)</span>
+                <span>拍照 / 从相册选择凭据图片</span>
               </label>
             </div>
 
@@ -424,7 +424,7 @@
             </div>
             <div style="font-size: 13px; font-weight: 700; color: var(--text-main); margin-top: 4px; display: flex; align-items: center; justify-content: center; gap: 6px;">
               <img v-if="getCategoryImg(selectedTx.category)" :src="getCategoryImg(selectedTx.category)" class="w-10 h-10 object-contain" style="width: 22px; height: 22px;" :alt="selectedTx.category" />
-              <span v-else>{{ getCategoryEmoji(selectedTx.category) }}</span>
+              <app-icon v-else name="tag" :size="16" />
               <span>{{ selectedTx.category }}</span>
             </div>
           </div>
@@ -496,17 +496,17 @@
         </div>
 
         <div class="modal-footer" style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
-          <button class="btn-sm danger" @click="deleteAndCloseTxDetail(selectedTx)">
+          <button class="btn-sm danger" style="height: 36px; padding: 0 12px; border-radius: 8px; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; gap: 4px;" @click="deleteAndCloseTxDetail(selectedTx)">
             <app-icon name="trash" :size="13" /> 删除
           </button>
           <div style="display: flex; align-items: center; gap: 8px;">
-            <button v-if="selectedTx.type === 'expense'" class="btn-sm" style="padding: 7px 11px; font-size: 12px; color: #0284c7; border-color: rgba(14,165,233,0.4);" @click="openRefundForTx(selectedTx)">
+            <button v-if="selectedTx.type === 'expense'" class="btn-sm" style="height: 36px; padding: 0 12px; border-radius: 8px; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; color: #0284c7; border-color: rgba(14,165,233,0.4);" @click="openRefundForTx(selectedTx)">
               <app-icon name="undo" :size="13" /> 退款冲销
             </button>
-            <button class="btn-secondary" style="padding: 8px 14px;" @click="openEditTxModal(selectedTx)">
+            <button class="btn-secondary" style="height: 36px; padding: 0 14px; border-radius: 8px; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; gap: 4px;" @click="openEditTxModal(selectedTx)">
               <app-icon name="edit" :size="13" /> 编辑
             </button>
-            <button class="btn-primary" @click="showTxDetailModal = false">
+            <button class="btn-primary" style="height: 36px; padding: 0 14px; border-radius: 8px; font-size: 13px; display: inline-flex; align-items: center; justify-content: center;" @click="showTxDetailModal = false">
               关闭
             </button>
           </div>
