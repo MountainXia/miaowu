@@ -147,9 +147,11 @@
       border-color: #334155;
       background: rgba(30, 41, 59, 0.85);
     }
-    body[data-theme="business"] .sub-account-card {
+    body[data-theme="business"] .sub-account-card,
+    body[data-theme="business"] .acc-type-pill {
       background: rgba(15, 23, 42, 0.85);
       border-color: #334155;
+      color: var(--text-secondary);
     }
     body[data-theme="business"] .form-input::placeholder,
     body[data-theme="business"] .form-select::placeholder {
@@ -1343,11 +1345,28 @@
       background: var(--bg-card);
       border: 1px solid var(--border-subtle);
       border-radius: 16px;
-      padding: 16px;
+      padding: 18px 16px;
+      min-height: 84px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      justify-content: center;
+      gap: 8px;
       transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .acc-type-pill {
+      display: inline-flex;
+      align-items: center;
+      height: 22px;
+      padding: 0 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .account-card:hover {
@@ -3499,9 +3518,9 @@
         touch-action: manipulation;
       }
       .analytics-footer-note {
-        flex-direction: column;
-        align-items: flex-start !important;
-        gap: 4px;
+        flex-direction: row;
+        align-items: center;
+        gap: 8px;
         font-size: 11px;
       }
       input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),

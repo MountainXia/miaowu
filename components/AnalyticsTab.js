@@ -139,9 +139,9 @@
             </div>
           </div>
 
-          <div class="analytics-footer-note" style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 11px; color: var(--text-muted);">
-            <span>包含{{ analyticsTimeMode === 'year' ? '全年' : '当月' }}所有支出与收入 (含纯流水)</span>
-            <span>共 {{ monthlyAnalytics.totalCount }} 笔流水<span v-if="monthlyAnalytics.pureCount > 0"> (含 {{ monthlyAnalytics.pureCount }} 笔纯流水)</span></span>
+          <div class="analytics-footer-note" style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; font-size: 11px; color: var(--text-muted); white-space: nowrap;">
+            <span style="flex-shrink: 0;">含纯流水收支</span>
+            <span style="overflow: hidden; text-overflow: ellipsis;">共 {{ monthlyAnalytics.totalCount }} 笔<span v-if="monthlyAnalytics.pureCount > 0"> (含 {{ monthlyAnalytics.pureCount }} 笔纯流水)</span></span>
           </div>
         </div>
 
