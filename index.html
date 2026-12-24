@@ -34,13 +34,13 @@
   <script src="./components/CsvImportModal.js?v=6.4.3"></script>
   <script src="./components/SettingsModal.js?v=6.4.18"></script>
   <script src="./components/AnalyticsTab.js?v=6.4.18"></script>
-  <script src="./components/TxModals.js?v=6.4.18"></script>
+  <script src="./components/TxModals.js?v=6.4.19"></script>
   <script src="./components/AccountModals.js?v=6.4.10"></script>
   <script src="./data/changelog.js?v=6.4.18"></script>
   <script src="./utils/financeCalc.js?v=6.4.2"></script>
   <script src="./utils/csvImporter.js?v=6.3.3"></script>
 
-  <link rel="stylesheet" href="./styles/main.css?v=6.4.18">
+  <link rel="stylesheet" href="./styles/main.css?v=6.4.19">
 </head>
 <body>
   <div id="app">
@@ -9205,7 +9205,10 @@
               }
             }
             if (detailAmt === null) {
-              const cm = compactText.replace(/[,，]/g, '.').match(/(?:^|[\s\n])([+\-－—–]?)\s*[¥￥$]?\s*(\d{1,6}\.\d{2})(?:[\s\n]|$)/);
+              const cm = compactText
+                .replace(/[,，]/g, '.')
+                .replace(/(\d)\s*\.\s*(\d{2})/g, '$1.$2')
+                .match(/(?:^|[\s\n])([+\-－—–]?)\s*[¥￥$]?\s*(\d{1,6}\.\d{2})(?:[\s\n]|$)/);
               if (cm) {
                 const val = parseFloat(cm[2]);
                 if (!isNaN(val) && val > 0 && val < 500000) {
