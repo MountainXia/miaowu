@@ -627,7 +627,7 @@
           <div v-for="(item, idx) in batchTxList" :key="item.id" class="batch-item-card">
             <div class="batch-item-header">
               <div style="display: flex; align-items: center; gap: 8px;">
-                <span class="batch-item-idx">#{{ idx + 1 }}</span>
+                <span class="batch-item-idx">第 {{ idx + 1 }} 笔</span>
                 <button
                   type="button"
                   class="batch-type-pill"
@@ -651,11 +651,12 @@
                   v-model="item.note"
                   class="form-input"
                   placeholder="商户名或备注说明..."
+                  style="height: 36px; min-height: 36px; border-radius: 8px; box-sizing: border-box;"
                 />
               </div>
               <div class="form-group" style="margin-bottom: 0;">
                 <label class="form-label" style="font-size: 11px;">业务分类</label>
-                <select v-model="item.category" class="form-select" style="font-size: 13px; font-weight: 600; height: 38px; min-height: 38px; max-height: 38px; line-height: normal; padding: 0 28px 0 10px;">
+                <select v-model="item.category" class="form-select" style="font-size: 13px; font-weight: 600; height: 36px; min-height: 36px; max-height: 36px; border-radius: 8px; line-height: normal; padding: 0 28px 0 10px; box-sizing: border-box;">
                   <option v-for="c in (item.type === 'income' ? incomeCategories : expenseCategories)" :key="c.name" :value="c.name">
                     {{ c.name }}
                   </option>
@@ -663,7 +664,7 @@
               </div>
               <div class="form-group" style="margin-bottom: 0;">
                 <label class="form-label" style="font-size: 11px;">金额 (¥)</label>
-                <div class="input-amount-wrapper">
+                <div class="input-amount-wrapper" style="height: 36px; min-height: 36px; border-radius: 8px; box-sizing: border-box;">
                   <span class="input-amount-symbol" style="font-size: 14px;">¥</span>
                   <input
                     type="number"
@@ -671,7 +672,7 @@
                     v-model.number="item.amount"
                     class="form-input amount-input"
                     placeholder="0.00"
-                    style="font-size: 15px; font-weight: 700;"
+                    style="font-size: 15px; font-weight: 700; height: 34px; min-height: 34px;"
                   />
                 </div>
               </div>

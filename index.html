@@ -27,20 +27,20 @@
   <script src="./db.js?v=5"></script>
   <script src="./icloudSync.js"></script>
   <script src="./biometricLock.js"></script>
-  <script src="./utils/catButlerParser.js?v=6.4.15"></script>
+  <script src="./utils/catButlerParser.js?v=6.4.16"></script>
   <script src="./components/AppIcon.js?v=6.4.2"></script>
-  <script src="./components/CatButler.js?v=6.4.14"></script>
+  <script src="./components/CatButler.js?v=6.4.17"></script>
   <script src="./components/GuideModal.js?v=6.3.2"></script>
   <script src="./components/CsvImportModal.js?v=6.4.3"></script>
   <script src="./components/SettingsModal.js?v=6.4.12"></script>
-  <script src="./components/AnalyticsTab.js?v=6.4.10"></script>
-  <script src="./components/TxModals.js?v=6.4.13"></script>
+  <script src="./components/AnalyticsTab.js?v=6.4.16"></script>
+  <script src="./components/TxModals.js?v=6.4.16"></script>
   <script src="./components/AccountModals.js?v=6.4.10"></script>
-  <script src="./data/changelog.js?v=6.4.15"></script>
+  <script src="./data/changelog.js?v=6.4.17"></script>
   <script src="./utils/financeCalc.js?v=6.4.2"></script>
   <script src="./utils/csvImporter.js?v=6.3.3"></script>
 
-  <link rel="stylesheet" href="./styles/main.css?v=6.4.12">
+  <link rel="stylesheet" href="./styles/main.css?v=6.4.17">
 </head>
 <body>
   <div id="app">
@@ -842,17 +842,23 @@
                 + 自定义
               </button>
             </div>
-            <div v-if="showMoyuTagInput" style="display: flex; gap: 6px; margin-bottom: 10px; align-items: center;">
+            <div v-if="showMoyuTagInput" style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; padding: 8px 10px; border-radius: 8px; background: var(--bg-subtle); border: 1px solid var(--border-subtle);">
               <input
                 type="text"
                 v-model="newMoyuTagInput"
                 class="form-input"
                 maxlength="12"
-                placeholder="输入摸鱼分类名（如：带薪学习）"
-                style="flex: 1; height: 30px; font-size: 12px; padding: 0 10px;"
-                @keyup.enter="addCustomMoyuTag"
+                placeholder="输入摸鱼类型名（如：带薪学习）"
+                style="width: 100%; height: 34px; font-size: 12px; padding: 0 10px; border-radius: 8px; box-sizing: border-box;"
+                @keyup.enter="addCustomMoyuTag(false)"
               />
-              <button type="button" class="btn-primary" style="height: 30px; padding: 0 12px; font-size: 11.5px; border-radius: 8px;" @click="addCustomMoyuTag">添加</button>
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                <span style="font-size: 11px; color: var(--text-muted);">已存 {{ customMoyuTags.length }}/8 个常用词条</span>
+                <div style="display: flex; gap: 6px;">
+                  <button type="button" class="btn-sm" style="height: 28px; padding: 0 10px; font-size: 11.5px; border-radius: 8px;" @click="addCustomMoyuTag(false)">仅本次临时</button>
+                  <button type="button" class="btn-primary" style="height: 28px; padding: 0 10px; font-size: 11.5px; border-radius: 8px;" @click="addCustomMoyuTag(true)">添加到词条</button>
+                </div>
+              </div>
             </div>
 
             <!-- 正在摸鱼实时提示 -->
@@ -1367,7 +1373,7 @@
         </div>
 
         <!-- 分类筛选小药丸 -->
-        <div class="filter-pills">
+        <div class="filter-pills accounts-filter-pills">
           <button
             class="pill"
             :class="{ active: selectedAccountCategory === 'all' }"
@@ -1415,12 +1421,13 @@
           >
             <!-- 默认极简一行：图标 · 名称(含子账户折叠) · 金额 · ⋯ -->
             <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
-              <div style="display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1;">
-                <div class="acc-icon" style="width: 34px; height: 34px; flex-shrink: 0;">
+              <div style="display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1;">
+                <div class="acc-icon" style="width: 40px; height: 40px; border-radius: 12px; flex-shrink: 0;">
                   <img v-if="getAccountIconImg(group.parent)" :src="getAccountIconImg(group.parent)" class="w-10 h-10 object-contain" :alt="group.parent.name" />
                   <span v-else>{{ group.parent.icon || getAccountEmoji(group.parent.type) }}</span>
                 </div>
-                <span style="font-size: 14px; font-weight: 800; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ group.parent.name }}</span>
+                <span style="font-size: 15px; font-weight: 800; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ group.parent.name }}</span>
+                <span class="acc-type-pill">{{ getAccountTypeLabel(group.parent.type) }}</span>
                 <button
                   v-if="group.allChildren.length > 0"
                   type="button"
@@ -1435,7 +1442,7 @@
               </div>
               <div style="display: flex; align-items: center; gap: 4px; flex-shrink: 0;">
                 <span
-                  style="font-size: 15px; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums;"
+                  style="font-size: 16px; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums;"
                   :style="{
                     color: (group.allChildren.length === 0 && group.parent.type === 'credit' && group.parent.balance > 0)
                       ? '#10b981'
@@ -1457,7 +1464,7 @@
             </div>
 
             <!-- 借出 / 借入紧凑摘要（严格单行精简展示） -->
-            <div v-if="isLoanAccountType(group.parent.type) && group.allChildren.length === 0 && (group.parent.counterparty || group.parent.lendDate || group.parent.dueDate || Number(group.parent.annualRate) > 0)" style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 5px; padding-left: 43px; font-size: 11px; color: var(--text-muted); line-height: 1.4; white-space: nowrap;">
+            <div v-if="isLoanAccountType(group.parent.type) && group.allChildren.length === 0 && (group.parent.counterparty || group.parent.lendDate || group.parent.dueDate || Number(group.parent.annualRate) > 0)" style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 2px; padding-left: 48px; font-size: 11px; color: var(--text-muted); line-height: 1.4; white-space: nowrap;">
               <span style="overflow: hidden; text-overflow: ellipsis;">
                 <template v-if="group.parent.counterparty">{{ group.parent.counterparty }}</template><template v-if="group.parent.dueDate">{{ (group.parent.counterparty ? ' · ' : '') + (getLoanMetaLabel(group.parent).includes('逾期') ? getLoanMetaLabel(group.parent).match(/已逾期 \d+ 天/)[0].replace('已', '').replace(' ', '') : (getLoanMetaLabel(group.parent).includes('今日到期') ? '今日到期' : (Number(group.parent.dueDate.slice(5,7)) + '月' + Number(group.parent.dueDate.slice(8,10)) + '日到期'))) }}</template><template v-else-if="group.parent.lendDate">{{ (group.parent.counterparty ? ' · ' : '') + getLoanMetaLabel(group.parent).split(' · ')[0] }}</template><template v-if="Number(group.parent.annualRate) > 0">{{ (group.parent.counterparty || group.parent.dueDate || group.parent.lendDate ? ' · ' : '') + '年化' + group.parent.annualRate + '%' }}</template>
               </span>
@@ -1467,7 +1474,7 @@
             </div>
 
             <!-- 信用卡紧凑摘要（严格单行精简展示，与原型一致） -->
-            <div v-if="group.parent.type === 'credit' && group.allChildren.length === 0" style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 5px; padding-left: 43px; font-size: 11px; color: var(--text-muted); line-height: 1.4; white-space: nowrap;">
+            <div v-if="group.parent.type === 'credit' && group.allChildren.length === 0" style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 2px; padding-left: 48px; font-size: 11px; color: var(--text-muted); line-height: 1.4; white-space: nowrap;">
               <span style="overflow: hidden; text-overflow: ellipsis;">
                 <template v-if="group.parent.billingDay && group.parent.repaymentDay">
                   {{ getAccountDisplayBalance(group.parent) < 0 && getCreditCardCycleInfo(group.parent).hasCycleSplit ? ((getCreditCardCycleInfo(group.parent).isCurrentSettled ? '下期' : '本期') + getCreditCardCycleInfo(group.parent).effectiveRepayMonthLabel + '还') : (group.parent.billingDay + '日出账 · ' + group.parent.repaymentDay + '日还') }}<template v-if="getAccountDisplayBalance(group.parent) < 0 && getCreditCardCycleInfo(group.parent).hasCycleSplit && getCreditCardCycleInfo(group.parent).isCurrentSettled && getCreditCardCycleInfo(group.parent).nextUnbilled > 0"> · 未出 ¥{{ hideAmount ? '•••' : formatNumber(getCreditCardCycleInfo(group.parent).nextUnbilled) }}</template><template v-else-if="group.parent.creditLimit > 0"> · 可用 ¥{{ hideAmount ? '•••' : formatNumber(getCreditCardRemainingLimit(group.parent)) }}</template>
@@ -2222,14 +2229,12 @@
           </div>
         </div>
 
-        <div style="padding: 12px 14px; border-radius: 12px; background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.25); display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-          <div>
-            <div style="font-size: 11.5px; color: var(--text-muted); font-weight: 600;">当前待回款总额 ({{ pendingReimbursementCount }} 项)</div>
-            <div style="font-size: 22px; font-weight: 900; color: #d97706; margin-top: 2px;">
-              {{ hideAmount ? '••••' : '¥ ' + formatNumber(pendingReimbursementTotal) }}
-            </div>
+        <div style="padding: 12px 14px; border-radius: 12px; background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.25); display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px;">
+          <div style="font-size: 11.5px; color: var(--text-muted); font-weight: 600;">当前待回款总额 ({{ pendingReimbursementCount }} 项)</div>
+          <div style="font-size: 22px; font-weight: 900; color: #d97706; white-space: nowrap;">
+            {{ hideAmount ? '••••' : '¥ ' + formatNumber(pendingReimbursementTotal) }}
           </div>
-          <div style="font-size: 11px; color: var(--text-muted); text-align: right; line-height: 1.45; max-width: 185px;">
+          <div style="font-size: 11px; color: var(--text-muted); line-height: 1.45;">
             含待报销流水与借出款账户，核销/收回后同步恢复可用现金
           </div>
         </div>
@@ -2893,7 +2898,7 @@
             }
           }
         });
-        const currentVersion = ref('v6.4.5');
+        const currentVersion = ref('v6.4.6');
         const versionHistoryList = window.MIAOWU_VERSION_HISTORY || [];
 
         // 当前运行版本对应的发布时间 (自动与最新版本历程保持同步)
@@ -3243,7 +3248,14 @@
             return Array.isArray(parsed) ? parsed.filter(t => typeof t === 'string' && t.trim() && !DEFAULT_MOYU_TAGS.includes(t.trim())) : [];
           } catch (_) { return []; }
         })());
-        const moyuTags = computed(() => [...DEFAULT_MOYU_TAGS, ...customMoyuTags.value]);
+        const tempMoyuTag = ref('');
+        const moyuTags = computed(() => {
+          const base = [...DEFAULT_MOYU_TAGS, ...customMoyuTags.value];
+          if (tempMoyuTag.value && !base.includes(tempMoyuTag.value)) {
+            base.push(tempMoyuTag.value);
+          }
+          return base;
+        });
         const selectedMoyuTag = ref(DEFAULT_MOYU_TAGS[0]);
         const showMoyuTagInput = ref(false);
         const newMoyuTagInput = ref('');
@@ -3257,20 +3269,31 @@
           const mins = moyuQuickUnit.value === 'hour' ? Math.round(val * 60) : Math.round(val);
           return Math.max(1, Math.min(1440, mins || 1));
         });
-        function addCustomMoyuTag() {
+        function addCustomMoyuTag(persist = true) {
           const tag = String(newMoyuTagInput.value || '').trim();
           if (!tag) {
-            showToast('请输入自定义分类名称', 'warning');
+            showToast('请输入自定义摸鱼类型', 'warning');
             return;
           }
-          if (moyuTags.value.includes(tag)) {
+          if (DEFAULT_MOYU_TAGS.includes(tag) || customMoyuTags.value.includes(tag)) {
             selectedMoyuTag.value = tag;
             newMoyuTagInput.value = '';
             showMoyuTagInput.value = false;
             return;
           }
-          customMoyuTags.value.push(tag);
-          try { localStorage.setItem(MOYU_CUSTOM_TAGS_KEY, JSON.stringify(customMoyuTags.value)); } catch (_) {}
+          if (persist) {
+            if (customMoyuTags.value.length >= 8) {
+              showToast('常用词条最多 8 个，已转为本次临时使用', 'warning');
+              tempMoyuTag.value = tag;
+            } else {
+              customMoyuTags.value.push(tag);
+              try { localStorage.setItem(MOYU_CUSTOM_TAGS_KEY, JSON.stringify(customMoyuTags.value)); } catch (_) {}
+              showToast(`已添加到常用词条：${tag}`);
+            }
+          } else {
+            tempMoyuTag.value = tag;
+            showToast(`已临时选用：${tag}`);
+          }
           selectedMoyuTag.value = tag;
           newMoyuTagInput.value = '';
           showMoyuTagInput.value = false;
@@ -8132,12 +8155,29 @@
           } catch (_) {}
         }
 
-        function switchTab(tab) {
+        function scrollActiveAccountPillIntoView() {
+          try {
+            const bar = document.querySelector('.accounts-filter-pills');
+            const activePill = bar && bar.querySelector('.pill.active');
+            if (activePill && typeof activePill.scrollIntoView === 'function') {
+              activePill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+            }
+          } catch (_) {}
+        }
+
+        function switchTab(tab, opts = {}) {
           blurActiveInput();
+          if (tab === 'accounts' && !opts.keepAccountFilter) {
+            selectedAccountCategory.value = 'all';
+            accountSearchKeyword.value = '';
+          }
           currentTab.value = tab;
           triggerHaptic('light');
           nextTick(() => {
             scrollPageToTop();
+            if (tab === 'accounts') {
+              scrollActiveAccountPillIntoView();
+            }
             if (typeof requestAnimationFrame === 'function') {
               requestAnimationFrame(scrollPageToTop);
             }
@@ -8236,11 +8276,12 @@
             const qt = payload.queryType || '';
             const qst = payload.querySubType || '';
             if (qt === 'networth') {
-              switchTab('accounts');
+              switchTab('accounts', { keepAccountFilter: true });
               if (payload.filterAccountGroup === 'debt') {
                 selectedAccountCategory.value = 'credit';
               }
               accountSearchKeyword.value = (payload.filterKeyword || '').toLowerCase();
+              nextTick(() => scrollActiveAccountPillIntoView());
             } else if (qst === 'recurring_list' || qt === 'recurring') {
               analyticsSubView.value = 'recurring';
               switchTab('analytics');
@@ -8947,7 +8988,9 @@
 
           function isIgnoredLine(l, nextL = '') {
             if (!l) return true;
-            if (/^(全部账单|收支统计|收支分析|搜索交易记录|查找交易|[A-Za-z0-9\s!>]+$)/.test(l)) return true;
+            if (/^(全部账单|账单详情|收支统计|收支分析|搜索交易记录|查找交易|[A-Za-z0-9\s!>]+$)/.test(l)) return true;
+            if (/^\d{1,2}:\d{2}\b/.test(l) && /(?:5G|4G|Wi-?Fi|全部账单|点餐|\d{2,4})/.test(l)) return true;
+            if (/(?:^|\s)(?:5G|4G)(?:\s|$)/.test(l) && l.length < 32) return true;
 
             const hasSignedAmt = /([+\-－—–~一_])\s*[¥￥$]?\s*\d+(\.\d{1,2})?/.test(l);
             const hasIncomeWord = /转\s*入|零\s*钱\s*通|收\s*益|利\s*息|分\s*红|转\s*账|余\s*额\s*宝|理\s*财/.test(l) || /投资理财/.test(nextL);
@@ -9132,6 +9175,53 @@
             return results;
           }
 
+          // 5.15 单笔账单详情页识别（微信/支付宝账单详情截图：商户在上、独立行 -15.00 在下）
+          const isBillDetailPage = /(?:当前状态|支付成功|支付时间|交易时间|交易单号|商户单号|商户全称|支付方式|账单服务|收单机构)/.test(text);
+          if (isBillDetailPage) {
+            let detailAmt = null;
+            let detailType = 'expense';
+            let detailAmtIdx = -1;
+            for (let i = 0; i < rawLines.length; i++) {
+              const l = rawLines[i].replace(/\s+/g, '');
+              const m = l.match(/^([+\-－—–]?)[¥￥$]?(\d+(?:\.\d{1,2})?)$/);
+              if (m) {
+                const numStr = m[2];
+                const val = parseFloat(numStr);
+                // 排除状态栏电量/时间数字，优先带小数点或带正负号的独立金额行
+                if (!isNaN(val) && val > 0 && val < 500000 && (m[1] || numStr.includes('.'))) {
+                  detailAmt = val;
+                  detailType = m[1] === '+' ? 'income' : 'expense';
+                  detailAmtIdx = i;
+                  break;
+                }
+              }
+            }
+            if (detailAmt !== null) {
+              let detailMerchant = '';
+              for (let j = detailAmtIdx - 1; j >= 0; j--) {
+                const cand = rawLines[j].replace(/([一-龥])\s+([一-龥])/g, '$1$2').trim();
+                if (!cand || isIgnoredLine(cand)) continue;
+                if (/^(美团|点餐|美团点餐|支付宝|微信支付|微信)$/.test(cand) && j > 0) continue;
+                if (/[\u4e00-\u9fa5]{2,}/.test(cand)) {
+                  detailMerchant = cleanMerchantName(cand);
+                  break;
+                }
+              }
+              if (!detailMerchant) {
+                const fullM = text.match(/(?:商户全称|商品|收款方)[\s:：]+([^\r\n]+)/);
+                if (fullM) detailMerchant = fullM[1].replace(/^商户[_\-\s]*/, '').trim();
+              }
+              results.push({
+                id: Date.now(),
+                note: detailMerchant || '账单消费',
+                amount: detailAmt,
+                type: detailType,
+                category: detailType === 'income' ? '其他收入' : getCategory(detailMerchant || text)
+              });
+              return results;
+            }
+          }
+
           // 5.2 单张纸质消费小票兜底匹配 (超市/便利店/餐厅消费小票)
           let merchantName = '';
           for (let i = 0; i < Math.min(rawLines.length, 5); i++) {
@@ -9272,8 +9362,9 @@
               showBatchModal.value = true;
               showToast(`OCR 识别成功，提取出 ${parsedList.length} 笔流水！`);
             } else {
-              // 交互兜底：未能精确提取时，依然展示核对窗口提供 1 行供用户填写
-              const cleanFirstLine = (recognizedText.slice(0, 30) || '小票消费').replace(/[\r\n\t]+/g, ' ').trim();
+              // 交互兜底：未能精确提取时，跳过顶部状态栏噪点行，展示核对窗口供用户补全
+              const fallbackLines = (recognizedText || '').split(/\r?\n/).map(s => s.trim()).filter(s => s && !/^\d{1,2}:\d{2}\b/.test(s) && !/(?:5G|4G|全部账单|账单详情)/.test(s));
+              const cleanFirstLine = ((fallbackLines[0] || recognizedText.slice(0, 30) || '小票消费')).replace(/[\r\n\t]+/g, ' ').trim().slice(0, 30);
               batchTxList.value = [
                 { id: Date.now(), note: cleanFirstLine, amount: '', type: 'expense', category: '餐饮美食' }
               ];

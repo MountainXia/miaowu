@@ -2083,7 +2083,7 @@
     if (!hasMoyuWord) return null;
 
     // 1. 开始/结束摸鱼计时
-    if (/^(?:开始摸鱼|我要摸鱼|摸鱼打卡)$/.test(raw)) {
+    if (/^(?:摸鱼|开始摸鱼|我要摸鱼|摸鱼打卡)$/.test(raw)) {
       return { isMoyu: true, mode: 'start' };
     }
     if (/^(?:结束摸鱼|摸鱼结束|停止摸鱼)$/.test(raw)) {

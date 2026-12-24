@@ -1368,6 +1368,30 @@
         } catch (_) {}
       }
 
+      function applyCustomMoyuTagInControl(msg, persist) {
+        if (!msg || msg.status !== 'running') return;
+        const tag = String(msg.customTagInput || '').trim();
+        if (!tag) return;
+        if (!Array.isArray(msg.tags)) msg.tags = [];
+        if (!msg.tags.includes(tag)) msg.tags.push(tag);
+        if (persist) {
+          try {
+            const raw = JSON.parse(localStorage.getItem('cat_moyu_custom_tags') || '[]');
+            const list = Array.isArray(raw) ? raw.filter(t => typeof t === 'string' && t.trim()) : [];
+            if (!list.includes(tag)) {
+              if (list.length < 8) {
+                list.push(tag);
+                localStorage.setItem('cat_moyu_custom_tags', JSON.stringify(list));
+              }
+              msg.customCount = list.length;
+            }
+          } catch (_) {}
+        }
+        msg.customTagInput = '';
+        msg.showCustomInput = false;
+        selectMoyuTagInButler(msg, tag);
+      }
+
       function formatMoyuDurLabel(rec) {
         if (!rec) return '';
         const sec = Number(rec.seconds || 0);
@@ -1932,14 +1956,23 @@
               return;
             }
             const MOYU_TAGS = ['蹲坑放空', '续命发呆', '刷刷手机', '闲聊摸鱼', '零食补给', '活动活动'];
-            const matchedTag = MOYU_TAGS.find(t => text.includes(t)) || '闲聊摸鱼';
+            let customTags = [];
+            try {
+              const rawCustom = JSON.parse(localStorage.getItem('cat_moyu_custom_tags') || '[]');
+              if (Array.isArray(rawCustom)) customTags = rawCustom.filter(t => typeof t === 'string' && t.trim() && !MOYU_TAGS.includes(t.trim()));
+            } catch (_) {}
+            const allTags = [...MOYU_TAGS, ...customTags];
+            const matchedTag = allTags.find(t => text.includes(t)) || '闲聊摸鱼';
             emit('action', { type: 'start_moyu', tag: matchedTag });
             messages.value.push({
               role: 'cat',
               type: 'moyu_control_card',
-              tags: MOYU_TAGS,
+              tags: allTags,
               selectedTag: matchedTag,
-              status: 'running'
+              status: 'running',
+              showCustomInput: false,
+              customTagInput: '',
+              customCount: customTags.length
             });
             scrollBottom();
             return;
@@ -2633,7 +2666,7 @@
         selectDraftAccountType, selectDraftAccountIcon, switchDraftCreditToOverpay, confirmAccountCard, cancelAccountCard,
         confirmRecurringCard, cancelRecurringCard, logRecurringFromButler, logQueryRecurringItem,
         confirmPhysicalCard, cancelPhysicalCard, confirmTransferCard, cancelTransferCard,
-        settleReimbursementFromButler, triggerButlerAction, runQuickExample, selectMoyuTagInButler, stopMoyuFromButler,
+        settleReimbursementFromButler, triggerButlerAction, runQuickExample, selectMoyuTagInButler, applyCustomMoyuTagInControl, stopMoyuFromButler,
         sharePreview, openQueryDetail, confirmMoyuQuickCard, ignoreMissingTransferTarget, createMissingTransferTarget, openShareCardPreview, redrawShareCard, closeShareCard, downloadShareCard, shareCardToSystem,
         resolveDuplicateMerge, resolveA1CreateSubAccount, resolveA1MergeExistingChild, resolveA2ConvertToSubAccount,
         dismissDuplicateModalForRename, resolveMigrationConfirm, dismissMigrationModal,
@@ -2657,16 +2690,23 @@
       <div class="cb-head">
         <img :src="AVATAR" alt="">
         <div><div class="cb-title">喵管家</div><div class="cb-sub">记账 · 查账 · 发「帮助」看功能</div></div>
-        <select
+        <div
           v-if="books && books.length"
-          v-model="lockedBook"
-          style="margin-left:auto;margin-right:6px;max-width:128px;padding:3px 8px;border-radius:9999px;border:1px solid rgba(99,102,241,.28);background:rgba(99,102,241,.1);color:#4f46e5;font-size:11px;font-weight:700;cursor:pointer;"
+          style="position:relative;margin-left:auto;margin-right:6px;display:inline-flex;align-items:center;height:28px;padding:0 10px;border-radius:999px;border:1px solid var(--border-subtle);background:var(--bg-subtle);color:var(--text-main);font-size:12px;font-weight:600;white-space:nowrap;flex-shrink:0;gap:4px;"
           title="选择默认入账账本"
         >
-          <option value="">自动账本</option>
-          <option value="__daily__">锁定: 日常</option>
-          <option v-for="bk in books" :key="'hd-' + bk" :value="bk">锁定: {{ bk }}</option>
-        </select>
+          <span>{{ lockedBook === '__daily__' ? '日常' : (lockedBook || '自动账本') }}</span>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="color:var(--text-muted);flex-shrink:0;" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+          <select
+            v-model="lockedBook"
+            aria-label="选择默认入账账本"
+            style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:12px;"
+          >
+            <option value="">自动账本</option>
+            <option value="__daily__">日常</option>
+            <option v-for="bk in books" :key="'hd-' + bk" :value="bk">{{ bk }}</option>
+          </select>
+        </div>
         <button class="cb-close" @click="closeSheet">×</button>
       </div>
 
@@ -3049,6 +3089,32 @@
                   >
                     {{ tg }}
                   </button>
+                  <button
+                    v-if="msg.status === 'running'"
+                    type="button"
+                    class="cb-type-pill"
+                    style="padding:5px 9px;font-size:11.5px;border-style:dashed;"
+                    :class="{ 'cb-selected': msg.showCustomInput }"
+                    @click="msg.showCustomInput = !msg.showCustomInput"
+                  >
+                    + 自定义
+                  </button>
+                </div>
+                <div v-if="msg.showCustomInput && msg.status === 'running'" style="margin-bottom:10px;padding:8px 10px;border-radius:8px;background:var(--bg-subtle);border:1px solid var(--border-subtle);display:flex;flex-direction:column;gap:6px;">
+                  <input
+                    v-model="msg.customTagInput"
+                    type="text"
+                    maxlength="12"
+                    placeholder="输入自定义类型（如：带薪学习）"
+                    style="width:100%;height:34px;padding:0 10px;border-radius:8px;border:1px solid var(--border-subtle);background:var(--input-bg,var(--bg-card));color:var(--text-main);font-size:12px;box-sizing:border-box;"
+                  />
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                    <span style="font-size:11px;color:var(--text-muted);">已存 {{ msg.customCount || 0 }}/8 个词条</span>
+                    <div style="display:flex;gap:6px;">
+                      <button type="button" class="cb-btn" style="height:28px;padding:0 10px;font-size:11.5px;border-radius:8px;" @click="applyCustomMoyuTagInControl(msg, false)">仅本次临时</button>
+                      <button type="button" class="cb-btn cb-btn-primary" style="height:28px;padding:0 10px;font-size:11.5px;border-radius:8px;" @click="applyCustomMoyuTagInControl(msg, true)">添加到词条</button>
+                    </div>
+                  </div>
                 </div>
                 <button
                   v-if="msg.status === 'running'"
