@@ -8979,18 +8979,23 @@
 
           const rawLines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
           if (rawLines.length === 0) return [];
+          const compactText = text
+            .replace(/([\u4e00-\u9fa5])\s+([\u4e00-\u9fa5])/g, '$1$2')
+            .replace(/([\u4e00-\u9fa5])\s+([\u4e00-\u9fa5])/g, '$1$2');
 
           const results = [];
-          const isPaperReceipt = /欢迎光临|谢谢惠顾|收银员|销售凭单|结账单|凭条/.test(text);
+          const isPaperReceipt = /欢迎光临|谢谢惠顾|收银员|销售凭单|结账单|凭条/.test(compactText);
+          const isBillDetailPage = !isPaperReceipt && /(?:当前状态|支付成功|支付时间|交易时间|交易单号|商户单号|商户全称|支付方式|账单服务|收单机构)/.test(compactText);
 
           let lastRecordedMerchant = '';
           let lastRecordedLineIndex = -999;
 
           function isIgnoredLine(l, nextL = '') {
             if (!l) return true;
-            if (/^(全部账单|账单详情|收支统计|收支分析|搜索交易记录|查找交易|[A-Za-z0-9\s!>]+$)/.test(l)) return true;
-            if (/^\d{1,2}:\d{2}\b/.test(l) && /(?:5G|4G|Wi-?Fi|全部账单|点餐|\d{2,4})/.test(l)) return true;
-            if (/(?:^|\s)(?:5G|4G)(?:\s|$)/.test(l) && l.length < 32) return true;
+            const cl = l.replace(/([\u4e00-\u9fa5])\s+([\u4e00-\u9fa5])/g, '$1$2').replace(/([\u4e00-\u9fa5])\s+([\u4e00-\u9fa5])/g, '$1$2');
+            if (/^(全部账单|账单详情|收支统计|收支分析|搜索交易记录|查找交易|[A-Za-z0-9\s!>]+$)/.test(cl)) return true;
+            if (/^\d{1,2}:\d{2}\b/.test(cl) && /(?:5G|4G|Wi-?Fi|全部账单|点餐|\d{2,4})/i.test(cl)) return true;
+            if (/(?:^|\s)(?:5G|4G)(?:\s|$)/i.test(cl) && cl.length < 40) return true;
 
             const hasSignedAmt = /([+\-－—–~一_])\s*[¥￥$]?\s*\d+(\.\d{1,2})?/.test(l);
             const hasIncomeWord = /转\s*入|零\s*钱\s*通|收\s*益|利\s*息|分\s*红|转\s*账|余\s*额\s*宝|理\s*财/.test(l) || /投资理财/.test(nextL);
@@ -9048,7 +9053,7 @@
             return true;
           }
 
-          if (!isPaperReceipt) {
+          if (!isPaperReceipt && !isBillDetailPage) {
             for (let i = 0; i < rawLines.length; i++) {
               let line = rawLines[i];
               const nextLine = (i < rawLines.length - 1) ? rawLines[i + 1].trim() : '';
@@ -9175,14 +9180,17 @@
             return results;
           }
 
-          // 5.15 单笔账单详情页识别（微信/支付宝账单详情截图：商户在上、独立行 -15.00 在下）
-          const isBillDetailPage = /(?:当前状态|支付成功|支付时间|交易时间|交易单号|商户单号|商户全称|支付方式|账单服务|收单机构)/.test(text);
+          // 5.15 单笔账单详情页识别（微信/支付宝账单详情截图：商户在上、独立行 -15.00 在下，兼容 chi_sim 汉字间空格）
           if (isBillDetailPage) {
             let detailAmt = null;
             let detailType = 'expense';
             let detailAmtIdx = -1;
             for (let i = 0; i < rawLines.length; i++) {
-              const l = rawLines[i].replace(/\s+/g, '');
+              const l = rawLines[i]
+                .replace(/[,，]/g, '.')
+                .replace(/^[\s©®@■•★▲◆▼~`"'“”‘’]+/, '')
+                .replace(/^一(?=\s*\d)/, '-')
+                .replace(/\s+/g, '');
               const m = l.match(/^([+\-－—–]?)[¥￥$]?(\d+(?:\.\d{1,2})?)$/);
               if (m) {
                 const numStr = m[2];
@@ -9196,19 +9204,30 @@
                 }
               }
             }
+            if (detailAmt === null) {
+              const cm = compactText.replace(/[,，]/g, '.').match(/(?:^|[\s\n])([+\-－—–]?)\s*[¥￥$]?\s*(\d{1,6}\.\d{2})(?:[\s\n]|$)/);
+              if (cm) {
+                const val = parseFloat(cm[2]);
+                if (!isNaN(val) && val > 0 && val < 500000) {
+                  detailAmt = val;
+                  detailType = cm[1] === '+' ? 'income' : 'expense';
+                }
+              }
+            }
             if (detailAmt !== null) {
               let detailMerchant = '';
-              for (let j = detailAmtIdx - 1; j >= 0; j--) {
-                const cand = rawLines[j].replace(/([一-龥])\s+([一-龥])/g, '$1$2').trim();
+              const searchEnd = detailAmtIdx > 0 ? detailAmtIdx - 1 : Math.min(rawLines.length - 1, 6);
+              for (let j = searchEnd; j >= 0; j--) {
+                const cand = rawLines[j].replace(/([一-龥])\s+([一-龥])/g, '$1$2').replace(/([一-龥])\s+([一-龥])/g, '$1$2').trim();
                 if (!cand || isIgnoredLine(cand)) continue;
                 if (/^(美团|点餐|美团点餐|支付宝|微信支付|微信)$/.test(cand) && j > 0) continue;
-                if (/[\u4e00-\u9fa5]{2,}/.test(cand)) {
+                if (/[\u4e00-\u9fa5]{2,}/.test(cand) && !/^(当前状态|支付成功|支付时间|交易时间|收单机构|支付方式|交易单号|商户单号)/.test(cand)) {
                   detailMerchant = cleanMerchantName(cand);
                   break;
                 }
               }
               if (!detailMerchant) {
-                const fullM = text.match(/(?:商户全称|商品|收款方)[\s:：]+([^\r\n]+)/);
+                const fullM = compactText.match(/(?:商户全称|商品|收款方)[\s:：]+([^\r\n]+)/);
                 if (fullM) detailMerchant = fullM[1].replace(/^商户[_\-\s]*/, '').trim();
               }
               results.push({
@@ -9216,7 +9235,7 @@
                 note: detailMerchant || '账单消费',
                 amount: detailAmt,
                 type: detailType,
-                category: detailType === 'income' ? '其他收入' : getCategory(detailMerchant || text)
+                category: detailType === 'income' ? '其他收入' : getCategory(detailMerchant || compactText)
               });
               return results;
             }
@@ -9363,8 +9382,11 @@
               showToast(`OCR 识别成功，提取出 ${parsedList.length} 笔流水！`);
             } else {
               // 交互兜底：未能精确提取时，跳过顶部状态栏噪点行，展示核对窗口供用户补全
-              const fallbackLines = (recognizedText || '').split(/\r?\n/).map(s => s.trim()).filter(s => s && !/^\d{1,2}:\d{2}\b/.test(s) && !/(?:5G|4G|全部账单|账单详情)/.test(s));
-              const cleanFirstLine = ((fallbackLines[0] || recognizedText.slice(0, 30) || '小票消费')).replace(/[\r\n\t]+/g, ' ').trim().slice(0, 30);
+              const fallbackLines = (recognizedText || '')
+                .split(/\r?\n/)
+                .map(s => s.replace(/([\u4e00-\u9fa5])\s+([\u4e00-\u9fa5])/g, '$1$2').trim())
+                .filter(s => s && !/^\d{1,2}:\d{2}\b/.test(s) && !/(?:5G|4G|全部账单|账单详情)/i.test(s));
+              const cleanFirstLine = (fallbackLines[0] || '小票消费').replace(/[\r\n\t]+/g, ' ').trim().slice(0, 30);
               batchTxList.value = [
                 { id: Date.now(), note: cleanFirstLine, amount: '', type: 'expense', category: '餐饮美食' }
               ];

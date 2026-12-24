@@ -592,6 +592,22 @@ async function runAllTests() {
     const amounts = billResult.map(r => r.amount);
     assert.ok(amounts.includes(28.5), '应包含美团外卖 28.50');
     assert.ok(amounts.includes(42), '应包含滴滴出行 42.00');
+
+    // 场景 D: 微信单笔账单详情页（含状态栏噪点与 chi_sim 汉字间空格）
+    const detailSample = `
+      13:17 3441 5G @ 义 全 部 账 单
+      美 团 点 餐
+      房 记 云 妈 罐 罐 米 线
+      -15.00
+      当 前 状 态 支 付 成 功
+      支 付 时 间 2026 年 12 月 24 日 12:00:01
+      商 品 美 团/大众点评 点餐 订单-1224502606
+      商 户 全 称 商 户 _颜金姣
+    `;
+    const detailResult = parseReceiptText(detailSample);
+    assert.strictEqual(detailResult.length, 1, '单笔详情页应精准提取 1 笔流水');
+    assert.strictEqual(detailResult[0].amount, 15, '单笔详情页应精准提取金额 15.00');
+    assert.ok(detailResult[0].note.includes('罐罐米线'), '单笔详情页应提取商户名并跳过顶部状态栏');
     // 场景 C: 新增分类扩展智能匹配测试
     const newCatBillSample = `
       木北造型理发 -128.00
