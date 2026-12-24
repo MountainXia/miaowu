@@ -330,8 +330,13 @@
       const INC = INCOME_CATEGORIES;
 
       const messages = ref([{
-        role: 'cat', type: 'text',
-        text: '喵~ 我是你的喵管家，支持一句话完成以下操作：\n• 记账与资产：「午饭 25」「微信转账招行 500」「新建招行储蓄卡 余额5000」「每月15日房租 2500 记入常付」「买耳机 299 记入物记」\n• 查账与现金流：「本月花了多少」「总资产多少」「谁欠我钱」「未来现金流怎么样」「余粮还能吃几天」\n• 预算与工具：「设置预算 3000」「提前3天提醒」「开始摸鱼」「新手指南」「换皮肤」「导入账单」\n• 查看全部能力：发送「帮助」「菜单」或「你能做什么」，即可浏览 10 大功能目录与示例提示词'
+        role: 'cat',
+        type: 'welcome_card',
+        groups: [
+          { label: '记账与资产', items: ['午饭 25', '微信转账招行 500', '新建储蓄卡 余额5000', '每月15日房租 2500 记入常付'] },
+          { label: '查账与预测', items: ['本月花了多少', '总资产多少', '谁欠我钱', '余粮还能吃几天'] },
+          { label: '快捷控制', items: ['设置预算 3000', '开始摸鱼', '关闭震动', '隐藏金额', '打开设置'] }
+        ]
       }]);
 
       // ---------- 账户快捷栏（仅展示与选中叶子账户，严格隔离母账户） ----------
@@ -1338,10 +1343,15 @@
       }
 
       function triggerButlerAction(type, extra = {}) {
-        if (type === 'open_guide' || type === 'open_settings') {
+        if (type === 'open_guide' || type === 'open_settings' || type === 'open_tab') {
           open.value = false;
         }
         emit('action', { type, ...extra });
+      }
+
+      function runQuickExample(cmd) {
+        if (!cmd) return;
+        send(cmd);
       }
 
       function selectMoyuTagInButler(msg, tag) {
@@ -1874,6 +1884,10 @@
             emit('action', { type: 'set_theme', theme: shortcut.targetTheme });
           } else if (shortcut.actionType === 'minimal_mode') {
             emit('action', { type: 'set_minimal_mode', minimal: shortcut.minimal });
+          } else if (shortcut.actionType === 'haptics') {
+            emit('action', { type: 'set_haptics', enabled: shortcut.enabled });
+          } else if (shortcut.actionType === 'hide_amount') {
+            emit('action', { type: 'set_hide_amount', hide: shortcut.hide });
           } else if (shortcut.actionType === 'budget') {
             if (shortcut.subMode === 'visibility') {
               emit('action', { type: 'set_budget_visibility', show: shortcut.showBudget });
@@ -1897,7 +1911,11 @@
             showBudget: shortcut.showBudget,
             leadDays: shortcut.leadDays,
             displayMode: shortcut.displayMode || '',
-            minimal: !!shortcut.minimal
+            minimal: !!shortcut.minimal,
+            enabled: shortcut.enabled,
+            hide: shortcut.hide,
+            targetTab: shortcut.targetTab || '',
+            subView: shortcut.subView || ''
           });
           scrollBottom();
           return;
@@ -2615,7 +2633,7 @@
         selectDraftAccountType, selectDraftAccountIcon, switchDraftCreditToOverpay, confirmAccountCard, cancelAccountCard,
         confirmRecurringCard, cancelRecurringCard, logRecurringFromButler, logQueryRecurringItem,
         confirmPhysicalCard, cancelPhysicalCard, confirmTransferCard, cancelTransferCard,
-        settleReimbursementFromButler, triggerButlerAction, selectMoyuTagInButler, stopMoyuFromButler,
+        settleReimbursementFromButler, triggerButlerAction, runQuickExample, selectMoyuTagInButler, stopMoyuFromButler,
         sharePreview, openQueryDetail, confirmMoyuQuickCard, ignoreMissingTransferTarget, createMissingTransferTarget, openShareCardPreview, redrawShareCard, closeShareCard, downloadShareCard, shareCardToSystem,
         resolveDuplicateMerge, resolveA1CreateSubAccount, resolveA1MergeExistingChild, resolveA2ConvertToSubAccount,
         dismissDuplicateModalForRename, resolveMigrationConfirm, dismissMigrationModal,
@@ -2661,6 +2679,37 @@
                 <circle cx="12" cy="12" r="10"/><polyline points="8 12 11 15 16 9"/>
               </svg>
               <span>{{ msg.text }}</span>
+            </div>
+          </div>
+
+          <div v-else-if="msg.type === 'welcome_card'" class="cb-row cb-cat">
+            <img class="cb-ava" :src="AVATAR" alt="">
+            <div class="cb-card" style="padding:12px 14px;">
+              <div style="font-size:13px;font-weight:700;color:var(--text-main);margin-bottom:10px;">
+                我是喵管家，发一句话或点下方示例即可开始：
+              </div>
+              <div style="display:flex;flex-direction:column;gap:10px;">
+                <div v-for="grp in msg.groups" :key="grp.label">
+                  <div style="font-size:11px;font-weight:700;color:var(--text-muted);margin-bottom:6px;">{{ grp.label }}</div>
+                  <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                    <button
+                      v-for="item in grp.items"
+                      :key="item"
+                      type="button"
+                      @click="runQuickExample(item)"
+                      style="height:28px;padding:0 10px;border-radius:999px;border:1px solid var(--border-subtle);background:var(--bg-subtle);color:var(--text-main);font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap;"
+                    >
+                      {{ item }}
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border-subtle);display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--text-muted);">
+                <span>支持自然语言记账、查账与全部设置</span>
+                <button type="button" @click="runQuickExample('帮助')" style="border:none;background:transparent;color:var(--primary);font-size:12px;font-weight:700;cursor:pointer;padding:0;white-space:nowrap;">
+                  查看全部能力
+                </button>
+              </div>
             </div>
           </div>
 
@@ -2769,6 +2818,12 @@
                 <span v-else-if="msg.actionType === 'due_reminder'" style="display:inline-flex;align-items:center;gap:5px;"><img src="icons/category/还款与借贷到期提醒.png" style="width:15px;height:15px;object-fit:contain;" alt=""> 还款与借贷到期提醒</span>
                 <span v-else-if="msg.actionType === 'data_manage'"><app-icon name="download" :size="13"></app-icon> 数据导入与备份管理</span>
                 <span v-else-if="msg.actionType === 'minimal_mode'"><app-icon name="tag" :size="13"></app-icon> 总览视图模式已切换</span>
+                <span v-else-if="msg.actionType === 'haptics'"><app-icon name="settings" :size="13"></app-icon> 触觉震动反馈</span>
+                <span v-else-if="msg.actionType === 'hide_amount'"><app-icon name="lock" :size="13"></app-icon> 金额隐私显示</span>
+                <span v-else-if="msg.actionType === 'settings_market'"><app-icon name="settings" :size="13"></app-icon> 功能与账本设置</span>
+                <span v-else-if="msg.actionType === 'settings_version'"><app-icon name="book" :size="13"></app-icon> 版本与更新日志</span>
+                <span v-else-if="msg.actionType === 'open_tab'"><app-icon name="trending-up" :size="13"></app-icon> 前往对应功能页</span>
+                <span v-else-if="msg.actionType === 'open_settings'"><app-icon name="settings" :size="13"></app-icon> 粮仓应用设置</span>
                 <span v-else style="display:inline-flex;align-items:center;gap:5px;"><img src="icons/category/带薪摸鱼.png" style="width:15px;height:15px;object-fit:contain;" alt=""> 需要先设置生命工时</span>
               </div>
               <div class="cb-q-body" style="padding-top:10px">
@@ -2846,6 +2901,53 @@
                     <button type="button" class="cb-type-pill" :class="{ 'cb-selected': currentTheme === 'cow' }" @click="triggerButlerAction('set_theme', { theme: 'cow' })">小小神金</button>
                     <button type="button" class="cb-type-pill" :class="{ 'cb-selected': currentTheme === 'business' }" @click="triggerButlerAction('set_theme', { theme: 'business' })">我很成熟</button>
                   </div>
+                </div>
+                <div v-else-if="msg.actionType === 'haptics'">
+                  <div class="cb-q-sub">{{ msg.enabled ? '已开启触觉震动反馈，按键与保存记账时会有轻触提示。' : '已关闭触觉震动反馈，可随时在设置或对我说开启震动恢复。' }}</div>
+                  <div style="display:flex;gap:8px;margin-top:10px">
+                    <button type="button" class="cb-btn cb-btn-primary" style="flex:1" @click="triggerButlerAction('set_haptics', { enabled: !msg.enabled }); msg.enabled = !msg.enabled">
+                      {{ msg.enabled ? '关闭震动' : '开启震动' }}
+                    </button>
+                    <button type="button" class="cb-btn" style="flex:1" @click="triggerButlerAction('open_settings', { tab: 'theme' })">
+                      打开设置
+                    </button>
+                  </div>
+                </div>
+                <div v-else-if="msg.actionType === 'hide_amount'">
+                  <div class="cb-q-sub">{{ msg.hide ? '已隐藏敏感金额，页面与对话数字将显示为星号。' : '已恢复显示真实金额。' }}</div>
+                  <button type="button" class="cb-btn cb-btn-primary" style="width:100%;margin-top:10px" @click="triggerButlerAction('set_hide_amount', { hide: !msg.hide }); msg.hide = !msg.hide">
+                    {{ msg.hide ? '恢复显示金额' : '隐藏金额' }}
+                  </button>
+                </div>
+                <div v-else-if="msg.actionType === 'settings_market'">
+                  <div class="cb-q-sub">可在功能设置中管理专题账本、工作时薪、汇率看板、预算与提醒显示。</div>
+                  <button type="button" class="cb-btn cb-btn-primary" style="width:100%;margin-top:10px" @click="triggerButlerAction('open_settings', { tab: 'market' })">
+                    打开功能与账本设置
+                  </button>
+                </div>
+                <div v-else-if="msg.actionType === 'settings_version'">
+                  <div class="cb-q-sub">可查看当前版本号与近期功能更新记录。</div>
+                  <button type="button" class="cb-btn cb-btn-primary" style="width:100%;margin-top:10px" @click="triggerButlerAction('open_settings', { tab: 'version' })">
+                    查看更新日志
+                  </button>
+                </div>
+                <div v-else-if="msg.actionType === 'open_tab'">
+                  <div class="cb-q-sub">点击下方按钮即可直接前往对应页面：</div>
+                  <button type="button" class="cb-btn cb-btn-primary" style="width:100%;margin-top:10px" @click="triggerButlerAction('open_tab', { targetTab: msg.targetTab, subView: msg.subView })">
+                    {{ msg.subView === 'calendar' ? '前往账单日历' : (msg.targetTab === 'analytics' ? '前往统计分析' : (msg.targetTab === 'transactions' ? '前往收支流水' : (msg.targetTab === 'accounts' ? '前往账户管理' : '回到资产总览'))) }}
+                  </button>
+                </div>
+                <div v-else-if="msg.actionType === 'open_settings'">
+                  <div class="cb-q-sub" style="margin-bottom:8px">可按需要直接进入对应设置分组：</div>
+                  <div class="cb-type-pills" style="margin-bottom:10px">
+                    <button type="button" class="cb-type-pill" @click="triggerButlerAction('open_settings', { tab: 'theme' })">外观与震动</button>
+                    <button type="button" class="cb-type-pill" @click="triggerButlerAction('open_settings', { tab: 'security' })">隐私暗号</button>
+                    <button type="button" class="cb-type-pill" @click="triggerButlerAction('open_settings', { tab: 'reset' })">备份与导出</button>
+                    <button type="button" class="cb-type-pill" @click="triggerButlerAction('open_settings', { tab: 'market' })">功能与账本</button>
+                  </div>
+                  <button type="button" class="cb-btn cb-btn-primary" style="width:100%" @click="triggerButlerAction('open_settings', { tab: 'theme' })">
+                    <app-icon name="settings" :size="13"></app-icon> 打开应用设置
+                  </button>
                 </div>
                 <div v-else>
                   <div class="cb-q-sub">摸鱼回本与生命工时折算需要先填入「月到手收入」和「月工作时长」哦~</div>

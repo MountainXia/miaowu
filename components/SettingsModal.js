@@ -114,7 +114,7 @@
           <div class="settings-module-header">
             <div class="settings-module-title" style="display: flex; align-items: center; gap: 6px;">
               <img v-if="getCategoryImg('主题设置')" :src="getCategoryImg('主题设置')" class="w-10 h-10 object-contain" style="width: 18px; height: 18px;" alt="主题设置" />
-              <span v-else>🎨</span>
+              <app-icon v-else name="sparkles" :size="16" style="color: var(--primary);" />
               <span>猫咪个性化视觉主题</span>
             </div>
             <div class="settings-module-desc">精选三套个性化视觉皮肤，全屏搭载专属插画壁纸与配色：</div>
@@ -173,6 +173,23 @@
               </div>
             </div>
           </div>
+
+          <!-- 交互反馈设置：触觉震动开关 -->
+          <div class="settings-card-box" style="margin-top: 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px;">
+            <div style="min-width: 0; flex: 1;">
+              <div style="font-size: 13px; font-weight: 700; color: var(--text-main);">触觉震动反馈</div>
+              <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">输入金额、切换分类与保存记账时提供轻触震动反馈</div>
+            </div>
+            <button
+              type="button"
+              @click="toggleHapticsEnabled"
+              :aria-pressed="hapticsEnabled"
+              style="height: 28px; min-width: 56px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border-subtle); font-size: 12px; font-weight: 700; cursor: pointer; flex-shrink: 0; transition: all 0.15s;"
+              :style="hapticsEnabled ? 'background: var(--primary); color: #ffffff; border-color: var(--primary);' : 'background: var(--bg-subtle); color: var(--text-muted);'"
+            >
+              {{ hapticsEnabled ? '已开启' : '已关闭' }}
+            </button>
+          </div>
         </div>
 
         <!-- 模块 2: 暗号设置 -->
@@ -180,7 +197,7 @@
           <div class="settings-module-header">
             <div class="settings-module-title" style="display: flex; align-items: center; gap: 6px;">
               <img v-if="getCategoryImg('暗号设置')" :src="getCategoryImg('暗号设置')" class="w-10 h-10 object-contain" style="width: 18px; height: 18px;" alt="暗号设置" />
-              <span v-else>🔐</span>
+              <app-icon v-else name="lock" :size="16" style="color: var(--primary);" />
               <span>本地隐私暗号与密保</span>
             </div>
             <div class="settings-module-desc">点击下方标签展开管理纯本地隐私暗号与 Face ID 解锁：</div>

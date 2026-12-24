@@ -2029,8 +2029,14 @@
     if (/(?:查看待办|近期待办|资金待办|还款提醒|到期提醒|哪些快到期|到期管理)/.test(raw) && !/\d{3,}/.test(raw)) {
       return { isShortcut: true, actionType: 'due_reminder', subMode: 'open' };
     }
-    if (/(?:导入账单|导出账单|导入流水|导出流水|数据备份|数据恢复|数据管理)/.test(raw) && !/\d{2,}/.test(raw)) {
+    if (/(?:^备份(?:一下)?$|导入账单|导出账单|导入流水|导出流水|数据备份|数据恢复|数据管理|打开备份|去备份|备份设置|云备份|icloud备份|导出数据|恢复数据|清空数据|重置数据)/i.test(raw) && !/\d{2,}/.test(raw)) {
       return { isShortcut: true, actionType: 'data_manage' };
+    }
+    if (/(?:开启|打开|启用|关闭|关掉|停用|禁用).*(?:震动|触觉|反馈)|(?:震动|触觉反馈).*(?:开启|打开|关闭|关掉)/.test(raw)) {
+      return { isShortcut: true, actionType: 'haptics', enabled: !/关闭|关掉|停用|禁用/.test(raw) };
+    }
+    if (/(?:隐藏金额|隐藏敏感金额|开启隐藏金额|关闭显示金额|开启隐私模式|显示金额|取消隐藏金额|关闭隐私模式|恢复显示金额)/.test(raw)) {
+      return { isShortcut: true, actionType: 'hide_amount', hide: !/显示金额|取消隐藏|关闭隐私|恢复显示/.test(raw) };
     }
     if (/(?:极简模式|全能模式|切换极简|开启极简|关闭极简)/.test(raw)) {
       return { isShortcut: true, actionType: 'minimal_mode', minimal: !/全能|关闭/.test(raw) };
@@ -2047,6 +2053,24 @@
       else if (/奶牛|小小神金|极简|浅色|白/.test(raw)) targetTheme = 'cow';
       else if (/商务|深色|暗夜|黑|成熟/.test(raw)) targetTheme = 'business';
       return { isShortcut: true, actionType: 'theme', targetTheme };
+    }
+    if (/(?:功能设置|功能市场|模块设置|模块管理|账本管理|主题账本|专题账本|设置时薪|时薪设置|工作时长|汇率看板|现金流雷达)/.test(raw) && !/\d{3,}/.test(raw)) {
+      return { isShortcut: true, actionType: 'settings_market' };
+    }
+    if (/(?:更新日志|版本历史|版本信息|检查更新|当前版本)/.test(raw)) {
+      return { isShortcut: true, actionType: 'settings_version' };
+    }
+    if (/(?:打开日历|账单日历|去看日历|打开统计|统计分析|打开流水|收支流水|打开账户|账户管理|回到总览|返回总览|打开总览)/.test(raw)) {
+      let targetTab = 'overview';
+      let subView = '';
+      if (/日历/.test(raw)) { targetTab = 'analytics'; subView = 'calendar'; }
+      else if (/统计/.test(raw)) { targetTab = 'analytics'; subView = 'chart'; }
+      else if (/流水/.test(raw)) { targetTab = 'transactions'; }
+      else if (/账户/.test(raw)) { targetTab = 'accounts'; }
+      return { isShortcut: true, actionType: 'open_tab', targetTab, subView };
+    }
+    if (/(?:打开设置|去设置|应用设置|系统设置|设置页面|偏好设置|^设置$)/.test(raw)) {
+      return { isShortcut: true, actionType: 'open_settings' };
     }
     return null;
   }
