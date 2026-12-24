@@ -36,7 +36,9 @@
   @keyframes cbFade{from{opacity:0}to{opacity:1}}
   .cb-head{display:flex;align-items:center;gap:10px;padding:14px 16px 10px;border-bottom:1px solid var(--border-subtle,#eee)}
   .cb-head img{width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid var(--primary,#3b82f6)}
-  .cb-title{font-weight:800;font-size:15px}.cb-sub{font-size:11px;color:var(--text-muted,#888)}
+  .cb-title{font-weight:800;font-size:15px}.cb-sub{font-size:11px;color:var(--text-muted,#888);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cb-head>div:not(.cb-close){min-width:0;flex:1 1 auto}
+  .cb-head select{flex-shrink:0;font-size:10.5px!important;height:24px;padding:0 8px!important;max-width:96px!important;margin-left:0!important;text-overflow:ellipsis}
   .cb-close{margin-left:auto;border:none;background:var(--bg-subtle,#f3f3f3);color:var(--text-main,#111);width:30px;height:30px;border-radius:50%;font-size:16px;cursor:pointer}
   .cb-list{flex:1;overflow-y:auto;padding:14px 14px 6px;display:flex;flex-direction:column;gap:10px;-webkit-overflow-scrolling:touch}
   .cb-row{display:flex;gap:8px;align-items:flex-start}.cb-row.cb-user{justify-content:flex-end}
@@ -52,7 +54,10 @@
   .cb-bill-main{display:flex;align-items:center;gap:9px}
   .cb-ico{width:34px;height:34px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:20px}
   .cb-ico img{width:34px;height:34px;object-fit:contain}
-  .cb-bill-mid{flex:1;min-width:0}.cb-bill-l1{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700}
+  .cb-bill-mid{flex:1;min-width:0}.cb-bill-l1{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;flex-wrap:nowrap;min-width:0;overflow:hidden}
+  .cb-bill-l1>*{flex-shrink:0;white-space:nowrap}
+  .cb-bill-l1>span:nth-child(2){flex-shrink:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .cb-bill-l1>.cb-tag:last-child{flex-shrink:1;min-width:0;max-width:46%;overflow:hidden;text-overflow:ellipsis}
   .cb-tag{font-size:10px;font-weight:800;padding:1px 6px;border-radius:6px;color:#fff}
   .cb-tag.cb-exp{background:#ef4444}.cb-tag.cb-inc{background:#10b981}
   .cb-bill-l2{font-size:11px;color:var(--text-muted,#888);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
@@ -109,7 +114,8 @@
   .cb-fund-box{background:var(--bg-subtle,#f7f7f7);border:1px solid var(--border-subtle,#e5e7eb);border-radius:11px;padding:9px 10px;display:flex;flex-direction:column;gap:7px}
   .cb-fund-opt{display:flex;align-items:flex-start;gap:7px;padding:7px 8px;border-radius:9px;border:1.5px solid var(--border-subtle,#ddd);background:var(--bg-card,#fff);cursor:pointer;font-size:12px;transition:all .15s ease}
   .cb-fund-opt.cb-fund-active{border-color:var(--primary,#3b82f6);background:rgba(59,130,246,.07)}
-  .cb-fund-opt input[type="radio"]{width:auto;margin:2px 0 0;padding:0;accent-color:var(--primary,#3b82f6);flex-shrink:0}
+  .cb-fund-opt input[type="radio"]{width:16px!important;height:16px!important;margin:1px 0 0!important;padding:0!important;accent-color:var(--primary,#3b82f6);flex-shrink:0}
+  .cb-fund-opt>div>div:first-child{line-height:18px}
   .cb-fund-warn{font-size:11.5px;font-weight:700;color:#dc2626;background:rgba(239,68,68,.09);padding:5px 8px;border-radius:7px;margin-top:4px}
   .cb-acc-modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
   .cb-acc-modal-title{font-size:15px;font-weight:800}
@@ -1407,7 +1413,7 @@
       const sharePreview = reactive({
         visible: false,
         msgRef: null,
-        hideAmount: false,
+        hideAmount: true,
         dataUrl: '',
         canNativeShare: typeof navigator !== 'undefined' && typeof navigator.share === 'function'
       });
@@ -1677,6 +1683,7 @@
 
       function openShareCardPreview(msg) {
         sharePreview.msgRef = msg;
+        sharePreview.hideAmount = true; // 分享图发给他人，默认脱敏，用户可手动取消勾选
         sharePreview.dataUrl = renderQueryShareCanvas(msg, sharePreview.hideAmount);
         sharePreview.visible = true;
       }
@@ -2631,7 +2638,7 @@
     <div class="cb-sheet">
       <div class="cb-head">
         <img :src="AVATAR" alt="">
-        <div><div class="cb-title">喵管家</div><div class="cb-sub">记账 · 查账 · 现金流 · 发「帮助」看全部</div></div>
+        <div><div class="cb-title">喵管家</div><div class="cb-sub">记账 · 查账 · 发「帮助」看功能</div></div>
         <select
           v-if="books && books.length"
           v-model="lockedBook"

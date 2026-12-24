@@ -162,7 +162,7 @@
               @click="selectTheme('business')"
             >
               <div class="theme-card-preview" style="background: linear-gradient(135deg, #1e3a8a, #2563eb, #0f172a); border: 1.5px solid #3b82f6;">
-                <img src="icons/category/带薪摸鱼.png" style="width:26px;height:26px;object-fit:contain;" alt="">
+                <app-icon name="trending-up" :size="26" style="color:#fff;"></app-icon>
               </div>
               <div class="theme-card-info">
                 <div class="theme-card-title">

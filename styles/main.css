@@ -2363,6 +2363,7 @@
       top: max(64px, calc(env(safe-area-inset-top, 44px) + 18px)) !important;
       left: 50%;
       transform: translateX(-50%);
+      width: max-content;
       max-width: calc(100vw - 32px);
       background: var(--bg-card);
       border: 1px solid var(--primary);
@@ -2373,7 +2374,7 @@
       font-weight: 600;
       box-shadow: var(--bg-card-shadow);
       z-index: 10050;
-      animation: popIn 0.2s ease-out;
+      animation: toastIn 0.2s ease-out;
       transition: opacity 0.35s ease, transform 0.35s ease;
       display: flex;
       align-items: center;
@@ -2428,6 +2429,7 @@
 
     @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
     @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+    @keyframes toastIn { from { opacity: 0; transform: translateX(-50%) scale(0.92); } to { opacity: 1; transform: translateX(-50%) scale(1); } }
     @keyframes popIn { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: scale(1); } }
 
     /* 空状态 */
