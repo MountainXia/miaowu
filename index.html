@@ -625,7 +625,7 @@
               <button type="button" class="btn-primary" style="height: 32px; padding: 0 10px; font-size: 11.5px; border-radius: 8px;" @click="saveCashflowPaydayConfig">保存</button>
             </div>
             <div v-if="salaryBaselineInfo.monthCount > 0" style="display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; font-size: 11px; color: var(--text-muted);">
-              <span>近 {{ salaryBaselineInfo.monthCount }} 月工资：最低 ¥{{ formatNumber(salaryBaselineInfo.minMonthly) }} · 均值 ¥{{ formatNumber(salaryBaselineInfo.avgMonthly) }}</span>
+              <span>近 {{ salaryBaselineInfo.monthCount }} 月工资：最低 ¥{{ hideAmount ? '•••' : formatNumber(salaryBaselineInfo.minMonthly) }} · 均值 ¥{{ hideAmount ? '•••' : formatNumber(salaryBaselineInfo.avgMonthly) }}</span>
               <div style="display: flex; gap: 5px;">
                 <button type="button" class="btn-sm" style="padding: 2px 7px; font-size: 10.5px; border-radius: 999px;" @click="cashflowPaydayAmount = salaryBaselineInfo.minMonthly">填保底</button>
                 <button type="button" class="btn-sm" style="padding: 2px 7px; font-size: 10.5px; border-radius: 999px;" @click="cashflowPaydayAmount = salaryBaselineInfo.avgMonthly">填均值</button>
@@ -867,7 +867,7 @@
                 </div>
               </div>
               <div style="font-size: 15px; font-weight: 900; color: #059669; white-space: nowrap;">
-                +¥{{ moyuLiveEarned.toFixed(2) }}
+                +¥{{ hideAmount ? '••••' : moyuLiveEarned.toFixed(2) }}
               </div>
             </div>
 
@@ -2703,15 +2703,15 @@
         <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 10px; border-radius: 12px; background: var(--bg-subtle); border: 1px solid var(--border-subtle); text-align: center; margin-bottom: 12px;">
           <div>
             <div style="font-size: 11px; color: var(--text-muted);">今日回本</div>
-            <div style="font-size: 14.5px; font-weight: 800; color: var(--primary);">¥{{ formatNumber(moyuSummary.today) }}</div>
+            <div style="font-size: 14.5px; font-weight: 800; color: var(--primary);">¥{{ hideAmount ? '•••' : formatNumber(moyuSummary.today) }}</div>
           </div>
           <div>
             <div style="font-size: 11px; color: var(--text-muted);">本月累计</div>
-            <div style="font-size: 14.5px; font-weight: 800; color: var(--text-main);">¥{{ formatNumber(moyuSummary.month) }}</div>
+            <div style="font-size: 14.5px; font-weight: 800; color: var(--text-main);">¥{{ hideAmount ? '•••' : formatNumber(moyuSummary.month) }}</div>
           </div>
           <div>
             <div style="font-size: 11px; color: var(--text-muted);">本年累计</div>
-            <div style="font-size: 14.5px; font-weight: 800; color: var(--text-main);">¥{{ formatNumber(moyuSummary.year) }}</div>
+            <div style="font-size: 14.5px; font-weight: 800; color: var(--text-main);">¥{{ hideAmount ? '•••' : formatNumber(moyuSummary.year) }}</div>
           </div>
         </div>
 
@@ -2734,7 +2734,7 @@
               <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">{{ rec.date }} {{ rec.time }}</div>
             </div>
             <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
-              <span style="font-size: 13.5px; font-weight: 800; color: #059669;">+¥{{ formatNumber(rec.amount) }}</span>
+              <span style="font-size: 13.5px; font-weight: 800; color: #059669;">+¥{{ hideAmount ? '•••' : formatNumber(rec.amount) }}</span>
               <button type="button" class="btn-sm" @click="editMoyuRecord(rec)" style="padding: 2px 7px; font-size: 11px;">改</button>
               <button type="button" class="btn-sm danger" @click="deleteMoyuRecord(rec.id)" style="padding: 2px 7px; font-size: 11px;">删</button>
             </div>

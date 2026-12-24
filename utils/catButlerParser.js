@@ -2104,7 +2104,7 @@
     }
 
     // 3. 查询摸鱼战绩（今日/本月/本年）
-    if (/(?:多少|赚了|回本|统计|看看|查|合计|汇总|记录|战绩)/.test(raw)) {
+    if (/(?:多少|多久|多长|时长|几分钟|几小时|摸了|赚了|回本|统计|看看|查|合计|汇总|记录|战绩)/.test(raw)) {
       let records = [];
       try {
         const parsed = JSON.parse(localStorage.getItem('cat_moyu_records') || '[]');
@@ -2130,6 +2130,35 @@
       const askYear = /今年|本年|年度/.test(raw);
       const mainVal = askToday ? todaySum : (askYear ? yearSum : monthSum);
       const titleScope = askToday ? '今日' : (askYear ? '本年' : '本月');
+      const fmtDur = (mm) => {
+        const t = Math.round(Number(mm) || 0);
+        if (t < 60) return `${t} 分钟`;
+        const h = Math.floor(t / 60), r = t % 60;
+        return r ? `${h} 小时 ${r} 分钟` : `${h} 小时`;
+      };
+      if (/(?:多久|多长|时长|几分钟|几小时|摸了)/.test(raw)) {
+        const durMin = askToday ? todayMin : (askYear ? yearMin : monthMin);
+        return {
+          isMoyu: true,
+          mode: 'query',
+          queryResult: {
+            isQuery: true,
+            queryType: 'moyu',
+            iconImg: 'icons/category/带薪摸鱼.png', title: `${titleScope}摸鱼时长`,
+            badge: `共 ${records.length} 次`,
+            mainValue: fmtDur(durMin),
+            subLabel: `约合回本 ¥${mainVal.toFixed(2)} · 今日 ${fmtDur(todayMin)} · 本月 ${fmtDur(monthMin)} · 本年 ${fmtDur(yearMin)}`,
+            items: records.slice(0, 5).map(r => ({
+              id: r.id,
+              date: r.date,
+              category: r.tag || '摸鱼',
+              notes: `${Math.round(Number(r.minutes || 0))}分钟`,
+              type: 'income',
+              amount: Number(r.amount || 0)
+            }))
+          }
+        };
+      }
       return {
         isMoyu: true,
         mode: 'query',

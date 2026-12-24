@@ -843,7 +843,7 @@ function isLiabilityAccountType(type) {
     if (isNonNegativeAccountType(acc.type) && Number(acc.balance || 0) < 0) {
       if (prevBal >= 0 || Number(acc.balance || 0) < prevBal) {
         throw new Error(
-          `「${acc.name}」当前余额 ¥${prevBal.toFixed(2)} 不足 ¥${Number(amount).toFixed(2)}，正资产账户余额不能为负数。请先校准余额，或改用「⚡ 纯流水」/ 信用卡记账`
+          `「${acc.name}」当前余额 ¥${prevBal.toFixed(2)} 不足 ¥${Number(amount).toFixed(2)}，正资产账户余额不能为负数。请先校准余额，或改用「纯流水」/ 信用卡记账`
         );
       }
     }
@@ -1047,7 +1047,7 @@ function isLiabilityAccountType(type) {
         if (isNonNegativeAccountType(acc.type) && Number(acc.balance || 0) < 0) {
           if (beforeBal >= 0 || Number(acc.balance || 0) < beforeBal) {
             throw new Error(
-              `修改后「${acc.name}」余额将变为 ¥${Number(acc.balance || 0).toFixed(2)}（余额不足），正资产账户余额不能为负数。请先校准余额，或改用「⚡ 纯流水」/ 信用卡`
+              `修改后「${acc.name}」余额将变为 ¥${Number(acc.balance || 0).toFixed(2)}（余额不足），正资产账户余额不能为负数。请先校准余额，或改用「纯流水」/ 信用卡`
             );
           }
         }
