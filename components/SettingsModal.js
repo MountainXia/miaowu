@@ -448,7 +448,7 @@
                 喵的粮仓 {{ currentVersion }}
               </div>
               <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">
-                更新时间: {{ currentVersionDate }}
+                更新时间: {{ currentVersionDate }} · 累计第 {{ versionHistoryList.length }} 次更新
               </div>
             </div>
             <div style="font-size: 32px; line-height: 1; user-select: none; opacity: 0.9; display: flex; align-items: center; justify-content: center;">
@@ -460,7 +460,7 @@
           <!-- 版本时间轴列表 (滚动展示) -->
           <div class="version-timeline-container" style="max-height: 48vh; overflow-y: auto; padding-right: 2px;">
             <div
-              v-for="ver in versionHistoryList"
+              v-for="(ver, vIdx) in versionHistoryList"
               :key="ver.version"
               class="version-card"
               :class="{ 'is-current': ver.version === currentVersion }"
@@ -470,7 +470,7 @@
                   <span class="version-tag-pill">{{ ver.version }}</span>
                   <span v-if="ver.version === currentVersion" style="font-size: 11px; color: var(--primary); font-weight: 700;">★ 当前版本</span>
                 </div>
-                <span class="version-date"><app-icon name="calendar" :size="12"></app-icon> {{ ver.date }}</span>
+                <span class="version-date"><span>第 {{ versionHistoryList.length - vIdx }} 次</span> · <app-icon name="calendar" :size="12"></app-icon> {{ ver.date }}</span>
               </div>
               <div class="version-title">{{ ver.title }}</div>
               <ul class="version-features-list">

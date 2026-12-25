@@ -341,12 +341,12 @@
               />
               <div style="flex: 1; min-width: 0;">
                 <div style="font-size: 12.5px; font-weight: 700; color: var(--text-main);">
-                  {{ editingTxId ? '仅更正流水记录（保持账户当前余额不变）' : '账户当前余额已是真实金额（仅补记流水，不再增减余额）' }}
+                  {{ editingTxId ? '仅更正流水（保持账户当前余额不变）' : '仅补记流水（不再增减账户当前余额）' }}
                 </div>
                 <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px; line-height: 1.4;">
                   {{ editingTxId
-                    ? '勾选后仅修正该条流水的分类/收支/金额/账户，不会重复加减当前余额；取消勾选则自动回滚旧账并重算余额。'
-                    : '适用于已先通过调额对准当前余额，只想补录这笔归属流水的场景。' }}
+                    ? '仅修改分类/金额/账户，不重复增减余额'
+                    : '适用于已调额对准余额，只想补录流水的场景' }}
                 </div>
               </div>
             </label>
