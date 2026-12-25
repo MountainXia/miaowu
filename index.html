@@ -27,16 +27,16 @@
   <script src="./db.js?v=5"></script>
   <script src="./icloudSync.js"></script>
   <script src="./biometricLock.js"></script>
-  <script src="./utils/catButlerParser.js?v=6.4.16"></script>
+  <script src="./utils/catButlerParser.js?v=6.4.17"></script>
   <script src="./components/AppIcon.js?v=6.4.2"></script>
-  <script src="./components/CatButler.js?v=6.4.18"></script>
+  <script src="./components/CatButler.js?v=6.4.23"></script>
   <script src="./components/GuideModal.js?v=6.4.18"></script>
   <script src="./components/CsvImportModal.js?v=6.4.3"></script>
   <script src="./components/SettingsModal.js?v=6.4.18"></script>
-  <script src="./components/AnalyticsTab.js?v=6.4.18"></script>
-  <script src="./components/TxModals.js?v=6.4.20"></script>
+  <script src="./components/AnalyticsTab.js?v=6.4.19"></script>
+  <script src="./components/TxModals.js?v=6.4.21"></script>
   <script src="./components/AccountModals.js?v=6.4.10"></script>
-  <script src="./data/changelog.js?v=6.4.18"></script>
+  <script src="./data/changelog.js?v=6.4.19"></script>
   <script src="./utils/financeCalc.js?v=6.4.2"></script>
   <script src="./utils/csvImporter.js?v=6.3.3"></script>
 
@@ -819,17 +819,17 @@
                 v-for="tag in moyuTags"
                 :key="'mtag-' + tag"
                 type="button"
-                @click="selectedMoyuTag = tag"
+                @click="isManagingMoyuTags ? removeMoyuTag(tag) : (selectedMoyuTag = tag)"
                 class="pill"
                 style="height: 26px; line-height: 24px; padding: 0 10px; font-size: 11.5px; display: inline-flex; align-items: center; gap: 4px;"
-                :class="{ active: selectedMoyuTag === tag }"
+                :class="{ active: !isManagingMoyuTags && selectedMoyuTag === tag }"
+                :style="isManagingMoyuTags ? 'border-color: rgba(239, 68, 68, 0.35); background: rgba(239, 68, 68, 0.06); color: var(--text-main);' : ''"
               >
                 <span>{{ tag }}</span>
                 <span
-                  v-if="customMoyuTags.includes(tag)"
-                  @click.stop="removeCustomMoyuTag(tag)"
-                  style="font-size: 12px; line-height: 1; opacity: 0.7; padding-left: 2px;"
-                  title="删除自定义分类"
+                  v-if="isManagingMoyuTags"
+                  style="font-size: 12px; line-height: 1; color: #ef4444; font-weight: 800; padding-left: 2px;"
+                  title="删除该标签"
                 >×</span>
               </button>
               <button
@@ -840,6 +840,24 @@
                 :class="{ active: showMoyuTagInput }"
               >
                 + 自定义
+              </button>
+              <button
+                type="button"
+                @click="isManagingMoyuTags = !isManagingMoyuTags"
+                class="pill"
+                style="height: 26px; line-height: 24px; padding: 0 9px; font-size: 11.5px;"
+                :class="{ active: isManagingMoyuTags }"
+              >
+                {{ isManagingMoyuTags ? '完成管理' : '管理标签' }}
+              </button>
+              <button
+                v-if="isManagingMoyuTags"
+                type="button"
+                @click="restoreDefaultMoyuTags"
+                class="pill"
+                style="height: 26px; line-height: 24px; padding: 0 9px; font-size: 11.5px; color: var(--primary); border-color: rgba(59, 130, 246, 0.3);"
+              >
+                恢复默认
               </button>
             </div>
             <div v-if="showMoyuTagInput" style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; padding: 8px 10px; border-radius: 8px; background: var(--bg-subtle); border: 1px solid var(--border-subtle);">
@@ -1449,8 +1467,19 @@
                       : ((group.allChildren.length === 0 && ((group.parent.type === 'credit' && group.parent.balance < 0) || group.parent.type === 'payable')) ? '#dc2626' : 'var(--text-main)')
                   }"
                 >
-                  {{ (group.allChildren.length === 0 && group.parent.type === 'credit' && group.parent.balance > 0) ? '+' : '' }}¥{{ hideAmount ? '••••••' : formatNumber(group.parent.type === 'credit' && group.allChildren.length === 0 ? Math.abs(group.parent.balance || 0) : getAccountDisplayBalance(group.parent)) }}
+                  {{ (group.allChildren.length === 0 && group.parent.type === 'credit' && group.parent.balance > 0) ? '+' : '' }}¥{{ isAccountAmountHidden(group.parent.id) ? '••••••' : formatNumber(group.parent.type === 'credit' && group.allChildren.length === 0 ? Math.abs(group.parent.balance || 0) : getAccountDisplayBalance(group.parent)) }}
                 </span>
+                <button
+                  v-if="hideAmount"
+                  type="button"
+                  @click.stop="toggleAccountTempReveal(group.parent.id)"
+                  :title="isAccountAmountHidden(group.parent.id) ? '临时查看此账户金额' : '恢复隐藏此账户金额'"
+                  style="width: 26px; height: 26px; border-radius: 8px; border: none; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;"
+                  :style="!isAccountAmountHidden(group.parent.id) ? 'background: rgba(59,130,246,0.12); color: var(--primary);' : 'background: transparent; color: var(--text-muted);'"
+                >
+                  <svg v-if="isAccountAmountHidden(group.parent.id)" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                  <svg v-else width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
                 <button
                   type="button"
                   @click="toggleAccountActions(group.parent.id)"
@@ -1469,7 +1498,7 @@
                 <template v-if="group.parent.counterparty">{{ group.parent.counterparty }}</template><template v-if="group.parent.dueDate">{{ (group.parent.counterparty ? ' · ' : '') + (getLoanMetaLabel(group.parent).includes('逾期') ? getLoanMetaLabel(group.parent).match(/已逾期 \d+ 天/)[0].replace('已', '').replace(' ', '') : (getLoanMetaLabel(group.parent).includes('今日到期') ? '今日到期' : (Number(group.parent.dueDate.slice(5,7)) + '月' + Number(group.parent.dueDate.slice(8,10)) + '日到期'))) }}</template><template v-else-if="group.parent.lendDate">{{ (group.parent.counterparty ? ' · ' : '') + getLoanMetaLabel(group.parent).split(' · ')[0] }}</template><template v-if="Number(group.parent.annualRate) > 0">{{ (group.parent.counterparty || group.parent.dueDate || group.parent.lendDate ? ' · ' : '') + '年化' + group.parent.annualRate + '%' }}</template>
               </span>
               <span v-if="Number(group.parent.annualRate) > 0" style="flex-shrink: 0;">
-                已计息 ¥{{ hideAmount ? '•••' : formatNumber(calcLoanInterest(group.parent.balance, group.parent.annualRate, group.parent.lendDate, group.parent.dueDate).accruedInterest) }}
+                已计息 ¥{{ isAccountAmountHidden(group.parent.id) ? '•••' : formatNumber(calcLoanInterest(group.parent.balance, group.parent.annualRate, group.parent.lendDate, group.parent.dueDate).accruedInterest) }}
               </span>
             </div>
 
@@ -1477,10 +1506,10 @@
             <div v-if="group.parent.type === 'credit' && group.allChildren.length === 0" style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 2px; padding-left: 48px; font-size: 11px; color: var(--text-muted); line-height: 1.4; white-space: nowrap;">
               <span style="overflow: hidden; text-overflow: ellipsis;">
                 <template v-if="group.parent.billingDay && group.parent.repaymentDay">
-                  {{ getAccountDisplayBalance(group.parent) < 0 && getCreditCardCycleInfo(group.parent).hasCycleSplit ? ((getCreditCardCycleInfo(group.parent).isCurrentSettled ? '下期' : '本期') + getCreditCardCycleInfo(group.parent).effectiveRepayMonthLabel + '还') : (group.parent.billingDay + '日出账 · ' + group.parent.repaymentDay + '日还') }}<template v-if="getAccountDisplayBalance(group.parent) < 0 && getCreditCardCycleInfo(group.parent).hasCycleSplit && getCreditCardCycleInfo(group.parent).isCurrentSettled && getCreditCardCycleInfo(group.parent).nextUnbilled > 0"> · 未出 ¥{{ hideAmount ? '•••' : formatNumber(getCreditCardCycleInfo(group.parent).nextUnbilled) }}</template><template v-else-if="group.parent.creditLimit > 0"> · 可用 ¥{{ hideAmount ? '•••' : formatNumber(getCreditCardRemainingLimit(group.parent)) }}</template>
+                  {{ getAccountDisplayBalance(group.parent) < 0 && getCreditCardCycleInfo(group.parent).hasCycleSplit ? ((getCreditCardCycleInfo(group.parent).isCurrentSettled ? '下期' : '本期') + getCreditCardCycleInfo(group.parent).effectiveRepayMonthLabel + '还') : (group.parent.billingDay + '日出账 · ' + group.parent.repaymentDay + '日还') }}<template v-if="getAccountDisplayBalance(group.parent) < 0 && getCreditCardCycleInfo(group.parent).hasCycleSplit && getCreditCardCycleInfo(group.parent).isCurrentSettled && getCreditCardCycleInfo(group.parent).nextUnbilled > 0"> · 未出 ¥{{ isAccountAmountHidden(group.parent.id) ? '•••' : formatNumber(getCreditCardCycleInfo(group.parent).nextUnbilled) }}</template><template v-else-if="group.parent.creditLimit > 0"> · 可用 ¥{{ isAccountAmountHidden(group.parent.id) ? '•••' : formatNumber(getCreditCardRemainingLimit(group.parent)) }}</template>
                 </template>
                 <template v-else>
-                  {{ (group.parent.billingDay ? `${group.parent.billingDay}日出账` : '账单日未设') + ' · ' + (group.parent.repaymentDay ? `${group.parent.repaymentDay}日还` : '还款日未设') }}<template v-if="group.parent.creditLimit > 0"> · 可用 ¥{{ hideAmount ? '•••' : formatNumber(getCreditCardRemainingLimit(group.parent)) }}</template>
+                  {{ (group.parent.billingDay ? `${group.parent.billingDay}日出账` : '账单日未设') + ' · ' + (group.parent.repaymentDay ? `${group.parent.repaymentDay}日还` : '还款日未设') }}<template v-if="group.parent.creditLimit > 0"> · 可用 ¥{{ isAccountAmountHidden(group.parent.id) ? '•••' : formatNumber(getCreditCardRemainingLimit(group.parent)) }}</template>
                 </template>
               </span>
               <span
@@ -1525,7 +1554,7 @@
                     </div>
                   </div>
                   <div style="font-size: 14.5px; font-weight: 800; white-space: nowrap; flex-shrink: 0;" :style="{ color: (sub.type === 'credit' || sub.type === 'payable') ? 'var(--danger)' : 'var(--text-main)' }">
-                    ¥{{ hideAmount ? '••••' : formatNumber(sub.balance) }}
+                    ¥{{ isAccountAmountHidden(group.parent.id) ? '••••' : formatNumber(sub.balance) }}
                   </div>
                 </div>
                 <div class="sub-account-actions" style="margin-top: 6px;">
@@ -2674,28 +2703,28 @@
     </div>
 
     <!-- 带薪摸鱼记录明细弹窗 -->
-    <div v-if="showMoyuModal" class="modal-backdrop" @click.self="showMoyuModal = false">
+    <div v-if="showMoyuModal" class="modal-backdrop" @click.self="showMoyuModal = false; moyuModalTempReveal = false;">
       <div class="modal-box" style="max-width: 460px; max-height: 85vh; display: flex; flex-direction: column;">
         <div class="modal-header" style="margin-bottom: 10px;">
           <div class="modal-title" style="display: flex; align-items: center; gap: 6px;">
             <img src="icons/category/带薪摸鱼.png" style="width:20px;height:20px;object-fit:contain;" alt="">
             <span>摸鱼回本明细</span>
           </div>
-          <button class="btn-close" @click="showMoyuModal = false">✕</button>
+          <button class="btn-close" @click="showMoyuModal = false; moyuModalTempReveal = false;">✕</button>
         </div>
 
         <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 10px; border-radius: 12px; background: var(--bg-subtle); border: 1px solid var(--border-subtle); text-align: center; margin-bottom: 12px;">
           <div>
             <div style="font-size: 11px; color: var(--text-muted);">今日回本</div>
-            <div style="font-size: 14.5px; font-weight: 800; color: var(--primary);">¥{{ hideAmount ? '•••' : formatNumber(moyuSummary.today) }}</div>
+            <div style="font-size: 14.5px; font-weight: 800; color: var(--primary);">¥{{ (hideAmount && !moyuModalTempReveal) ? '•••' : formatNumber(moyuSummary.today) }}</div>
           </div>
           <div>
             <div style="font-size: 11px; color: var(--text-muted);">本月累计</div>
-            <div style="font-size: 14.5px; font-weight: 800; color: var(--text-main);">¥{{ hideAmount ? '•••' : formatNumber(moyuSummary.month) }}</div>
+            <div style="font-size: 14.5px; font-weight: 800; color: var(--text-main);">¥{{ (hideAmount && !moyuModalTempReveal) ? '•••' : formatNumber(moyuSummary.month) }}</div>
           </div>
           <div>
             <div style="font-size: 11px; color: var(--text-muted);">本年累计</div>
-            <div style="font-size: 14.5px; font-weight: 800; color: var(--text-main);">¥{{ hideAmount ? '•••' : formatNumber(moyuSummary.year) }}</div>
+            <div style="font-size: 14.5px; font-weight: 800; color: var(--text-main);">¥{{ (hideAmount && !moyuModalTempReveal) ? '•••' : formatNumber(moyuSummary.year) }}</div>
           </div>
         </div>
 
@@ -2718,7 +2747,7 @@
               <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">{{ rec.date }} {{ rec.time }}</div>
             </div>
             <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
-              <span style="font-size: 13.5px; font-weight: 800; color: #059669;">+¥{{ hideAmount ? '•••' : formatNumber(rec.amount) }}</span>
+              <span style="font-size: 13.5px; font-weight: 800; color: #059669;">+¥{{ (hideAmount && !moyuModalTempReveal) ? '•••' : formatNumber(rec.amount) }}</span>
               <button type="button" class="btn-sm" @click="editMoyuRecord(rec)" style="height: 28px; padding: 0 10px; font-size: 11.5px; border-radius: 8px; display: inline-flex; align-items: center;">改</button>
               <button type="button" class="btn-sm danger" @click="deleteMoyuRecord(rec.id)" style="height: 28px; padding: 0 10px; font-size: 11.5px; border-radius: 8px; display: inline-flex; align-items: center;">删</button>
             </div>
@@ -2898,7 +2927,7 @@
             }
           }
         });
-        const currentVersion = ref('v6.4.7');
+        const currentVersion = ref('v6.4.8');
         const versionHistoryList = window.MIAOWU_VERSION_HISTORY || [];
 
         // 当前运行版本对应的发布时间 (自动与最新版本历程保持同步)
@@ -3242,25 +3271,39 @@
         // ==========================================
         const DEFAULT_MOYU_TAGS = ['蹲坑放空', '续命发呆', '刷刷手机', '闲聊摸鱼', '零食补给', '活动活动'];
         const MOYU_CUSTOM_TAGS_KEY = 'cat_moyu_custom_tags';
-        const customMoyuTags = ref((() => {
+        const MOYU_TAGS_V2_KEY = 'cat_moyu_tags_v2';
+        const isManagingMoyuTags = ref(false);
+        const moyuTagsList = ref((() => {
           try {
-            const raw = localStorage.getItem(MOYU_CUSTOM_TAGS_KEY);
-            const parsed = raw ? JSON.parse(raw) : [];
-            return Array.isArray(parsed) ? parsed.filter(t => typeof t === 'string' && t.trim() && !DEFAULT_MOYU_TAGS.includes(t.trim())) : [];
-          } catch (_) { return []; }
+            const rawV2 = localStorage.getItem(MOYU_TAGS_V2_KEY);
+            if (rawV2) {
+              const parsedV2 = JSON.parse(rawV2);
+              if (Array.isArray(parsedV2) && parsedV2.length > 0) {
+                return parsedV2.filter(t => typeof t === 'string' && t.trim());
+              }
+            }
+            const rawCustom = localStorage.getItem(MOYU_CUSTOM_TAGS_KEY);
+            const parsedCustom = rawCustom ? JSON.parse(rawCustom) : [];
+            const extras = Array.isArray(parsedCustom)
+              ? parsedCustom.filter(t => typeof t === 'string' && t.trim() && !DEFAULT_MOYU_TAGS.includes(t.trim()))
+              : [];
+            return [...DEFAULT_MOYU_TAGS, ...extras];
+          } catch (_) { return [...DEFAULT_MOYU_TAGS]; }
         })());
+        const customMoyuTags = computed(() => moyuTagsList.value.filter(t => !DEFAULT_MOYU_TAGS.includes(t)));
         const tempMoyuTag = ref('');
         const moyuTags = computed(() => {
-          const base = [...DEFAULT_MOYU_TAGS, ...customMoyuTags.value];
+          const base = [...moyuTagsList.value];
           if (tempMoyuTag.value && !base.includes(tempMoyuTag.value)) {
             base.push(tempMoyuTag.value);
           }
           return base;
         });
-        const selectedMoyuTag = ref(DEFAULT_MOYU_TAGS[0]);
+        const selectedMoyuTag = ref(moyuTagsList.value[0] || DEFAULT_MOYU_TAGS[0]);
         const showMoyuTagInput = ref(false);
         const newMoyuTagInput = ref('');
         const showMoyuModal = ref(false);
+        const moyuModalTempReveal = ref(false);
         const showMoyuQuickModal = ref(false);
         const moyuQuickAddMinutes = ref(15);
         const moyuQuickValue = ref(15);
@@ -3270,13 +3313,19 @@
           const mins = moyuQuickUnit.value === 'hour' ? Math.round(val * 60) : Math.round(val);
           return Math.max(1, Math.min(1440, mins || 1));
         });
+        function saveMoyuTagsStorage() {
+          try {
+            localStorage.setItem(MOYU_TAGS_V2_KEY, JSON.stringify(moyuTagsList.value));
+            localStorage.setItem(MOYU_CUSTOM_TAGS_KEY, JSON.stringify(customMoyuTags.value));
+          } catch (_) {}
+        }
         function addCustomMoyuTag(persist = true) {
           const tag = String(newMoyuTagInput.value || '').trim();
           if (!tag) {
             showToast('请输入自定义摸鱼类型', 'warning');
             return;
           }
-          if (DEFAULT_MOYU_TAGS.includes(tag) || customMoyuTags.value.includes(tag)) {
+          if (moyuTagsList.value.includes(tag)) {
             selectedMoyuTag.value = tag;
             newMoyuTagInput.value = '';
             showMoyuTagInput.value = false;
@@ -3287,8 +3336,8 @@
               showToast('常用词条最多 8 个，已转为本次临时使用', 'warning');
               tempMoyuTag.value = tag;
             } else {
-              customMoyuTags.value.push(tag);
-              try { localStorage.setItem(MOYU_CUSTOM_TAGS_KEY, JSON.stringify(customMoyuTags.value)); } catch (_) {}
+              moyuTagsList.value.push(tag);
+              saveMoyuTagsStorage();
               showToast(`已添加到常用词条：${tag}`);
             }
           } else {
@@ -3300,10 +3349,27 @@
           showMoyuTagInput.value = false;
           triggerHaptic('success');
         }
+        function removeMoyuTag(tag) {
+          if (moyuTagsList.value.length <= 1) {
+            showToast('至少保留 1 个摸鱼标签，如需重置可点击「恢复默认」', 'warning');
+            return;
+          }
+          moyuTagsList.value = moyuTagsList.value.filter(t => t !== tag);
+          if (tempMoyuTag.value === tag) tempMoyuTag.value = '';
+          saveMoyuTagsStorage();
+          if (selectedMoyuTag.value === tag) selectedMoyuTag.value = moyuTagsList.value[0] || DEFAULT_MOYU_TAGS[0];
+        }
         function removeCustomMoyuTag(tag) {
-          customMoyuTags.value = customMoyuTags.value.filter(t => t !== tag);
-          try { localStorage.setItem(MOYU_CUSTOM_TAGS_KEY, JSON.stringify(customMoyuTags.value)); } catch (_) {}
-          if (selectedMoyuTag.value === tag) selectedMoyuTag.value = DEFAULT_MOYU_TAGS[0];
+          removeMoyuTag(tag);
+        }
+        function restoreDefaultMoyuTags() {
+          const custom = [...customMoyuTags.value];
+          moyuTagsList.value = [...DEFAULT_MOYU_TAGS, ...custom];
+          saveMoyuTagsStorage();
+          if (!moyuTagsList.value.includes(selectedMoyuTag.value)) {
+            selectedMoyuTag.value = moyuTagsList.value[0] || DEFAULT_MOYU_TAGS[0];
+          }
+          showToast('已恢复默认摸鱼标签');
         }
         const showMoyuForgotModal = ref(false);
         const moyuCustomForgotMin = ref(25);
@@ -6835,8 +6901,24 @@
           }, 2500);
         }
 
+        const tempRevealedAccountIds = ref([]);
+
+        function isAccountAmountHidden(accId) {
+          return hideAmount.value && !tempRevealedAccountIds.value.includes(String(accId));
+        }
+
+        function toggleAccountTempReveal(accId) {
+          const key = String(accId);
+          if (tempRevealedAccountIds.value.includes(key)) {
+            tempRevealedAccountIds.value = tempRevealedAccountIds.value.filter(id => id !== key);
+          } else {
+            tempRevealedAccountIds.value = [...tempRevealedAccountIds.value, key];
+          }
+        }
+
         function toggleHideAmount() {
           hideAmount.value = !hideAmount.value;
+          tempRevealedAccountIds.value = [];
           localStorage.setItem('hideAmount', String(hideAmount.value));
         }
 
@@ -8297,6 +8379,7 @@
             } else if (qt === 'cashflow_radar' || qt === 'runway') {
               switchTab('overview');
             } else if (qt === 'moyu') {
+              moyuModalTempReveal.value = Boolean(payload.tempRevealAmount);
               showMoyuModal.value = true;
             } else if (payload.isPeriodSummary && payload.filterMonth) {
               analyticsSubView.value = 'chart';
@@ -9831,12 +9914,12 @@
             if (res.newAccount && res.newAccount.id) createdIds.push(res.newAccount.id);
             if (res.mode === 'carve') {
               toastText = res.legacyAccount
-                ? `已拆出 ¥${formatNumber(res.newBalance)} 至「${payload.name}」，剩余 ¥${formatNumber(res.remainderBalance)} 存为「${legacyName}」✨`
-                : `原余额已全部划入「${payload.name}」✨`;
+                ? `已拆出 ¥${formatNumber(res.newBalance)} 至「${payload.name}」，剩余 ¥${formatNumber(res.remainderBalance)} 存为「${legacyName}」`
+                : `原余额已全部划入「${payload.name}」`;
             } else if (res.mode === 'split') {
-              toastText = `已保留原余额为「${legacyName}」并设置「${payload.name}」✨`;
+              toastText = `已保留原余额为「${legacyName}」并设置「${payload.name}」`;
             } else {
-              toastText = `已合并原余额 ¥${formatNumber(res.oldBalance)} 至「${payload.name}」✨`;
+              toastText = `已合并原余额 ¥${formatNumber(res.oldBalance)} 至「${payload.name}」`;
             }
           } else if (payload.parentId && migrationOpts === null && accountForm.fundingSource === 'carve' && accountForm.deductFromChildId && !isEditAccount.value && accountFormPositiveChildren.value.length > 0) {
             const res = await AssetDB.createSubAccountFromExistingChild({
@@ -9845,7 +9928,7 @@
               newChildPayload: payload
             });
             if (res.newAccount && res.newAccount.id) createdIds.push(res.newAccount.id);
-            toastText = `已从「${res.sourceAccount.name}」划出 ¥${formatNumber(res.deductedAmount)} 创建「${payload.name}」✨`;
+            toastText = `已从「${res.sourceAccount.name}」划出 ¥${formatNumber(res.deductedAmount)} 创建「${payload.name}」`;
           } else {
             const newAcc = await AssetDB.addAccount(payload);
             if (newAcc && newAcc.id) createdIds.push(newAcc.id);
@@ -10533,7 +10616,7 @@
             localStorage.setItem('cat_account_order', JSON.stringify(savedOrder));
 
             batchSplitModal.visible = false;
-            showToast(`已完成「${batchSplitModal.parentName}」多笔余额拆分（共 ${items.length} 个子账户）✨`);
+            showToast(`已完成「${batchSplitModal.parentName}」多笔余额拆分（共 ${items.length} 个子账户）`);
             await refreshAllData();
           } catch (e) {
             batchSplitModal.errorMsg = '拆分保存失败: ' + e.message;
@@ -11635,14 +11718,20 @@
           dismissClipboardPromptBar,
           moyuHourlyWage,
           moyuTags,
+          isManagingMoyuTags,
           stripLeadingEmoji,
           customMoyuTags,
           selectedMoyuTag,
           showMoyuTagInput,
           newMoyuTagInput,
           addCustomMoyuTag,
+          removeMoyuTag,
           removeCustomMoyuTag,
+          restoreDefaultMoyuTags,
           showMoyuModal,
+          moyuModalTempReveal,
+          isAccountAmountHidden,
+          toggleAccountTempReveal,
           showMoyuQuickModal,
           moyuQuickAddMinutes,
           moyuQuickValue,

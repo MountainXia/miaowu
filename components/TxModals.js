@@ -308,7 +308,7 @@
                       <img src="icons/category/待报销小账本.png" style="width:14px;height:14px;object-fit:contain;" alt=""> 标记为待报销 / 借出
                     </div>
                     <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">
-                      不计入本月消费统计，回款后在首页核销。
+                      不计入本月消费，回款后在首页核销
                     </div>
                   </div>
                   <input
