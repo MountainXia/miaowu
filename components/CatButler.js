@@ -54,10 +54,10 @@
   .cb-bill-main{display:flex;align-items:center;gap:9px}
   .cb-ico{width:34px;height:34px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:20px}
   .cb-ico img{width:34px;height:34px;object-fit:contain}
-  .cb-bill-mid{flex:1;min-width:0}.cb-bill-l1{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;flex-wrap:nowrap;min-width:0;overflow:hidden}
+  .cb-bill-mid{flex:1;min-width:0}.cb-bill-l1{display:flex;align-items:center;gap:5px 6px;font-size:13px;font-weight:700;flex-wrap:wrap;min-width:0}
   .cb-bill-l1>*{flex-shrink:0;white-space:nowrap}
   .cb-bill-l1>span:nth-child(2){flex-shrink:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
-  .cb-bill-l1>.cb-tag:last-child{flex-shrink:1;min-width:0;max-width:46%;overflow:hidden;text-overflow:ellipsis}
+  .cb-bill-l1>.cb-tag{display:inline-flex;align-items:center;gap:3px}
   .cb-tag{font-size:10px;font-weight:800;padding:1px 6px;border-radius:6px;color:#fff}
   .cb-tag.cb-exp{background:#ef4444}.cb-tag.cb-inc{background:#10b981}
   .cb-bill-l2{font-size:11px;color:var(--text-muted,#888);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
@@ -359,7 +359,7 @@
             sections.push({
               key: parent.id,
               isGroup: true,
-              label: `${parent.icon || getDefaultIconForType(parent.type)} ${parent.name}`,
+              label: parent.name,
               items: children.map((c) => ({
                 id: c.id,
                 label: `${parent.name} - ${c.name}`,
@@ -1302,7 +1302,9 @@
             accountId: d.fromAccountId,
             toAccountId: d.toAccountId,
             date: d.date || (typeof db.formatDate === 'function' ? db.formatDate() : new Date().toISOString().slice(0, 10)),
-            notes: d.notes || '[喵管家] 内部转账',
+            notes: (d.notes || '').trim() || '[喵管家] 内部转账',
+            book: (d.book || '').trim(),
+            receiptImage: d.receiptImage || null,
             syncAccountBalance: true
           });
           msg.status = 'confirmed';
@@ -1708,11 +1710,58 @@
           filterMonth: msg.filterMonth || '',
           isPeriodSummary: !!msg.isPeriodSummary,
           filterAccountGroup: msg.filterAccountGroup || '',
+          tempRevealAmount: !!tempRevealAmount.value,
           lendAccountCount: msg.lendAccountCount || 0,
           reimburseCount: msg.reimburseCount || 0,
           personFilter: msg.personFilter || ''
         });
         open.value = false;
+      }
+
+      function compressButlerReceiptFile(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error('读取图片失败'));
+          reader.onload = () => {
+            const img = new Image();
+            img.onerror = () => reject(new Error('图片格式不支持'));
+            img.onload = () => {
+              const maxSide = 1080;
+              let w = img.width || 1;
+              let h = img.height || 1;
+              if (w > maxSide || h > maxSide) {
+                const ratio = Math.min(maxSide / w, maxSide / h);
+                w = Math.max(1, Math.round(w * ratio));
+                h = Math.max(1, Math.round(h * ratio));
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, w, h);
+              resolve(canvas.toDataURL('image/jpeg', 0.72));
+            };
+            img.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      async function onButlerReceiptSelected(event, targetObj) {
+        const inputEl = event && event.target;
+        const file = inputEl && inputEl.files && inputEl.files[0];
+        if (!file || !targetObj) return;
+        try {
+          targetObj.receiptImage = await compressButlerReceiptFile(file);
+        } catch (err) {
+          catSay('凭证图片读取失败，请换一张图片试试喵~');
+        } finally {
+          if (inputEl) inputEl.value = '';
+        }
+      }
+
+      function clearButlerReceipt(targetObj) {
+        if (targetObj) targetObj.receiptImage = '';
       }
 
       function openShareCardPreview(msg) {
@@ -2107,7 +2156,9 @@
             toAccountId: transferIntent.toAccountId,
             amount: transferIntent.amount,
             date: transferIntent.date,
-            notes: transferIntent.notes
+            notes: transferIntent.notes || '',
+            book: lockedBook.value || '',
+            receiptImage: ''
           };
           if (transferIntent.missingTargetAccountName) {
             messages.value.push({
@@ -2383,6 +2434,7 @@
               date: b.date,
               notes: b.notes ? `[喵咪管家] ${b.notes}` : '[喵咪管家] 对话记账',
               book: (b.book || '').trim(),
+              receiptImage: b.receiptImage || msg.receiptImage || null,
               reimbursementStatus: isReimb ? 'pending' : '',
               reimbursementTarget: isReimb ? (b.reimbursementTarget || '').trim() : ''
             };
@@ -2666,6 +2718,7 @@
         selectDraftAccountType, selectDraftAccountIcon, switchDraftCreditToOverpay, confirmAccountCard, cancelAccountCard,
         confirmRecurringCard, cancelRecurringCard, logRecurringFromButler, logQueryRecurringItem,
         confirmPhysicalCard, cancelPhysicalCard, confirmTransferCard, cancelTransferCard,
+        onButlerReceiptSelected, clearButlerReceipt,
         settleReimbursementFromButler, triggerButlerAction, runQuickExample, selectMoyuTagInButler, applyCustomMoyuTagInControl, stopMoyuFromButler,
         sharePreview, openQueryDetail, confirmMoyuQuickCard, ignoreMissingTransferTarget, createMissingTransferTarget, openShareCardPreview, redrawShareCard, closeShareCard, downloadShareCard, shareCardToSystem,
         resolveDuplicateMerge, resolveA1CreateSubAccount, resolveA1MergeExistingChild, resolveA2ConvertToSubAccount,
@@ -3164,9 +3217,12 @@
                     </label>
                     <select v-if="msg.draftPhysical.recordAsTx" v-model="msg.draftPhysical.accountId">
                       <option value="">默认账户</option>
-                      <optgroup v-for="sec in groupedAccountSections" :key="sec.key" :label="sec.label || '独立账户'">
-                        <option v-for="item in sec.items" :key="item.id" :value="item.id">{{ item.label }}</option>
-                      </optgroup>
+                      <template v-for="sec in groupedAccountSections" :key="sec.key">
+                        <optgroup v-if="sec.isGroup" :label="sec.label">
+                          <option v-for="item in sec.items" :key="item.id" :value="item.id">{{ item.label }}</option>
+                        </optgroup>
+                        <option v-else :value="sec.items[0].id">{{ sec.items[0].label }}</option>
+                      </template>
                     </select>
                   </div>
                   <div v-if="msg.validationError" class="cb-acc-err"><app-icon name="alert" :size="12"></app-icon> {{ msg.validationError }}</div>
@@ -3205,18 +3261,24 @@
                     <div>
                       <div class="cb-acc-label-row"><span>转出账户</span></div>
                       <select v-model="msg.draftTransfer.fromAccountId">
-                        <optgroup v-for="sec in groupedAccountSections" :key="sec.key" :label="sec.label || '独立账户'">
-                          <option v-for="item in sec.items" :key="item.id" :value="item.id">{{ item.label }}</option>
-                        </optgroup>
+                        <template v-for="sec in groupedAccountSections" :key="sec.key">
+                          <optgroup v-if="sec.isGroup" :label="sec.label">
+                            <option v-for="item in sec.items" :key="item.id" :value="item.id">{{ item.label }}</option>
+                          </optgroup>
+                          <option v-else :value="sec.items[0].id">{{ sec.items[0].label }}</option>
+                        </template>
                       </select>
                     </div>
                     <div>
                       <div class="cb-acc-label-row"><span>转入账户</span></div>
                       <select v-model="msg.draftTransfer.toAccountId">
                         <option value="">请选择转入账户</option>
-                        <optgroup v-for="sec in groupedAccountSections" :key="sec.key" :label="sec.label || '独立账户'">
-                          <option v-for="item in sec.items" :key="item.id" :value="item.id">{{ item.label }}</option>
-                        </optgroup>
+                        <template v-for="sec in groupedAccountSections" :key="sec.key">
+                          <optgroup v-if="sec.isGroup" :label="sec.label">
+                            <option v-for="item in sec.items" :key="item.id" :value="item.id">{{ item.label }}</option>
+                          </optgroup>
+                          <option v-else :value="sec.items[0].id">{{ sec.items[0].label }}</option>
+                        </template>
                       </select>
                     </div>
                   </div>
@@ -3228,6 +3290,27 @@
                     <div>
                       <div class="cb-acc-label-row"><span>日期</span></div>
                       <input type="date" v-model="msg.draftTransfer.date" />
+                    </div>
+                  </div>
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                    <div>
+                      <div class="cb-acc-label-row"><span>账本</span></div>
+                      <input type="text" v-model="msg.draftTransfer.book" list="cb-book-datalist" placeholder="留空为日常" />
+                    </div>
+                    <div>
+                      <div class="cb-acc-label-row"><span>备注</span></div>
+                      <input type="text" v-model="msg.draftTransfer.notes" placeholder="转账备注（可选）" />
+                    </div>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:8px;margin-top:2px;">
+                    <label style="display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border-radius:8px;border:1px dashed var(--border-subtle,#cbd5e1);background:var(--bg-subtle,#f8fafc);color:var(--text-secondary,#475569);font-size:11.5px;font-weight:700;cursor:pointer;margin:0;">
+                      <app-icon name="receipt" :size="13"></app-icon>
+                      <span>{{ msg.draftTransfer.receiptImage ? '重选凭证' : '+ 凭证' }}</span>
+                      <input type="file" accept="image/*" style="display:none;" @change="onButlerReceiptSelected($event, msg.draftTransfer)" />
+                    </label>
+                    <div v-if="msg.draftTransfer.receiptImage" style="display:inline-flex;align-items:center;gap:6px;">
+                      <img :src="msg.draftTransfer.receiptImage" style="width:28px;height:28px;border-radius:6px;object-fit:cover;border:1px solid var(--border-subtle,#cbd5e1);" alt="转账凭证" />
+                      <button type="button" @click="clearButlerReceipt(msg.draftTransfer)" style="border:none;background:none;color:#ef4444;font-size:12px;font-weight:700;cursor:pointer;padding:0 4px;" title="移除凭证">移除</button>
                     </div>
                   </div>
                   <div v-if="msg.validationError" class="cb-acc-err"><app-icon name="alert" :size="12"></app-icon> {{ msg.validationError }}</div>
@@ -3614,9 +3697,12 @@
                       <div class="cb-acc-label-row"><span>扣款账户</span></div>
                       <select v-model="msg.draftRecurring.accountId">
                         <option value="">默认账户</option>
-                        <optgroup v-for="sec in groupedAccountSections" :key="sec.key" :label="sec.label || '独立账户'">
-                          <option v-for="item in sec.items" :key="item.id" :value="item.id">{{ item.label }}</option>
-                        </optgroup>
+                        <template v-for="sec in groupedAccountSections" :key="sec.key">
+                          <optgroup v-if="sec.isGroup" :label="sec.label">
+                            <option v-for="item in sec.items" :key="item.id" :value="item.id">{{ item.label }}</option>
+                          </optgroup>
+                          <option v-else :value="sec.items[0].id">{{ sec.items[0].label }}</option>
+                        </template>
                       </select>
                     </div>
                   </div>
@@ -3731,6 +3817,18 @@
                     </label>
                     <input v-if="bill.isReimbursement" type="text" v-model="bill.reimbursementTarget" placeholder="对象（如：公司、小王、老李）" style="font-size:11.5px;">
                   </div>
+                </div>
+              </div>
+
+              <div v-if="msg.status === 'pending'" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px 2px;" @click.stop>
+                <label style="display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border-radius:8px;border:1px dashed var(--border-subtle,#cbd5e1);background:var(--bg-subtle,#f8fafc);color:var(--text-secondary,#475569);font-size:11.5px;font-weight:700;cursor:pointer;margin:0;">
+                  <app-icon name="receipt" :size="13"></app-icon>
+                  <span>{{ msg.receiptImage ? '重选凭证' : '+ 凭证' }}</span>
+                  <input type="file" accept="image/*" style="display:none;" @change="onButlerReceiptSelected($event, msg)" />
+                </label>
+                <div v-if="msg.receiptImage" style="display:inline-flex;align-items:center;gap:6px;">
+                  <img :src="msg.receiptImage" style="width:28px;height:28px;border-radius:6px;object-fit:cover;border:1px solid var(--border-subtle,#cbd5e1);" alt="账单凭证" />
+                  <button type="button" @click="clearButlerReceipt(msg)" style="border:none;background:none;color:#ef4444;font-size:12px;font-weight:700;cursor:pointer;padding:0 4px;" title="移除凭证">移除</button>
                 </div>
               </div>
 

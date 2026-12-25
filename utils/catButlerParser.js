@@ -908,14 +908,23 @@
         const rawNotes = buildNotes(sub, amt);
         const catSource = reimbInfo.isReimbursement ? reimbInfo.cleaned : plain;
         const catNotes = reimbInfo.isReimbursement ? extractReimbursementInfo(rawNotes).cleaned : rawNotes;
-        let { type, category } = matchCategoryAndType(catSource, stripAccountWords(catNotes, accounts));
+        const strippedAccNotes = stripAccountWords(catNotes, accounts);
+        let { type, category } = matchCategoryAndType(catSource, strippedAccNotes);
         if (reimbInfo.isReimbursement) {
           type = 'expense';
           if (category === '退款返还') category = '其他支出';
         }
-        const notes = rawNotes || category;
         const subMatch = matchAccountWithMeta(plain, accounts, preferredIds);
         const chosen = subMatch || pieceMatch;
+        let cleanedNotes = catNotes;
+        if (chosen) {
+          cleanedNotes = stripAccountWords(cleanedNotes, accounts)
+            .replace(/^(?:用|从|在|拿|刷|走)+/, '')
+            .replace(/(?:用|从|在|付款|支付|消费)+$/, '')
+            .trim();
+        }
+        cleanedNotes = cleanedNotes.replace(/^(?:收入|支出|入账|进账|消费|花销)\s*/, '').trim();
+        const notes = cleanedNotes || category;
         let accountId = chosen ? chosen.id : resolvedDefaultId;
         if (accountId === undefined || accountId === '') accountId = null;
         const routedFromParent = chosen ? (chosen.routedFromParent || '') : '';
@@ -2326,6 +2335,17 @@
   function parseTransferIntent(text, accounts = [], defaultAccountId = null, now = new Date()) {
     const raw = toHalf(String(text || '')).trim();
     if (!raw) return null;
+    if (/^(?:我要|想|进行|发起)?(?:内部)?转账(?:一笔)?$/.test(raw)) {
+      return {
+        isTransfer: true,
+        fromAccountId: defaultAccountId || '',
+        toAccountId: '',
+        missingTargetAccountName: '',
+        amount: '',
+        date: formatLocalToday(now),
+        notes: ''
+      };
+    }
     // 支持：
     // 1) 从招行转5000到微信 / 支付宝还款2000到招行信用卡
     // 2) 微信转账中信200 / 微信还款中信200 / 招行转到微信 5000

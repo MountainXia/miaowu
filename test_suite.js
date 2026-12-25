@@ -720,8 +720,8 @@ async function runAllTests() {
     assert.ok(html.includes('version-date'), '应包含迭代日期');
     assert.ok(html.includes('version-features-list'), '应包含功能列表');
 
-    // 5. 检查版本历程数据完整性 (从 v1.0 到 v6.4.7)
-    const expectedVersions = ['v6.4.7', 'v6.4.6', 'v6.4.5', 'v6.4.4', 'v6.4.3', 'v6.4.2', 'v6.4.1', 'v6.4.0', 'v6.3.3', 'v6.3.2', 'v6.3.1', 'v6.3.0', 'v6.2.0', 'v6.1.1', 'v6.1.0', 'v6.0.0', 'v5.11.0', 'v5.10.0', 'v5.9.0', 'v5.8.0', 'v5.7.0', 'v5.6.0', 'v5.5.1', 'v5.5.0', 'v5.4.3', 'v5.4.2', 'v5.4.1', 'v5.4.0', 'v5.3.0', 'v5.2.0', 'v5.1.0', 'v5.0.9', 'v5.0.8', 'v5.0.7', 'v5.0.6', 'v5.0.5', 'v5.0.4', 'v5.0.3', 'v5.0.2', 'v5.0.1', 'v5.0.0', 'v4.8.6', 'v4.8.5', 'v4.8.4', 'v4.8.3', 'v4.8.2', 'v4.8.1', 'v4.8.0', 'v4.7.2', 'v4.7.1', 'v4.7', 'v4.6', 'v4.5', 'v4.4', 'v4.3', 'v4.2', 'v4.1', 'v4.0', 'v3.9', 'v3.8', 'v3.7', 'v3.2', 'v3.1', 'v3.0', 'v2.9', 'v2.6', 'v2.5', 'v2.3', 'v2.0', 'v1.0'];
+    // 5. 检查版本历程数据完整性 (从 v1.0 到 v6.4.8)
+    const expectedVersions = ['v6.4.8', 'v6.4.7', 'v6.4.6', 'v6.4.5', 'v6.4.4', 'v6.4.3', 'v6.4.2', 'v6.4.1', 'v6.4.0', 'v6.3.3', 'v6.3.2', 'v6.3.1', 'v6.3.0', 'v6.2.0', 'v6.1.1', 'v6.1.0', 'v6.0.0', 'v5.11.0', 'v5.10.0', 'v5.9.0', 'v5.8.0', 'v5.7.0', 'v5.6.0', 'v5.5.1', 'v5.5.0', 'v5.4.3', 'v5.4.2', 'v5.4.1', 'v5.4.0', 'v5.3.0', 'v5.2.0', 'v5.1.0', 'v5.0.9', 'v5.0.8', 'v5.0.7', 'v5.0.6', 'v5.0.5', 'v5.0.4', 'v5.0.3', 'v5.0.2', 'v5.0.1', 'v5.0.0', 'v4.8.6', 'v4.8.5', 'v4.8.4', 'v4.8.3', 'v4.8.2', 'v4.8.1', 'v4.8.0', 'v4.7.2', 'v4.7.1', 'v4.7', 'v4.6', 'v4.5', 'v4.4', 'v4.3', 'v4.2', 'v4.1', 'v4.0', 'v3.9', 'v3.8', 'v3.7', 'v3.2', 'v3.1', 'v3.0', 'v2.9', 'v2.6', 'v2.5', 'v2.3', 'v2.0', 'v1.0'];
     for (const ver of expectedVersions) {
       assert.ok(html.includes(`version: '${ver}'`), `版本历史列表中应包含 ${ver}`);
     }
@@ -730,7 +730,7 @@ async function runAllTests() {
     assert.ok(html.includes('settingsTab'), 'Vue 状态中应包含 settingsTab');
     assert.ok(html.includes('openSettingsModal'), 'Vue 状态中应包含 openSettingsModal');
     assert.ok(html.includes('currentVersion'), 'Vue 状态中应包含 currentVersion');
-    assert.ok(html.includes("currentVersion = ref('v6.4.7')"), '当前运行版本应为 v6.4.7');
+    assert.ok(html.includes("currentVersion = ref('v6.4.8')"), '当前运行版本应为 v6.4.8');
     assert.ok(html.includes('versionHistoryList'), 'Vue 状态中应包含 versionHistoryList');
     assert.ok(html.includes('creditLimit'), 'index.html 应包含 creditLimit 信用额度支持');
     assert.ok(html.includes('getCreditCardRemainingLimit'), 'index.html 应包含信用卡额度剩余计算');
@@ -968,7 +968,8 @@ async function runAllTests() {
     });
     assert.strictEqual(ccRadar30.totalOutflow, 0, '本期已清时30天雷达不应把下月28日才还的900算作本月扣款');
 
-    // 11.9 防回归门禁：UI 模板零 .emoji 渲染 + 摸鱼未指定分类询问 + 缺账户提示 + 汇总查账字段
+    // 11.9 防回归门禁：全链路零 Emoji 渲染（模板 + JS 提示语 + changelog） + 摸鱼未指定分类询问 + 缺账户提示 + 汇总查账字段
+    const emojiRe = /[\u{1F300}-\u{1FAFF}\u2728\u26A0\u2705\u274C\u2757\u2753\u2B50\u23F0\u23F3\uFE0F]/u;
     const uiFilesForEmojiGate = [
       'components/AccountModals.js',
       'components/AnalyticsTab.js',
@@ -978,12 +979,33 @@ async function runAllTests() {
       'components/SettingsModal.js',
       'components/TxModals.js'
     ];
+    const vm = require('vm');
     for (const rel of uiFilesForEmojiGate) {
       const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+      new vm.Script(src, { filename: rel });
       assert.ok(!/\{\{[^}]*\.emoji[^}]*\}\}/.test(src), `${rel} 不得在模板中直接渲染 .emoji`);
+      assert.ok(!/label:\s*`[^`]*(?:parent\.icon|getAccountEmoji|getDefaultIconForType)/.test(src), `${rel} 不得在 JS 分组标签中拼接账户 emoji`);
+      const tplIdx = src.indexOf('template: `');
+      if (tplIdx >= 0) {
+        const cleanTpl = src.slice(tplIdx).replace(/<!--[\s\S]*?-->/g, '');
+        assert.ok(!emojiRe.test(cleanTpl), `${rel} 模板中不得出现用户可见 Emoji`);
+      }
+      const jsLines = src.split('\n').filter((l) => {
+        const t = l.trim();
+        return !t.startsWith('//') && !t.startsWith('*') && !t.startsWith('<!--') && !/emojiToIcon|iconMap/.test(l);
+      }).join('\n');
+      assert.ok(!emojiRe.test(jsLines), `${rel} 代码与提示文案中不得出现用户可见 Emoji`);
     }
-    const htmlTemplatePart = html.slice(0, html.indexOf('<script>'));
+    const htmlTemplatePart = html.slice(0, html.indexOf('<script>')).replace(/<!--[\s\S]*?-->/g, '');
     assert.ok(!/\{\{[^}]*\.emoji[^}]*\}\}/.test(htmlTemplatePart), 'index.html 模板不得直接渲染 .emoji');
+    assert.ok(!emojiRe.test(htmlTemplatePart), 'index.html 模板中不得出现用户可见 Emoji');
+    assert.ok(!/label:\s*`[^`]*(?:parent\.icon|getAccountEmoji)/.test(html), 'index.html 不得在 JS 分组标签中拼接账户 emoji');
+    const toastMatches = html.match(/showToast\s*\([^)\n]*\)/g) || [];
+    for (const tm of toastMatches) {
+      assert.ok(!emojiRe.test(tm), `index.html showToast 不得包含 Emoji: ${tm}`);
+    }
+    const changelogSrc = fs.readFileSync(path.join(ROOT, 'data/changelog.js'), 'utf8');
+    assert.ok(!emojiRe.test(changelogSrc), 'data/changelog.js 版本说明与指南文案不得包含 Emoji');
 
     const moyuUntagged = CatButlerParser.parseMoyuIntent('摸鱼15分钟', 30);
     assert.strictEqual(moyuUntagged.hasExplicitTag, false, '未指定类型的「摸鱼15分钟」应标记 hasExplicitTag=false');
@@ -995,6 +1017,12 @@ async function runAllTests() {
 
     const periodQ = CatButlerParser.parseLocalQueryIntent('本月花了多少', [], [], null, new Date('2026-12-23T10:00:00'));
     assert.strictEqual(periodQ.isPeriodSummary, true, '本月花了多少应标记为周期汇总查询');
+
+    const bareTransfer = CatButlerParser.parseTransferIntent('内部转账', [{ id: 'wx', name: '微信', type: 'cash' }], 'wx');
+    assert.ok(bareTransfer && bareTransfer.isTransfer, '单独发送「内部转账」应触发转账交互卡片');
+    const cleanedBills = CatButlerParser.parseMultiMessage('吃饭25微信；收入房租2000', null, [{ id: 'wx', name: '微信', type: 'cash' }]);
+    assert.strictEqual(cleanedBills[0].notes, '吃饭', '「吃饭25微信」应剔除已定位账户词「微信」');
+    assert.strictEqual(cleanedBills[1].notes, '房租', '「收入房租2000」应剔除分类引导词「收入」');
     assert.strictEqual(periodQ.filterMonth, '2026-12', '本月花了多少应附带 filterMonth=2026-12');
 
     const lastMonthFoodQ = CatButlerParser.parseLocalQueryIntent('上个月餐饮花了多少', [], [], null, new Date('2026-12-23T10:00:00'));

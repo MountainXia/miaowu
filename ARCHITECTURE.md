@@ -79,15 +79,26 @@ index.html (Vue 3 CDN + 主界面模板 + CSS + setup() 状态协调)
 
 为杜绝「修复一处引发新 Bug / 漏查模板 / 前后数据口径不一致」反复出现，**所有功能与 UI 调整必须严格执行以下 4 条硬性规则**：
 
-1. **模板零 `.emoji` 静态门禁（自动拦截）**：
-   - 任何面向用户的 HTML 与 Vue 组件模板（`index.html`、`components/*.js`）严禁直接插值或硬编码 `.emoji`（如 `{{ cat.emoji }}`、`{{ c.emoji }}`），必须统一使用定制 `.png` 图标或 `<app-icon>` SVG；
-   - `test_suite.js` 内置全量模板扫描断言，只要检测到新增 `.emoji` 模板渲染即直接 fail。
+1. **全链路零 Emoji 硬门禁（全面清除且不得再出现，自动拦截）**：
+   - 任何面向用户的输出均**严禁出现 Emoji**（包括但不限于 `index.html`、`components/*.js` 模板、`showToast` / `alert` / `confirm` 提示语、喵管家回复与卡片、`<optgroup>` / `<option>` 分组标签、`data/changelog.js` 版本说明与新手指南），必须统一使用定制 `.png` 图标或 `<app-icon>` SVG；
+   - 历史遗留字段（如 `icon` / `emoji`）仅允许作为内部图标映射字典（`emojiToIcon` / `ACCOUNT_ICON_PRESETS` / `getDefaultIconForType`）的查找键使用，**严禁直接作为文本渲染或通过 JS 模板字符串拼接**（如 `${parent.icon}`、`getAccountEmoji`）；
+   - `test_suite.js` 内置全量模板 + JS 运行时提示语（`showToast`、`components/*.js`、`data/changelog.js`）Emoji 码位与拼接扫描断言，覆盖 `[\u{1F300}-\u{1FAFF}]` 及 `✨⚠️✅❌⭐⏰⏳` 等彩色 Emoji 变体，新增即直接 fail。
 2. **改布局/交互必跑「全链路可交互实测」，严禁只截图看外观**：
    - 凡修改折叠面板、弹窗、表单、导航跳转或组件通信，浏览器验证必须逐一真实点击「展开 ➔ 切换/输入 ➔ 提交/跳转 ➔ 检查控制台 0 Error」全链路闭环（如 `settingsExpanded` 键值、组件状态变量名 `open`、`switchTab` 联动）。
 3. **跨页面数据口径单一来源（Single Source of Truth）**：
    - 待报销+借出款汇总、信用卡账期拆分、管家查询统计与跳转目标页面展示，必须共用同一个计算/筛选口径，严禁管家与主界面各算一套导致「卡片显示有钱、点进详情显示 0」。
-4. **界面重大改版同步更新新手指南截图**：
-   - 涉及总览、喵管家、常付、物记、账本等界面交互变化时，发版前同步核对并重拍对应的 `assets/guide/guide-*.jpg`，确保新手指南与真实界面一致。
+4. **界面改版同步核对新手指南映射表（按需精准重拍）**：
+   - 每次涉及 UI 交互或布局变更，先核对下方「指南截图 ⇄ 代码模块」映射表；仅当命中模块的**视觉结构或核心交互流程**发生实质变化时，重拍对应截图，未命中或仅微调文案则无需重拍：
+     - `guide-1.jpg`：总览全景 & 粮仓余粮（`index.html` TAB 1 总览净资产/预算/余粮）
+     - `guide-2.jpg`：喵管家（`components/CatButler.js`）
+     - `guide-3.jpg`：账户树 & 拆分（`index.html` TAB 2 账户、`components/AccountModals.js`）
+     - `guide-4.jpg`：流水 & 离线 OCR（`index.html` TAB 3 流水、`components/TxModals.js` 批量核对弹窗）
+     - `guide-5.jpg`：统计图表 · 日历 · 物记（`components/AnalyticsTab.js` `chart`/`calendar`/`things`）
+     - `guide-11.jpg`：常付订阅（`components/AnalyticsTab.js` `recurring`）
+     - `guide-7.jpg`：待报销 / 借出闭环（`index.html` 待报销小账本弹窗）
+     - `guide-8.jpg`：生命工时 & 带薪摸鱼（`index.html` 总览摸鱼卡片、`components/SettingsModal.js` 工时设置）
+     - `guide-9.jpg`：专题账本 & 关键词归类（`components/SettingsModal.js` 专题账本区、流水/统计账本筛选）
+     - `guide-10.jpg`：隐私暗号 · CSV & JSON 备份（`components/SettingsModal.js` `security`/`reset`、`components/CsvImportModal.js`）
 5. **视觉克制与排版美观铁律（整洁、聚焦、和谐）**：
    - **突出重点、拒绝平铺堆叠**：同一卡片或弹窗只突出 1~2 个核心主信息，次要指标降级为辅助小字或收进下一层面板，避免大量等大灰框铺成表格；
    - **单行优先、放不下就收起**：手机端（`390px`）筛选栏、标签组与操作区非必要不换行挤压；横向控件超过 3~4 项时，必须收进紧凑下拉框（`<select>`）或折叠面板；
@@ -96,4 +107,5 @@ index.html (Vue 3 CDN + 主界面模板 + CSS + setup() 状态协调)
 6. **UI 规范表为统一标准**：新增或修改页面必须对照根目录 [UI_SPEC.md](UI_SPEC.md)（字号 5 档、间距 4 的倍数、圆角 8/12/16、控件高度 22/28/36/44、颜色语义、组件规则、文案语气、图标规范、深色皮肤对比度），不得凭感觉自定义字号、圆角、高度；
 7. **金额显示点必须遵守「隐藏金额」**：用户可见页面新增任何金额展示（含管家回复、弹窗摘要、统计），必须用 `hideAmount` 判断；仅「用户正在输入/编辑金额」的表单预览可显示明文；
 8. **用户可见区域禁止 Emoji**：除模板 `.emoji` 外，Toast、管家文案、版本说明、皮肤预览也不得出现 Emoji，统一用定制 PNG 或 `<app-icon>`。
+9. **操作步数简洁铁律**：高频核心操作（记账、查账、看余额、核销待办）控制在 **≤ 2 步直达**；低频管理操作（新建账户、配置预算、备份导入、改密码）控制在 **≤ 3 步完成**，新增流程超过 3 步必须合并精简。
 
