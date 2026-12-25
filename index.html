@@ -8992,9 +8992,11 @@
           function isIgnoredLine(l, nextL = '') {
             if (!l) return true;
             const cl = l.replace(/([\u4e00-\u9fa5])\s+(?=[\u4e00-\u9fa5])/g, '$1');
-            if (/^(?:.*?(?:全部账单|账单详情)|收支统计|收支分析|搜索交易记录|查找交易|[A-Za-z0-9\s!>]+)$/.test(cl)) return true;
+            if (/^(?:.*?(?:全部账单|账单详情|服务消息|支付消息|交易详情)|主页|收支统计|收支分析|搜索交易记录|查找交易|[A-Za-z0-9\s!>]+)$/.test(cl)) return true;
             if (/^\d{1,2}:\d{2}\b/.test(cl) && /(?:5G|4G|Wi-?Fi|全部账单|点餐|\d{2,4})/i.test(cl)) return true;
             if (/(?:^|\s)(?:5G|4G)(?:\s|$)/i.test(cl) && cl.length < 40) return true;
+            // 过滤优惠/立减/红包/奖励/找零/查看详情等非实付金额行
+            if (/(?:抵扣金额|碰一下立减|立减|优惠金额|已优惠|满减|支付奖励|玩赚签到金|攒满可提现|查看详情|联系收款方|付款方式|抵扣|找零|抹零|原价)/.test(cl)) return true;
 
             const hasSignedAmt = /([+\-－—–~一_])\s*[¥￥$]?\s*\d+(\.\d{1,2})?/.test(l);
             const hasIncomeWord = /转\s*入|零\s*钱\s*通|收\s*益|利\s*息|分\s*红|转\s*账|余\s*额\s*宝|理\s*财/.test(l) || /投资理财/.test(nextL);
@@ -9219,14 +9221,28 @@
             }
             if (detailAmt !== null) {
               let detailMerchant = '';
-              const searchEnd = detailAmtIdx > 0 ? detailAmtIdx - 1 : Math.min(rawLines.length - 1, 6);
-              for (let j = searchEnd; j >= 0; j--) {
-                const cand = rawLines[j].replace(/([一-龥])\s+([一-龥])/g, '$1$2').replace(/([一-龥])\s+([一-龥])/g, '$1$2').trim();
-                if (!cand || isIgnoredLine(cand)) continue;
-                if (/^(美团|点餐|美团点餐|支付宝|微信支付|微信)$/.test(cand) && j > 0) continue;
-                if (/[\u4e00-\u9fa5]{2,}/.test(cand) && !/^(当前状态|支付成功|支付时间|交易时间|收单机构|支付方式|交易单号|商户单号)/.test(cand)) {
-                  detailMerchant = cleanMerchantName(cand);
-                  break;
+              const isDetailMeta = (s) => /^(?:当前状态|支付成功|付款成功|支付时间|交易时间|收单机构|支付方式|付款方式|交易单号|商户单号|经营单号|交易详情|主页|交易服务|留言|美团|点餐|美团点餐|支付宝|微信支付|微信|全部账单|账单详情)$/.test(s);
+              // 1) 先检查金额正下方 1~2 行（适配微信个人收款/转账详情页：金额下方紧跟商户/对方名，如「豆腐」）
+              if (detailAmtIdx >= 0) {
+                for (let k = detailAmtIdx + 1; k <= Math.min(rawLines.length - 1, detailAmtIdx + 2); k++) {
+                  const below = rawLines[k].replace(/([\u4e00-\u9fa5])\s+(?=[\u4e00-\u9fa5])/g, '$1').trim();
+                  if (!below || isIgnoredLine(below) || isDetailMeta(below)) continue;
+                  if (/[\u4e00-\u9fa5]{2,}/.test(below) && !/^(?:当前状态|支付成功|收单机构|支付时间|支付方式|交易单号|经营单号)/.test(below)) {
+                    detailMerchant = cleanMerchantName(below);
+                    break;
+                  }
+                }
+              }
+              // 2) 若下方是「当前状态/支付成功」等字段，再向上查找金额正上方的商户名（如「房记云妈罐罐米线」）
+              if (!detailMerchant) {
+                const searchEnd = detailAmtIdx > 0 ? detailAmtIdx - 1 : Math.min(rawLines.length - 1, 6);
+                for (let j = searchEnd; j >= 0; j--) {
+                  const cand = rawLines[j].replace(/([\u4e00-\u9fa5])\s+(?=[\u4e00-\u9fa5])/g, '$1').trim();
+                  if (!cand || isIgnoredLine(cand) || isDetailMeta(cand)) continue;
+                  if (/[\u4e00-\u9fa5]{2,}/.test(cand) && !/^(?:当前状态|支付成功|支付时间|交易时间|收单机构|支付方式|交易单号|商户单号)/.test(cand)) {
+                    detailMerchant = cleanMerchantName(cand);
+                    break;
+                  }
                 }
               }
               if (!detailMerchant) {
@@ -9241,6 +9257,41 @@
                 category: detailType === 'income' ? '其他收入' : getCategory(detailMerchant || compactText)
               });
               return results;
+            }
+          }
+
+          // 5.16 支付宝「支付消息」/ 微信「支付通知」多卡片流（商户名 + 昨天/星期X + 付款成功 + ¥ 9.50，忽略抵扣/立减/0.00）
+          if (/(?:付款成功|支付成功|收款成功)/.test(compactText)) {
+            const feedResults = [];
+            for (let i = 0; i < rawLines.length; i++) {
+              const lineClean = rawLines[i].replace(/[,，]/g, '.').replace(/\s+/g, '');
+              const amtM = lineClean.match(/^[¥￥$](\d+(?:\.\d{1,2})?)$/);
+              if (!amtM) continue;
+              const val = parseFloat(amtM[1]);
+              if (isNaN(val) || val <= 0 || val >= 500000) continue;
+              let cardMerchant = '';
+              for (let j = i - 1; j >= Math.max(0, i - 6); j--) {
+                const cand = rawLines[j].replace(/([\u4e00-\u9fa5])\s+(?=[\u4e00-\u9fa5])/g, '$1').trim();
+                if (!cand || isIgnoredLine(cand)) continue;
+                if (/^(?:付款成功|支付成功|收款成功|查看详情)$/.test(cand)) continue;
+                if (/^(?:昨天|今天|前天|星期[一二三四五六日天]|\d{1,2}月\d{1,2}日)/.test(cand)) continue;
+                if (/[\u4e00-\u9fa5]{2,}/.test(cand)) {
+                  cardMerchant = cleanMerchantName(cand);
+                  break;
+                }
+              }
+              if (cardMerchant) {
+                feedResults.push({
+                  id: Date.now() + feedResults.length + Math.random(),
+                  note: cardMerchant,
+                  amount: val,
+                  type: 'expense',
+                  category: getCategory(cardMerchant)
+                });
+              }
+            }
+            if (feedResults.length > 0) {
+              return feedResults;
             }
           }
 
@@ -9374,47 +9425,61 @@
             ocrProgress.value = 0.92;
             let parsedList = parseReceiptText(recognizedText);
 
-            // 兜底二次识别：若常规全图未提取出金额，裁剪上半区(跳过状态栏与圆形图标)以 PSM 11 + 数字白名单补充识别居中大字金额与商户
+            // 兜底二次识别：若常规全图未提取出有效流水，区分「单笔详情页(裁剪上半区)」与「多卡片支付消息/小票(全图 PSM 11)」补充识别
             if (parsedList.length === 0) {
               try {
-                const croppedHeader = await new Promise((resolveCrop) => {
-                  const im = new Image();
-                  im.onload = () => {
-                    const y0 = Math.round(im.height * 0.16);
-                    const ch = Math.max(120, Math.round(im.height * 0.34));
-                    const c = document.createElement('canvas');
-                    const scale = 0.65;
-                    c.width = Math.round(im.width * scale);
-                    c.height = Math.round(ch * scale);
-                    const cctx = c.getContext('2d');
-                    cctx.fillStyle = '#ffffff';
-                    cctx.fillRect(0, 0, c.width, c.height);
-                    cctx.drawImage(im, 0, y0, im.width, ch, 0, 0, c.width, c.height);
-                    resolveCrop(c.toDataURL('image/png'));
-                  };
-                  im.onerror = () => resolveCrop('');
-                  im.src = processedBase64;
-                });
-                if (croppedHeader) {
-                  ocrStatusText.value = '正在补充识别账单金额与商户...';
-                  if (typeof worker.setParameters === 'function') {
-                    await worker.setParameters({ tessedit_pageseg_mode: '11' });
-                  }
-                  const ret2 = await worker.recognize(croppedHeader);
-                  const headerText = ret2 && ret2.data ? ret2.data.text : '';
-                  let amtOnlyText = '';
-                  if (typeof worker.setParameters === 'function') {
-                    await worker.setParameters({
-                      tessedit_pageseg_mode: '11',
-                      tessedit_char_whitelist: '0123456789.+-'
-                    });
-                    const ret3 = await worker.recognize(croppedHeader);
-                    amtOnlyText = ret3 && ret3.data ? ret3.data.text : '';
-                  }
-                  const merged = [headerText, amtOnlyText, recognizedText].filter(Boolean).join('\n');
-                  if (merged) {
-                    recognizedText = merged;
+                const compactFirst = recognizedText.replace(/([\u4e00-\u9fa5])\s+(?=[\u4e00-\u9fa5])/g, '$1');
+                const looksLikeFeedOrReceipt = /(?:付款成功|支付消息|服务消息|欢迎光临|谢谢惠顾|合计|实付)/.test(compactFirst);
+                if (looksLikeFeedOrReceipt && typeof worker.setParameters === 'function') {
+                  ocrStatusText.value = '正在补充识别多笔账单卡片...';
+                  await worker.setParameters({ tessedit_pageseg_mode: '11' });
+                  const retFeed = await worker.recognize(processedBase64);
+                  const feedText = retFeed && retFeed.data ? retFeed.data.text : '';
+                  if (feedText) {
+                    recognizedText = feedText + '\n' + recognizedText;
                     parsedList = parseReceiptText(recognizedText);
+                  }
+                }
+                if (parsedList.length === 0) {
+                  const croppedHeader = await new Promise((resolveCrop) => {
+                    const im = new Image();
+                    im.onload = () => {
+                      const y0 = Math.round(im.height * 0.16);
+                      const ch = Math.max(120, Math.round(im.height * 0.34));
+                      const c = document.createElement('canvas');
+                      const scale = 0.65;
+                      c.width = Math.round(im.width * scale);
+                      c.height = Math.round(ch * scale);
+                      const cctx = c.getContext('2d');
+                      cctx.fillStyle = '#ffffff';
+                      cctx.fillRect(0, 0, c.width, c.height);
+                      cctx.drawImage(im, 0, y0, im.width, ch, 0, 0, c.width, c.height);
+                      resolveCrop(c.toDataURL('image/png'));
+                    };
+                    im.onerror = () => resolveCrop('');
+                    im.src = processedBase64;
+                  });
+                  if (croppedHeader) {
+                    ocrStatusText.value = '正在补充识别账单金额与商户...';
+                    if (typeof worker.setParameters === 'function') {
+                      await worker.setParameters({ tessedit_pageseg_mode: '11', tessedit_char_whitelist: '' });
+                    }
+                    const ret2 = await worker.recognize(croppedHeader);
+                    const headerText = ret2 && ret2.data ? ret2.data.text : '';
+                    let amtOnlyText = '';
+                    if (typeof worker.setParameters === 'function') {
+                      await worker.setParameters({
+                        tessedit_pageseg_mode: '11',
+                        tessedit_char_whitelist: '0123456789.+-'
+                      });
+                      const ret3 = await worker.recognize(croppedHeader);
+                      amtOnlyText = ret3 && ret3.data ? ret3.data.text : '';
+                    }
+                    const merged = [headerText, amtOnlyText, recognizedText].filter(Boolean).join('\n');
+                    if (merged) {
+                      recognizedText = merged;
+                      parsedList = parseReceiptText(recognizedText);
+                    }
                   }
                 }
               } catch (_) {}

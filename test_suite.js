@@ -608,6 +608,49 @@ async function runAllTests() {
     assert.strictEqual(detailResult.length, 1, '单笔详情页应精准提取 1 笔流水');
     assert.strictEqual(detailResult[0].amount, 15, '单笔详情页应精准提取金额 15.00');
     assert.ok(detailResult[0].note.includes('罐罐米线'), '单笔详情页应提取商户名并跳过顶部状态栏');
+
+    // 场景 E: 微信交易详情页（商户名在金额正下方，如 -1.00 / 豆腐）
+    const belowMerchantSample = `
+      主页 交易详情
+      -1.00
+      豆 腐
+      当 前 状 态 支 付 成 功
+      收 单 机 构 财 付 通 支 付 科 技 有 限 公 司
+    `;
+    const belowResult = parseReceiptText(belowMerchantSample);
+    assert.strictEqual(belowResult.length, 1, '金额下方商户详情页应提取 1 笔流水');
+    assert.strictEqual(belowResult[0].amount, 1, '应提取金额 1.00');
+    assert.strictEqual(belowResult[0].note, '豆腐', '应提取金额正下方的商户名 豆腐');
+
+    // 场景 F: 支付宝「支付消息」多卡片（提取实付 9.50 与 2.30，过滤抵扣立减与 0.00）
+    const alipayFeedSample = `
+      服务消息 支付消息
+      福 乐 多 连 锁 超 市 （南园店）
+      昨天 18:52
+      付款成功
+      ¥ 9.50
+      查看详情 >
+      付款方式 中信银行信用卡(7331)
+      抵扣金额 碰一下立减 2.30
+      支付奖励 2.5元玩赚签到金
+      菜 臣 仕
+      昨天 18:46
+      付款成功
+      ¥ 2.30
+      查看详情 >
+      付款方式 余额宝
+      抵扣金额 碰一下立减 0.20
+      胡益妹
+      星期三 18:52
+      付款成功
+      ¥ 0.00
+    `;
+    const feedResult = parseReceiptText(alipayFeedSample);
+    assert.strictEqual(feedResult.length, 2, '支付消息流应只提取 2 笔实付（忽略抵扣立减与 0.00）');
+    assert.strictEqual(feedResult[0].amount, 9.5, '第一笔实付应为 9.50');
+    assert.ok(feedResult[0].note.includes('福乐多'), '第一笔商户应为福乐多连锁超市');
+    assert.strictEqual(feedResult[1].amount, 2.3, '第二笔实付应为 2.30');
+    assert.strictEqual(feedResult[1].note, '菜臣仕', '第二笔商户应为菜臣仕');
     // 场景 C: 新增分类扩展智能匹配测试
     const newCatBillSample = `
       木北造型理发 -128.00
