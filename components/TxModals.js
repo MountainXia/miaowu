@@ -5,7 +5,7 @@
     root.TxModals = factory(root.Vue);
   }
 })(typeof self !== "undefined" ? self : this, function (Vue) {
-  const { ref, toRef, watch, nextTick } = Vue || {};
+  const { ref, computed, toRef, watch, nextTick } = Vue || {};
 
   return {
     name: "TxModals",
@@ -40,9 +40,29 @@
       for (const k of Object.keys(props.ctx || {})) {
         bindings[k] = typeof props.ctx[k] === "function" ? props.ctx[k] : toRef(props.ctx, k);
       }
+      const moreOptionsSummary = computed ? computed(() => {
+        const f = bindings.txForm && bindings.txForm.value;
+        if (!f) return '账本 / 报销 / 凭证';
+        const tags = [];
+        if (f.book && String(f.book).trim()) tags.push(String(f.book).trim());
+        if (f.type === 'expense' && f.isReimbursement) tags.push('待报销');
+        if (f.type === 'income' && f.category === '退款返还' && f.refundForTxId) tags.push('退款冲销');
+        if (f.accountId && f.type !== 'transfer' && f.syncAccountBalance === false) tags.push('仅补记');
+        if (f.receiptImage) tags.push('凭证');
+        return tags.length ? `已设：${tags.join(' · ')}` : '账本 / 报销 / 凭证';
+      }) : ref('账本 / 报销 / 凭证');
+      bindings.moreOptionsSummary = moreOptionsSummary;
       if (watch && bindings.showTxModal) {
         watch(bindings.showTxModal, (opened) => {
           if (opened) {
+            const f = bindings.txForm && bindings.txForm.value;
+            showMoreOptions.value = Boolean(f && (
+              (f.book && String(f.book).trim()) ||
+              f.isReimbursement ||
+              f.refundForTxId ||
+              f.syncAccountBalance === false ||
+              f.receiptImage
+            ));
             nextTick(() => {
               setTimeout(() => {
                 try {
@@ -264,30 +284,31 @@
             <input type="text" v-model="txForm.notes" class="form-input" placeholder="添加补充说明..." />
           </div>
 
-          <div class="form-group" style="margin-bottom: 6px;">
-            <label class="form-label">专题账本 (可选，留空为默认日常)</label>
-            <input type="text" v-model="txForm.book" list="tx-book-options" class="form-input" placeholder="如：装修、旅行、养宠（留空即日常账本）" />
-            <datalist id="tx-book-options">
-              <option v-for="b in availableBooks" :key="b" :value="b"></option>
-            </datalist>
-          </div>
-
-          <!-- 更多选项：退款抵扣 / 待报销折叠收纳 -->
-          <div v-if="(txForm.type === 'income' && txForm.category === '退款返还') || txForm.type === 'expense'" style="margin: 8px 0;">
+          <!-- 更多选项：统一收拢底部低频功能（专题账本 / 退款抵扣 / 待报销 / 仅补记流水 / 账单凭据） -->
+          <div style="margin: 8px 0 4px;">
             <button
               type="button"
               @click="showMoreOptions = !showMoreOptions"
-              style="width: 100%; height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border-subtle); background: var(--bg-subtle); display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; font-weight: 700; color: var(--text-main); cursor: pointer;"
+              style="width: 100%; height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border-subtle); background: var(--bg-subtle); display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; font-weight: 700; color: var(--text-main); cursor: pointer;"
             >
-              <span>更多选项：{{ txForm.type === 'income' ? '退款抵扣原支出' : '待报销 / 借出' }}</span>
-              <span style="font-size: 11.5px; color: var(--text-muted); font-weight: 600;">
-                {{ (txForm.isReimbursement || txForm.refundForTxId) ? '已启用 · ' : '' }}{{ (showMoreOptions || txForm.isReimbursement || txForm.refundForTxId) ? '收起 ▴' : '展开 ▾' }}
+              <span style="flex-shrink: 0;">更多选项</span>
+              <span style="font-size: 11.5px; color: var(--text-muted); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                {{ moreOptionsSummary }} {{ showMoreOptions ? '▴' : '▾' }}
               </span>
             </button>
 
-            <div v-if="showMoreOptions || txForm.isReimbursement || txForm.refundForTxId" style="margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: var(--bg-subtle); border: 1px solid var(--border-subtle);">
-              <!-- 🔗 退款关联冲销原支出（收入且为退款返还时可选） -->
-              <template v-if="txForm.type === 'income' && txForm.category === '退款返还'">
+            <div v-if="showMoreOptions" style="margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: var(--bg-subtle); border: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: 10px;">
+              <!-- 专题账本 -->
+              <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" style="margin-bottom: 4px;">专题账本 (可选，留空为日常)</label>
+                <input type="text" v-model="txForm.book" list="tx-book-options" class="form-input" placeholder="如：装修、旅行、养宠（留空即日常账本）" style="height: 36px; font-size: 12.5px;" />
+                <datalist id="tx-book-options">
+                  <option v-for="b in availableBooks" :key="b" :value="b"></option>
+                </datalist>
+              </div>
+
+              <!-- 退款关联冲销原支出（收入且为退款返还时可选） -->
+              <div v-if="txForm.type === 'income' && txForm.category === '退款返还'" style="padding-top: 8px; border-top: 1px dashed var(--border-subtle);">
                 <label class="form-label" style="font-weight: 700; margin-bottom: 6px; display: flex; align-items: center; gap: 5px;"><app-icon name="link" :size="13" /> 关联冲销原支出（可选）</label>
                 <select v-model="txForm.refundForTxId" class="form-select" style="height: 36px; min-height: 36px; font-size: 12px;">
                   <option value="">不关联（普通退款/返现收入）</option>
@@ -298,10 +319,10 @@
                 <div style="font-size: 11px; color: var(--text-muted); margin-top: 5px;">
                   抵扣原支出分类，不计入普通收入。
                 </div>
-              </template>
+              </div>
 
-              <!-- 🔖 待报销 / 代垫标记 -->
-              <template v-else-if="txForm.type === 'expense'">
+              <!-- 待报销 / 借出标记 -->
+              <div v-else-if="txForm.type === 'expense'" style="padding-top: 8px; border-top: 1px dashed var(--border-subtle);">
                 <label style="display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; margin: 0;">
                   <div style="min-width: 0;">
                     <div style="font-size: 12.5px; font-weight: 700; color: var(--text-main); display: inline-flex; align-items: center; gap: 5px;">
@@ -326,70 +347,68 @@
                     style="height: 36px; font-size: 12.5px;"
                   />
                 </div>
-              </template>
-            </div>
-          </div>
-
-          <!-- 余额联动控制：允许在已校对账户真实余额时“仅补记/仅改流水，不改动余额” -->
-          <div v-if="txForm.accountId && txForm.type !== 'transfer'" style="margin: 8px 0; padding: 9px 11px; border-radius: 10px; background: var(--bg-subtle); border: 1px solid var(--border-subtle);">
-            <label style="display: flex; align-items: flex-start; gap: 8px; cursor: pointer; margin: 0;">
-              <input
-                type="checkbox"
-                :checked="!txForm.syncAccountBalance"
-                @change="txForm.syncAccountBalance = !$event.target.checked"
-                style="margin-top: 2px; accent-color: var(--primary); width: 15px; height: 15px; flex-shrink: 0;"
-              />
-              <div style="flex: 1; min-width: 0;">
-                <div style="font-size: 12.5px; font-weight: 700; color: var(--text-main);">
-                  {{ editingTxId ? '仅更正流水（保持账户当前余额不变）' : '仅补记流水（不再增减账户当前余额）' }}
-                </div>
-                <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px; line-height: 1.4;">
-                  {{ editingTxId
-                    ? '仅修改分类/金额/账户，不重复增减余额'
-                    : '适用于已调额对准余额，只想补录流水的场景' }}
-                </div>
               </div>
-            </label>
-          </div>
 
-          <!-- 🧾 账单凭据上传与强力压缩控件 -->
-          <div class="form-group" style="margin-bottom: 8px;">
-            <label class="form-label" style="display: flex; justify-content: space-between; align-items: center;">
-              <span><app-icon name="receipt" :size="14" /> 账单凭据 (拍照/相册)</span>
-              <span v-if="txForm.receiptImage" style="font-size: 11px; color: var(--primary); font-weight: 700;">{{ receiptCompressInfo }}</span>
-            </label>
-
-            <!-- 未上传状态 -->
-            <div v-if="!txForm.receiptImage">
-              <label
-                for="receipt-file-input"
-                class="receipt-upload-btn"
-                @click="receiptFileInputRef && (receiptFileInputRef.value = '')"
-                style="width: 100%; padding: 8px 12px; border: 1.5px dashed var(--border-subtle); border-radius: 10px; background: var(--bg-card); color: var(--text-main); font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; transition: all 0.2s ease; touch-action: manipulation;"
-              >
-                <app-icon name="camera" :size="18" />
-                <span>拍照 / 从相册选择凭据图片</span>
-              </label>
-            </div>
-
-            <!-- 已上传压缩后预览状态 -->
-            <div v-else style="display: flex; align-items: center; gap: 10px; background: var(--bg-subtle); padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border-subtle);">
-              <img
-                :src="txForm.receiptImage"
-                @click="previewReceipt(txForm.receiptImage)"
-                style="width: 48px; height: 48px; object-fit: cover; border-radius: 6px; cursor: pointer; border: 1px solid rgba(0,0,0,0.1);"
-                title="点击全屏查看凭据"
-              />
-              <div style="flex: 1; min-width: 0;">
-                <div style="font-size: 12px; font-weight: 700; color: var(--text-main); display: flex; align-items: center; gap: 4px;">
-                  <span>凭据已就绪</span>
-                  <span v-if="receiptCompressRatio" style="font-size: 10px; background: #ecfdf5; color: #059669; padding: 1px 6px; border-radius: 999px; font-weight: 700;">{{ receiptCompressRatio }}</span>
-                </div>
-                <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">{{ receiptSizeText || '点击缩略图查看原图' }}</div>
+              <!-- 余额联动控制：仅补记/仅改流水，不改动余额 -->
+              <div v-if="txForm.accountId && txForm.type !== 'transfer'" style="padding-top: 8px; border-top: 1px dashed var(--border-subtle);">
+                <label style="display: flex; align-items: flex-start; gap: 8px; cursor: pointer; margin: 0;">
+                  <input
+                    type="checkbox"
+                    :checked="!txForm.syncAccountBalance"
+                    @change="txForm.syncAccountBalance = !$event.target.checked"
+                    style="margin-top: 2px; accent-color: var(--primary); width: 15px; height: 15px; flex-shrink: 0;"
+                  />
+                  <div style="flex: 1; min-width: 0;">
+                    <div style="font-size: 12.5px; font-weight: 700; color: var(--text-main);">
+                      {{ editingTxId ? '仅更正流水（保持账户当前余额不变）' : '仅补记流水（不再增减账户当前余额）' }}
+                    </div>
+                    <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px; line-height: 1.4;">
+                      {{ editingTxId
+                        ? '仅修改分类/金额/账户，不重复增减余额'
+                        : '适用于已调额对准余额，只想补录流水的场景' }}
+                    </div>
+                  </div>
+                </label>
               </div>
-              <div style="display: flex; gap: 6px;">
-                <label for="receipt-file-input" class="btn-sm" @click="receiptFileInputRef && (receiptFileInputRef.value = '')" style="padding: 4px 8px; font-size: 11px; cursor: pointer; display: inline-flex; align-items: center;">重选</label>
-                <button type="button" class="btn-sm" @click="removeReceiptImage" style="padding: 4px 8px; font-size: 11px; color: #ef4444;">删除</button>
+
+              <!-- 账单凭据上传与压缩控件 -->
+              <div class="form-group" style="margin-bottom: 0; padding-top: 8px; border-top: 1px dashed var(--border-subtle);">
+                <label class="form-label" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                  <span><app-icon name="receipt" :size="14" /> 账单凭据 (拍照/相册)</span>
+                  <span v-if="txForm.receiptImage" style="font-size: 11px; color: var(--primary); font-weight: 700;">{{ receiptCompressInfo }}</span>
+                </label>
+
+                <div v-if="!txForm.receiptImage">
+                  <label
+                    for="receipt-file-input"
+                    class="receipt-upload-btn"
+                    @click="receiptFileInputRef && (receiptFileInputRef.value = '')"
+                    style="width: 100%; padding: 8px 12px; border: 1.5px dashed var(--border-subtle); border-radius: 10px; background: var(--bg-card); color: var(--text-main); font-size: 12.5px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; transition: all 0.2s ease; touch-action: manipulation;"
+                  >
+                    <app-icon name="camera" :size="16" />
+                    <span>拍照 / 从相册选择凭据图片</span>
+                  </label>
+                </div>
+
+                <div v-else style="display: flex; align-items: center; gap: 10px; background: var(--bg-card); padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border-subtle);">
+                  <img
+                    :src="txForm.receiptImage"
+                    @click="previewReceipt(txForm.receiptImage)"
+                    style="width: 44px; height: 44px; object-fit: cover; border-radius: 6px; cursor: pointer; border: 1px solid rgba(0,0,0,0.1);"
+                    title="点击全屏查看凭据"
+                  />
+                  <div style="flex: 1; min-width: 0;">
+                    <div style="font-size: 12px; font-weight: 700; color: var(--text-main); display: flex; align-items: center; gap: 4px;">
+                      <span>凭据已就绪</span>
+                      <span v-if="receiptCompressRatio" style="font-size: 10px; background: #ecfdf5; color: #059669; padding: 1px 6px; border-radius: 999px; font-weight: 700;">{{ receiptCompressRatio }}</span>
+                    </div>
+                    <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">{{ receiptSizeText || '点击缩略图查看原图' }}</div>
+                  </div>
+                  <div style="display: flex; gap: 6px;">
+                    <label for="receipt-file-input" class="btn-sm" @click="receiptFileInputRef && (receiptFileInputRef.value = '')" style="padding: 4px 8px; font-size: 11px; cursor: pointer; display: inline-flex; align-items: center;">重选</label>
+                    <button type="button" class="btn-sm" @click="removeReceiptImage" style="padding: 4px 8px; font-size: 11px; color: #ef4444;">删除</button>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
