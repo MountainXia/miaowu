@@ -34,7 +34,7 @@
   <script src="./components/CsvImportModal.js?v=6.4.3"></script>
   <script src="./components/SettingsModal.js?v=6.4.18"></script>
   <script src="./components/AnalyticsTab.js?v=6.4.18"></script>
-  <script src="./components/TxModals.js?v=6.4.19"></script>
+  <script src="./components/TxModals.js?v=6.4.20"></script>
   <script src="./components/AccountModals.js?v=6.4.10"></script>
   <script src="./data/changelog.js?v=6.4.18"></script>
   <script src="./utils/financeCalc.js?v=6.4.2"></script>
@@ -2977,6 +2977,7 @@
         const ocrLoading = ref(false);
         const ocrStatusText = ref('正在准备识别引擎...');
         const ocrProgress = ref(0);
+        const ocrRawDebugText = ref('');
         const ocrFileInputRef = ref(null);
 
         const batchTotalAmount = computed(() => {
@@ -9373,21 +9374,22 @@
             ocrProgress.value = 0.92;
             let parsedList = parseReceiptText(recognizedText);
 
-            // 兜底二次识别：若常规全图未提取出金额（如单笔账单详情页居中大字金额被版面分析跳过），裁剪上半区以 PSM 6 补充识别
+            // 兜底二次识别：若常规全图未提取出金额，裁剪上半区(跳过状态栏与圆形图标)以 PSM 11 + 数字白名单补充识别居中大字金额与商户
             if (parsedList.length === 0) {
               try {
                 const croppedHeader = await new Promise((resolveCrop) => {
                   const im = new Image();
                   im.onload = () => {
-                    const y0 = Math.round(im.height * 0.06);
-                    const ch = Math.max(120, Math.round(im.height * 0.46));
+                    const y0 = Math.round(im.height * 0.16);
+                    const ch = Math.max(120, Math.round(im.height * 0.34));
                     const c = document.createElement('canvas');
-                    c.width = im.width;
-                    c.height = ch;
+                    const scale = 0.65;
+                    c.width = Math.round(im.width * scale);
+                    c.height = Math.round(ch * scale);
                     const cctx = c.getContext('2d');
                     cctx.fillStyle = '#ffffff';
                     cctx.fillRect(0, 0, c.width, c.height);
-                    cctx.drawImage(im, 0, y0, im.width, ch, 0, 0, c.width, ch);
+                    cctx.drawImage(im, 0, y0, im.width, ch, 0, 0, c.width, c.height);
                     resolveCrop(c.toDataURL('image/png'));
                   };
                   im.onerror = () => resolveCrop('');
@@ -9396,18 +9398,29 @@
                 if (croppedHeader) {
                   ocrStatusText.value = '正在补充识别账单金额与商户...';
                   if (typeof worker.setParameters === 'function') {
-                    await worker.setParameters({ tessedit_pageseg_mode: '6' });
+                    await worker.setParameters({ tessedit_pageseg_mode: '11' });
                   }
                   const ret2 = await worker.recognize(croppedHeader);
                   const headerText = ret2 && ret2.data ? ret2.data.text : '';
-                  if (headerText) {
-                    recognizedText = headerText + '\n' + recognizedText;
+                  let amtOnlyText = '';
+                  if (typeof worker.setParameters === 'function') {
+                    await worker.setParameters({
+                      tessedit_pageseg_mode: '11',
+                      tessedit_char_whitelist: '0123456789.+-'
+                    });
+                    const ret3 = await worker.recognize(croppedHeader);
+                    amtOnlyText = ret3 && ret3.data ? ret3.data.text : '';
+                  }
+                  const merged = [headerText, amtOnlyText, recognizedText].filter(Boolean).join('\n');
+                  if (merged) {
+                    recognizedText = merged;
                     parsedList = parseReceiptText(recognizedText);
                   }
                 }
               } catch (_) {}
             }
 
+            ocrRawDebugText.value = recognizedText;
             await worker.terminate();
             ocrProgress.value = 0.98;
 
@@ -9419,11 +9432,11 @@
               showBatchModal.value = true;
               showToast(`OCR 识别成功，提取出 ${parsedList.length} 笔流水！`);
             } else {
-              // 交互兜底：未能精确提取时，跳过顶部状态栏噪点行，展示核对窗口供用户补全
+              // 交互兜底：跳过顶部状态栏与短标签词，优先取最像商户的行
               const fallbackLines = (recognizedText || '')
                 .split(/\r?\n/)
                 .map(s => s.replace(/([\u4e00-\u9fa5])\s+(?=[\u4e00-\u9fa5])/g, '$1').trim())
-                .filter(s => s && !/^\d{1,2}:\d{2}\b/.test(s) && !/(?:5G|4G|全部账单|账单详情)/i.test(s));
+                .filter(s => s && !/^\d{1,2}:\d{2}\b/.test(s) && !/(?:5G|4G|全部账单|账单详情)/i.test(s) && !/^(?:点餐|美团|支付成功|当前状态|账单服务|微信支付|支付宝)$/.test(s));
               const cleanFirstLine = (fallbackLines[0] || '小票消费').replace(/[\r\n\t]+/g, ' ').trim().slice(0, 30);
               batchTxList.value = [
                 { id: Date.now(), note: cleanFirstLine, amount: '', type: 'expense', category: '餐饮美食' }
@@ -11136,7 +11149,7 @@
           formatNumber, getCategoryImg, triggerHaptic, selectTxCategory, hideAmount,
           groupedTxAccountSections, txAutoBanner, showTxModal, editingTxId, openEditTxModal,
           showBatchModal, batchTxList, batchAccountId, batchTotalAmount, ocrLoading, ocrStatusText,
-          ocrProgress, ocrFileInputRef, handleOcrImageUpload, removeBatchItem, addEmptyBatchItem,
+          ocrProgress, ocrFileInputRef, ocrRawDebugText, handleOcrImageUpload, removeBatchItem, addEmptyBatchItem,
           saveAllBatchTransactions, txForm, txDeleteModal, executeDeleteTx, expenseCategories,
           incomeCategories, currentCategoryList, getAccountName, getAccountIconById, getSelectedAccount, getCategoryEmoji,
           getAccountIconImg, setTxType, submitTransaction, availableBooks, refundOffsetMap,

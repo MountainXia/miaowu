@@ -14,6 +14,7 @@
     },
     setup(props) {
       const showMoreOptions = ref(false);
+      const showOcrRawDebug = ref(false);
       const amountInputRef = ref(null);
       const openDatePicker = (e) => {
         try {
@@ -35,7 +36,7 @@
           });
         } catch (_) {}
       };
-      const bindings = { openDatePicker, showMoreOptions, amountInputRef, openCatButlerFromTx };
+      const bindings = { openDatePicker, showMoreOptions, showOcrRawDebug, amountInputRef, openCatButlerFromTx };
       for (const k of Object.keys(props.ctx || {})) {
         bindings[k] = typeof props.ctx[k] === "function" ? props.ctx[k] : toRef(props.ctx, k);
       }
@@ -682,13 +683,19 @@
         </div>
 
         <!-- 补充行与统计区 -->
-        <div style="display: flex; justify-content: space-between; align-items: center; margin: 12px 0 16px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin: 12px 0 8px;">
           <button type="button" class="btn-sm" @click="addEmptyBatchItem" style="border-radius: 8px; font-size: 12px; padding: 7px 14px; background: var(--bg-subtle); border: 1px dashed var(--border-subtle); cursor: pointer; color: var(--text-main);">
             <app-icon name="plus" :size="13" /> 补充一笔流水
           </button>
           <span style="font-size: 12px; color: var(--text-muted);">
             合计金额: <strong style="color: var(--primary); font-size: 14px;">¥{{ formatNumber(batchTotalAmount) }}</strong>
           </span>
+        </div>
+        <div v-if="batchTotalAmount === 0 && ocrRawDebugText" style="margin-bottom: 12px;">
+          <button type="button" @click="showOcrRawDebug = !showOcrRawDebug" style="border: none; background: transparent; color: var(--text-muted); font-size: 11px; padding: 0; cursor: pointer;">
+            {{ showOcrRawDebug ? '收起识别原文 ▴' : '未识别到金额？查看识别原文 ▾' }}
+          </button>
+          <pre v-if="showOcrRawDebug" style="margin: 6px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--bg-subtle); border: 1px solid var(--border-subtle); font-size: 11px; color: var(--text-muted); white-space: pre-wrap; max-height: 120px; overflow-y: auto;">{{ ocrRawDebugText }}</pre>
         </div>
 
         <!-- 底部一键保存全部 -->
