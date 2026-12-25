@@ -651,6 +651,27 @@ async function runAllTests() {
     assert.ok(feedResult[0].note.includes('福乐多'), '第一笔商户应为福乐多连锁超市');
     assert.strictEqual(feedResult[1].amount, 2.3, '第二笔实付应为 2.30');
     assert.strictEqual(feedResult[1].note, '菜臣仕', '第二笔商户应为菜臣仕');
+
+    // 场景 G: 微信「微信支付」通知多卡片（使用XX支付 + ¥金额，跳过使用零钱通支付干扰）
+    const wechatNotifySample = `
+      微信支付
+      昨天 12:00
+      房 记 云 妈 罐 罐 米 线
+      使用中信银行信用卡(7331)支付
+      ¥ 15.00
+      账单详情 >
+      昨天 18:51
+      豆 腐
+      使用零钱通支付
+      ¥ 1.00
+      交易详情 >
+    `;
+    const wechatNotifyResult = parseReceiptText(wechatNotifySample);
+    assert.strictEqual(wechatNotifyResult.length, 2, '微信支付通知应提取 2 笔流水');
+    assert.strictEqual(wechatNotifyResult[0].amount, 15, '第一笔应为 15.00');
+    assert.ok(wechatNotifyResult[0].note.includes('米线'), '第一笔商户应为房记云妈罐罐米线');
+    assert.strictEqual(wechatNotifyResult[1].amount, 1, '第二笔应为 1.00');
+    assert.strictEqual(wechatNotifyResult[1].note, '豆腐', '第二笔商户应为豆腐');
     // 场景 C: 新增分类扩展智能匹配测试
     const newCatBillSample = `
       木北造型理发 -128.00
