@@ -14,9 +14,10 @@
     },
     setup(props) {
       const accountNameInputRef = ref(null);
-      const bindings = { accountNameInputRef };
+      const showCreditZeroHint = ref(false);
+      const bindings = { accountNameInputRef, showCreditZeroHint };
       for (const k of Object.keys(props.ctx || {})) {
-        if (k === "accountNameInputRef") continue;
+        if (k === "accountNameInputRef" || k === "showCreditZeroHint") continue;
         bindings[k] = typeof props.ctx[k] === "function" ? props.ctx[k] : toRef(props.ctx, k);
       }
       return bindings;
@@ -437,17 +438,26 @@
 
         <!-- 账户余额更正与初始化输入框 (创建或编辑均支持直接修正，更正不计入流水) -->
         <div v-if="!isEditAccount && accountForm.type === 'credit' && accountForm.creditInitMode === 'zero'" class="form-group" style="background: rgba(16, 185, 129, 0.06); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 10px; padding: 10px 12px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
-            <span style="font-size: 12.5px; font-weight: 700; color: #059669;"><app-icon name="check-circle" :size="13"></app-icon> 新卡默认 ¥0 起步（推荐）</span>
-            <button
-              type="button"
-              @click="accountForm.creditInitMode = 'custom'"
-              style="border: none; background: transparent; padding: 0; font-size: 11px; color: var(--text-muted); text-decoration: underline; cursor: pointer;"
-            >
-              我有旧账未还？填当前欠款
-            </button>
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px; white-space: nowrap;">
+            <span style="display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 700; color: #059669;"><app-icon name="check-circle" :size="13"></app-icon> 新卡默认 ¥0 起步</span>
+            <div style="display: inline-flex; align-items: center; gap: 8px;">
+              <button
+                type="button"
+                @click="showCreditZeroHint = !showCreditZeroHint"
+                style="border: none; background: transparent; padding: 0; font-size: 11px; color: #059669; font-weight: 600; cursor: pointer;"
+              >
+                {{ showCreditZeroHint ? '收起 ▴' : '展开 ▾' }}
+              </button>
+              <button
+                type="button"
+                @click="accountForm.creditInitMode = 'custom'"
+                style="border: none; background: transparent; padding: 0; font-size: 11px; color: var(--text-muted); text-decoration: underline; cursor: pointer;"
+              >
+                填当前欠款
+              </button>
+            </div>
           </div>
-          <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 5px; line-height: 1.5;">
+          <div v-if="showCreditZeroHint" style="font-size: 11.5px; color: var(--text-muted); margin-top: 6px; line-height: 1.5;">
             信用卡初始为 <b>¥0</b>，还清所有欠款后也会回到 <b>¥0</b>（¥0 代表无欠款；只有还超了才会变成多还余钱）。
           </div>
         </div>
