@@ -699,6 +699,26 @@ function isLiabilityAccountType(type) {
 
       request.onsuccess = () => {
         let list = request.result || [];
+        const dirty = [];
+        list = list.map((item) => {
+          if (item && typeof item.notes === 'string' && /OCR识别/i.test(item.notes)) {
+            const nextNotes = item.notes
+              .replace(/\[OCR识别\]/gi, '[智能识图]')
+              .replace(/OCR识别流水/gi, '智能识图流水')
+              .replace(/OCR识别/gi, '智能识图');
+            const updated = { ...item, notes: nextNotes };
+            dirty.push(updated);
+            return updated;
+          }
+          return item;
+        });
+        if (dirty.length > 0) {
+          try {
+            const wtx = db.transaction('transactions', 'readwrite');
+            const wstore = wtx.objectStore('transactions');
+            dirty.forEach((u) => wstore.put(u));
+          } catch (_) {}
+        }
 
         // 默认按日期和创建时间倒序排列
         list.sort((a, b) => {
