@@ -137,7 +137,9 @@
   .cb-type-pill{display:inline-flex;align-items:center;gap:4px;padding:6px 9px;border-radius:10px;border:1.5px solid var(--border-subtle,#ddd);background:var(--bg-subtle,#f7f7f7);color:var(--text-main,#111);font-size:12px;font-weight:700;cursor:pointer;transition:all .15s ease}
   .cb-type-pill.cb-selected{border-color:var(--primary,#3b82f6);background:rgba(59,130,246,.14);color:var(--primary,#3b82f6)}
   .cb-acc-form input,.cb-acc-form select{width:100%;min-width:0;max-width:100%;height:38px;box-sizing:border-box;padding:0 9px;line-height:normal;border-radius:9px;border:1px solid var(--border-subtle,#ddd);background:var(--bg-subtle,#f7f7f7);color:var(--text-main,#111);font-size:13px;font-family:inherit;cursor:pointer;touch-action:manipulation;-webkit-user-select:auto;user-select:auto}
-  .cb-card input[type="date"],.cb-acc-form input[type="date"],.cb-radio-subform input[type="date"]{display:block;width:100%;min-width:0;max-width:100%;text-align:left;-webkit-appearance:none;appearance:none;box-sizing:border-box;touch-action:manipulation;-webkit-user-select:auto;user-select:auto}
+  .cb-acc-form select,.cb-edit select{padding-right:22px;text-overflow:ellipsis}
+  .cb-card input[type="date"],.cb-acc-form input[type="date"],.cb-radio-subform input[type="date"]{display:flex;align-items:center;justify-content:flex-start;width:100%;min-width:0;max-width:100%;text-align:left;-webkit-appearance:none;appearance:none;box-sizing:border-box;touch-action:manipulation;-webkit-user-select:auto;user-select:auto}
+  .cb-card input[type="date"]::-webkit-date-and-time-value,.cb-acc-form input[type="date"]::-webkit-date-and-time-value,.cb-radio-subform input[type="date"]::-webkit-date-and-time-value{text-align:left;margin:0}
   .cb-acc-form input.cb-input-err{border-color:#ea580c}
   .cb-acc-err{font-size:11.5px;font-weight:700;color:#ea580c;padding:4px 8px;border-radius:8px;background:rgba(249,115,22,.1)}
   .cb-radio-card{border:1.5px solid var(--border-subtle,#ddd);background:var(--bg-subtle,#f7f7f7);border-radius:12px;padding:10px 12px;cursor:pointer;transition:all .15s ease;margin-bottom:9px}
@@ -3273,7 +3275,7 @@
                     <div style="min-width:0">
                       <div class="cb-acc-label-row"><span>转入账户</span></div>
                       <select v-model="msg.draftTransfer.toAccountId">
-                        <option value="">请选择转入账户</option>
+                        <option value="">请选择账户</option>
                         <template v-for="sec in groupedAccountSections" :key="sec.key">
                           <optgroup v-if="sec.isGroup" :label="sec.label">
                             <option v-for="item in sec.items" :key="item.id" :value="item.id">{{ item.label }}</option>
