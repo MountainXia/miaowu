@@ -860,6 +860,108 @@
     return { isReimbursement: true, target, cleaned: cleaned || text };
   }
 
+  function parseAaSplitPiece(rawPiece, pieceDate, pieceMatch, resolvedDefaultId, accounts, preferredIds) {
+    const half = toHalf(String(rawPiece || '')).trim();
+    if (!half) return null;
+    const chosen = matchAccountWithMeta(half, accounts, preferredIds) || pieceMatch;
+    let accountId = chosen ? chosen.id : resolvedDefaultId;
+    if (accountId === undefined || accountId === '') accountId = null;
+    const routedFromParent = chosen ? (chosen.routedFromParent || '') : '';
+
+    let total = 0;
+    let selfAmount = 0;
+    let advanceAmount = 0;
+    let peopleCount = 0;
+    let eventRaw = '';
+
+    const hasAaKw = /(?:AA|平摊|均摊)/i.test(half);
+    const peopleM = half.match(/(\d{1,2})\s*(?:个)?\s*人/);
+    if (hasAaKw && peopleM) {
+      const n = parseInt(peopleM[1], 10);
+      if (n >= 2 && n <= 50) {
+        peopleCount = n;
+        const strippedForAmt = half
+          .replace(peopleM[0], ' ')
+          .replace(/(?:平均)?每人\s*\d+(?:\.\d{1,2})?\s*(?:元|块)?/g, ' ')
+          .replace(/(?:AA|平摊|均摊)/gi, ' ');
+        const amt = extractAmount(strippedForAmt);
+        if (amt && amt.amount > 0) {
+          total = Math.round(amt.amount * 100) / 100;
+          selfAmount = Math.round((total / n) * 100) / 100;
+          advanceAmount = Math.round((total - selfAmount) * 100) / 100;
+          eventRaw = buildNotes(strippedForAmt, amt);
+        }
+      }
+    }
+
+    if (!(total > 0)) {
+      const advM = half.match(/^(.*?)(?:花了|花费|总计|共|总额)?\s*(\d+(?:\.\d{1,2})?)\s*(?:元|块)?\s*(?:我|实际|其中)?(?:垫付|代垫|待收回|应收)\s*(\d+(?:\.\d{1,2})?)\s*(?:元|块)?(.*)$/);
+      if (advM) {
+        const t = Math.round(parseFloat(advM[2]) * 100) / 100;
+        const adv = Math.round(parseFloat(advM[3]) * 100) / 100;
+        if (t > adv && adv > 0) {
+          total = t;
+          advanceAmount = adv;
+          selfAmount = Math.round((total - advanceAmount) * 100) / 100;
+          eventRaw = `${advM[1] || ''} ${advM[4] || ''}`.trim();
+        }
+      }
+    }
+
+    if (!(total > 0) || !(advanceAmount > 0)) return null;
+
+    const cleanEvent = stripAccountWords(eventRaw, accounts)
+      .replace(/(?:我|实际|其中|总餐费|总共|合计|垫付了?|代垫|待收回|应收|平均|每人|除掉我自己|AA|平摊|均摊|花了|花费了?)/gi, ' ')
+      .replace(/[\s，,。；;、]+/g, '')
+      .trim();
+    const { category } = matchCategoryAndType(half, cleanEvent || half);
+    const cat = (category && category !== '退款返还') ? category : '餐饮美食';
+    const eventName = cleanEvent || cat;
+    const baseUid = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    const countLabel = peopleCount > 0 ? `${peopleCount}人` : 'AA';
+
+    const bills = [];
+    if (selfAmount > 0) {
+      bills.push({
+        uid: baseUid + '_s',
+        type: 'expense',
+        category: cat,
+        amount: selfAmount,
+        accountId,
+        routedFromParent,
+        date: pieceDate,
+        notes: `${eventName}AA自付（${countLabel}共${total}）`,
+        isReimbursement: false,
+        reimbursementTarget: '',
+        aaSplit: {
+          eventName,
+          total,
+          count: peopleCount,
+          selfAmount,
+          advanceAmount,
+          category: cat,
+          accountId,
+          routedFromParent,
+          date: pieceDate,
+          canSplitByPerson: peopleCount >= 3
+        }
+      });
+    }
+    bills.push({
+      uid: baseUid + '_a',
+      type: 'expense',
+      category: cat,
+      amount: advanceAmount,
+      accountId,
+      routedFromParent,
+      date: pieceDate,
+      notes: peopleCount > 0 ? `${eventName}AA垫付（${peopleCount - 1}人待收）` : `${eventName}垫付待收`,
+      isReimbursement: true,
+      reimbursementTarget: peopleCount > 0 ? `${eventName}AA（${peopleCount - 1}人）` : `${eventName}垫付`
+    });
+    return bills;
+  }
+
   /**
    * 智能多笔解析
    * @param {string} rawText 原始输入
@@ -887,6 +989,12 @@
       const dr = extractDate(p, today);
       if (dr.date) inheritedDate = dr.date;
       const pieceDate = inheritedDate;
+      // 2.5 AA 聚餐/平摊垫付自动拆单（本人消费 + 待收回垫付）
+      const aaBills = parseAaSplitPiece(dr.text, pieceDate, pieceMatch, resolvedDefaultId, accounts, preferredIds);
+      if (aaBills && aaBills.length > 0) {
+        bills.push(...aaBills);
+        continue;
+      }
       // 3. 量词干扰数字保护
       p = dr.text.replace(UNIT_NOISE_RE, (m) => toFull(m)).trim();
       if (!p) continue;
