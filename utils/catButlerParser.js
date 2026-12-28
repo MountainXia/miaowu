@@ -1912,7 +1912,7 @@
 
     // 4. 清理名称
     const cleanName = workText
-      .replace(/(?:新增常付|记常付|添加常付|记录常付|设为常付|常付|连续包月|连续包季|连续包年|自动续费|每月固定支出|每月固定|固定支出|包月|包季|包年|年付|季付|每月|每个月|每季|每年|扣费|扣款|元|块)/g, ' ')
+      .replace(/(?:新增常付|记常付|添加常付|记录常付|设为常付|记入常付|加入常付|添加到常付|记录到常付|常付|记入|加入|连续包月|连续包季|连续包年|自动续费|每月固定支出|每月固定|固定支出|包月|包季|包年|年付|季付|每月|每个月|每季|每年|扣费|扣款|元|块)/g, ' ')
       .replace(/[：:，,。！!]/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();
@@ -2384,7 +2384,7 @@
       missingTargetAccountName: !toId && toText ? toText : '',
       amount: Math.round(amount * 100) / 100,
       date: dateInfo.date || formatLocalToday(now),
-      notes: raw
+      notes: ''
     };
   }
 
@@ -2476,7 +2476,7 @@
         counterparty: targetPerson,
         date: '借出账户',
         category: displayName,
-        notes: infoParts.length > 0 ? infoParts.join(' · ') : '借出款账户余额',
+        notes: targetPerson || '',
         type: 'expense',
         amount: Number(a.balance || 0),
         settled: false,

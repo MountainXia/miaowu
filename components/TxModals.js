@@ -101,10 +101,10 @@
             {{ txAutoBanner }}
           </div>
 
-          <!-- 📷 OCR 智能识别票据/长图快捷入口 -->
+          <!-- 智能识图票据/长图快捷入口 -->
           <div v-if="!editingTxId" style="margin-bottom: 8px;">
             <label for="ocr-file-input" class="btn-ocr-trigger" @click="ocrFileInputRef && (ocrFileInputRef.value = '')">
-              <app-icon name="camera" :size="15" /> 智能识别票据/长图 (OCR 批量入账)
+              <app-icon name="camera" :size="15" /> 智能识图：票据 / 长图批量入账
             </label>
           </div>
 

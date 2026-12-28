@@ -35,7 +35,7 @@
           <div class="modal-header" style="margin-bottom: 10px;">
             <div class="modal-title" style="display: flex; align-items: center; gap: 6px;">
               <app-icon name="download" :size="16" />
-              <span>{{ csvImportState.sourceType === 'wechat' ? '导入微信支付账单 (CSV)' : (csvImportState.sourceType === 'alipay' ? '导入支付宝回单 (CSV)' : '导入第三方账单 (CSV)') }}</span>
+              <span>{{ csvImportState.sourceType === 'wechat' ? '导入微信支付账单' : (csvImportState.sourceType === 'alipay' ? '导入支付宝回单' : '导入第三方账单表格') }}</span>
             </div>
             <button class="btn-close" :disabled="csvImportState.importing" @click="$emit('close')">✕</button>
           </div>
