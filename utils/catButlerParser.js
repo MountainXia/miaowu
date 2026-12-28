@@ -2798,9 +2798,9 @@
       id: 1,
       icon: '💸',
       title: '一句话记账',
-      shortDesc: '单笔/多笔连记、待报销/分账本',
-      detailDesc: '直接说金额和事由即可自动识别分类、账户与日期；支持一句话连记多笔、标记「待报销」，或说「归入 XX 账本」将流水归入专题账本（若该账本不存在会自动新建）。',
-      prompts: ['午饭 25', '早餐12 咖啡18 微信', '打车 35 待报销 公司', '买水果 40 归入家庭账本']
+      shortDesc: '单笔/多笔连记、AA垫付/待报销/分账本',
+      detailDesc: '直接说金额和事由即可自动识别分类、账户与日期；支持一句话连记多笔、聚餐 AA 垫付自动拆单（可合并 1 笔或按人拆分待收回）、标记「待报销」，或说「归入 XX 账本」将流水归入专题账本（若该账本不存在会自动新建）。',
+      prompts: ['午饭 25', '7人聚餐700 AA', '早餐12 咖啡18 微信', '打车 35 待报销 公司', '买水果 40 归入家庭账本']
     },
     {
       id: 2,
@@ -2837,10 +2837,10 @@
     {
       id: 6,
       icon: '🔁',
-      title: '常付订阅管理',
-      shortDesc: '记录周期固定支出、查订阅花费',
-      detailDesc: '把房租、话费、视频会员等固定周期账单交给管家录入，随时查询每月/每年订阅总开销。',
-      prompts: ['每月15日房租 2500 记入常付', '每月20日iCloud 21 记入常付', '订阅花了多少']
+      title: '常付订阅与分期管理',
+      shortDesc: '周期固定支出、信用卡分期/延期、查订阅',
+      detailDesc: '把房租、话费、视频会员等固定周期账单以及信用卡/花呗分期（支持每期均摊、首期一次收齐、先息后本与延期1期）交给管家录入，随时查询订阅开销。',
+      prompts: ['每月15日房租 2500 记入常付', '中信信用卡分6期 6000 利息240', '每月20日iCloud 21 记入常付', '订阅花了多少']
     },
     {
       id: 7,
@@ -2943,6 +2943,93 @@
     };
   }
 
+  function parseInstallmentIntent(text, accounts = [], defaultAccountId = null) {
+    const raw = toHalf(String(text || '')).trim();
+    if (!raw) return null;
+    if (/查询|花了多少|多少|统计|明细/.test(raw)) return null;
+
+    const periodM = raw.match(/(?:分期|分)\s*(\d{1,2})\s*期|(\d{1,2})\s*期分期|延期\s*(\d{1,2})\s*(?:个?月|期)/);
+    const bareTrigger = /(?:分期|办分期|分期还款|延期还款)/.test(raw);
+    if (!periodM && !bareTrigger) return null;
+
+    let totalPeriods = periodM ? parseInt(periodM[1] || periodM[2] || periodM[3], 10) : (/延期/.test(raw) ? 1 : 6);
+    if (!(totalPeriods >= 1 && totalPeriods <= 60)) totalPeriods = 6;
+
+    let interestMode = 'even';
+    if (/(?:首期|第一期|第1期).*(?:一次|全额)|一次(?:性)?(?:扣|收|结清)?(?:全部)?利息|先扣息/.test(raw)) {
+      interestMode = 'once';
+    } else if (/先息后本|到期还本/.test(raw)) {
+      interestMode = 'last';
+    }
+
+    let totalInterest = 0;
+    const perIntM = raw.match(/(?:每期|每月)(?:利息|手续费)\s*(\d+(?:\.\d{1,2})?)\s*(?:元|块)?/);
+    const totalIntM = raw.match(/(?:总)?(?:利息|手续费)\s*(\d+(?:\.\d{1,2})?)\s*(?:元|块)?/);
+    if (perIntM) {
+      totalInterest = Math.round(parseFloat(perIntM[1]) * totalPeriods * 100) / 100;
+    } else if (totalIntM) {
+      totalInterest = Math.round(parseFloat(totalIntM[1]) * 100) / 100;
+    }
+
+    let stripped = raw
+      .replace(periodM ? periodM[0] : '', ' ')
+      .replace(/(?:每期|每月)?(?:总)?(?:利息|手续费)\s*\d+(?:\.\d{1,2})?\s*(?:元|块)?/g, ' ')
+      .replace(/(?:每月)?\d{1,2}\s*[日号]/g, ' ');
+    const amt = extractAmount(stripped);
+    const accs = Array.isArray(accounts) ? accounts : [];
+    const creditOrPayable = accs.filter((a) => a && (a.type === 'credit' || a.type === 'payable'));
+    const explicitTarget = creditOrPayable.find((a) => a.name && raw.includes(a.name)) || null;
+    let missingAccountName = '';
+    if (!explicitTarget) {
+      let candName = stripped
+        .replace(amt ? amt.token : '', ' ')
+        .replace(/(?:我要|想|去|设置|办理?|打开|给|帮|对|把|将|分期|办分期|分期还款|延期还款|延期|先息后本|首期一次收齐|每期均摊|总利息|利息|手续费|元|块)/g, ' ')
+        .replace(/[\s，,。；;、：:]+/g, '')
+        .trim();
+      if (candName && !/^(?:信用卡|借贷|分期|账户|账单)?$/.test(candName) && !/^\d+(?:\.\d+)?$/.test(candName)) {
+        missingAccountName = candName.slice(0, 16);
+      }
+    }
+    const needsAccountPick = !explicitTarget && (Boolean(missingAccountName) || creditOrPayable.length > 1);
+    const matchedTarget = explicitTarget || (!missingAccountName && creditOrPayable.length === 1 ? creditOrPayable[0] : null);
+    const principal = (amt && amt.amount > 0)
+      ? Math.round(amt.amount * 100) / 100
+      : (matchedTarget ? Math.round(Math.abs(Number(matchedTarget.balance || 0)) * 100) / 100 : 0);
+    if (!bareTrigger && !(principal > 0) && !needsAccountPick) return null;
+
+    const dayM = raw.match(/(?:每月)?(\d{1,2})\s*[日号]/);
+    const day = dayM ? Math.min(31, Math.max(1, parseInt(dayM[1], 10))) : (matchedTarget && Number(matchedTarget.repaymentDay) > 0 ? Number(matchedTarget.repaymentDay) : 10);
+
+    const leaves = accs.filter((a) => a && a.type !== 'credit' && a.type !== 'payable' && a.type !== 'receivable');
+    const sourceAcc = (defaultAccountId && leaves.find((a) => String(a.id) === String(defaultAccountId))) || leaves[0] || null;
+
+    return {
+      isInstallment: true,
+      needsAccountPick,
+      missingAccountName,
+      candidateAccounts: needsAccountPick
+        ? creditOrPayable.map((a) => ({
+            id: a.id,
+            name: a.name,
+            type: a.type,
+            icon: a.icon || '',
+            balance: Number(a.balance || 0),
+            repaymentDay: Number(a.repaymentDay) || 10
+          }))
+        : [],
+      targetAccountId: matchedTarget ? matchedTarget.id : '',
+      targetAccountName: matchedTarget ? matchedTarget.name : '',
+      principal,
+      hasExplicitPrincipal: Boolean(amt && amt.amount > 0),
+      totalPeriods,
+      totalInterest,
+      interestMode,
+      day,
+      hasExplicitDay: Boolean(dayM),
+      sourceAccountId: sourceAcc ? sourceAcc.id : ''
+    };
+  }
+
   const parserApi = {
     ICON_ALIAS,
     CAT_HELP_MODULES,
@@ -2955,7 +3042,7 @@
     singleCharExpenseMap, singleCharIncomeMap, INTRINSIC_INCOME_CATEGORIES,
     ACCOUNT_TYPE_OPTIONS, DEFAULT_ACCOUNT_ICON_LIST, BANK_NAME_KEYWORDS, ACCOUNT_TYPE_KEYWORD_RULES,
     matchCategoryAndType, parseMultiMessage, parseOcrBillText, parseCreateAccountIntent, parseCreateRecurringIntent,
-    parseActionShortcutIntent, parseMoyuIntent, parsePhysicalAssetIntent, parseTransferIntent, inferAccountTypeByKeywords,
+    parseActionShortcutIntent, parseMoyuIntent, parsePhysicalAssetIntent, parseTransferIntent, parseInstallmentIntent, inferAccountTypeByKeywords,
     parseLocalQueryIntent
   };
 

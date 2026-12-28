@@ -458,6 +458,72 @@
     };
   }
 
+  function calcInstallmentPeriodBreakdown(plan, periodIndex = 1) {
+    const p = Math.max(0, Number(plan && plan.principal) || 0);
+    const n = Math.max(1, Math.round(Number(plan && plan.totalPeriods) || 1));
+    const ti = Math.max(0, Number(plan && plan.totalInterest) || 0);
+    const mode = (plan && (plan.interestMode === 'once' || plan.interestMode === 'last')) ? plan.interestMode : 'even';
+    const idx = Math.max(1, Math.min(n, Math.round(Number(periodIndex) || 1)));
+
+    let principalDue = 0;
+    let interestDue = 0;
+    if (mode === 'once') {
+      const baseP = Math.round((p / n) * 100) / 100;
+      principalDue = idx === n ? Math.round((p - baseP * (n - 1)) * 100) / 100 : baseP;
+      interestDue = idx === 1 ? Math.round(ti * 100) / 100 : 0;
+    } else if (mode === 'last') {
+      principalDue = idx === n ? Math.round(p * 100) / 100 : 0;
+      const baseI = Math.round((ti / n) * 100) / 100;
+      interestDue = idx === n ? Math.round((ti - baseI * (n - 1)) * 100) / 100 : baseI;
+    } else {
+      const baseP = Math.round((p / n) * 100) / 100;
+      const baseI = Math.round((ti / n) * 100) / 100;
+      principalDue = idx === n ? Math.round((p - baseP * (n - 1)) * 100) / 100 : baseP;
+      interestDue = idx === n ? Math.round((ti - baseI * (n - 1)) * 100) / 100 : baseI;
+    }
+    return {
+      periodIndex: idx,
+      principalDue: Math.max(0, principalDue),
+      interestDue: Math.max(0, interestDue),
+      totalDue: +Math.max(0, principalDue + interestDue).toFixed(2)
+    };
+  }
+
+  function calcInstallmentPlanSummary(plan) {
+    const n = Math.max(1, Math.round(Number(plan && plan.totalPeriods) || 1));
+    const paid = Math.max(0, Math.round(Number(plan && plan.paidPeriods) || 0));
+    const isCompleted = paid >= n;
+    const nextPeriodIndex = isCompleted ? n : paid + 1;
+    const nextBreakdown = calcInstallmentPeriodBreakdown(plan, nextPeriodIndex);
+    const remainingPeriods = Math.max(0, n - paid);
+    const mode = (plan && (plan.interestMode === 'once' || plan.interestMode === 'last')) ? plan.interestMode : 'even';
+    const b1 = calcInstallmentPeriodBreakdown(plan, 1);
+    const b2 = n > 1 ? calcInstallmentPeriodBreakdown(plan, 2) : b1;
+    const bN = calcInstallmentPeriodBreakdown(plan, n);
+    let summaryLine1 = '';
+    let summaryLine2 = '';
+    if (mode === 'even') {
+      summaryLine1 = `每期应还 ¥${formatNumber(b1.totalDue)}（共 ${n} 期）`;
+      summaryLine2 = `每期：本金 ¥${formatNumber(b1.principalDue)}（内部转账）+ 利息 ¥${formatNumber(b1.interestDue)}（计入消费）`;
+    } else if (mode === 'once') {
+      summaryLine1 = n > 1 ? `首期 ¥${formatNumber(b1.totalDue)} · 第 2~${n} 期 ¥${formatNumber(b2.totalDue)}` : `本期应还 ¥${formatNumber(b1.totalDue)}`;
+      summaryLine2 = `第 1 期扣全额利息 ¥${formatNumber(b1.interestDue)}，后续每期仅转账还本金 ¥${formatNumber(b2.principalDue)}`;
+    } else {
+      summaryLine1 = n > 1 ? `前 ${n - 1} 期 ¥${formatNumber(b1.totalDue)} · 第 ${n} 期 ¥${formatNumber(bN.totalDue)}` : `到期还本付息 ¥${formatNumber(bN.totalDue)}`;
+      summaryLine2 = `先息后本：前 ${Math.max(0, n - 1)} 期只付利息 ¥${formatNumber(b1.interestDue)}，末期还本金 ¥${formatNumber(bN.principalDue)} + 利息 ¥${formatNumber(bN.interestDue)}`;
+    }
+    return {
+      totalPeriods: n,
+      paidPeriods: paid,
+      remainingPeriods,
+      isCompleted,
+      nextPeriodIndex,
+      nextBreakdown,
+      summaryLine1,
+      summaryLine2
+    };
+  }
+
   return {
     formatNumber,
     formatTime,
@@ -468,6 +534,8 @@
     getLoanMetaLabel,
     estimateSalaryBaseline,
     calcCreditCardCycleBreakdown,
-    calcCashflowRadar
+    calcCashflowRadar,
+    calcInstallmentPeriodBreakdown,
+    calcInstallmentPlanSummary
   };
 });

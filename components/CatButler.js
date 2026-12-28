@@ -13,7 +13,7 @@
     getRecurringPeriodKey, queryRecurringSummary, formatLocalToday, calcLoanInterestHelper,
     queryReimbursementSummary, queryNetWorthOrAccountBalance,
     parseMultiMessage, parseCreateAccountIntent, parseCreateRecurringIntent,
-    parseActionShortcutIntent, parseMoyuIntent, parsePhysicalAssetIntent, parseTransferIntent,
+    parseActionShortcutIntent, parseMoyuIntent, parsePhysicalAssetIntent, parseTransferIntent, parseInstallmentIntent,
     parseLocalQueryIntent,
     CAT_HELP_MODULES, parseHelpOrFallbackIntent, buildGuessYouWantIntent
   } = P;
@@ -335,7 +335,7 @@
         role: 'cat',
         type: 'welcome_card',
         groups: [
-          { label: '记账与资产', items: ['午饭 25', '7人聚餐700 AA', '微信转账招行 500', '新建储蓄卡 余额5000', '每月15日房租 2500 记入常付'] },
+          { label: '记账与资产', items: ['午饭 25', '7人聚餐700 AA', '微信转账招行 500', '中信信用卡分6期 6000 利息240', '新建储蓄卡 余额5000', '每月15日房租 2500 记入常付'] },
           { label: '查账与预测', items: ['本月花了多少', '总资产多少', '谁欠我钱', '余粮还能吃几天'] },
           { label: '快捷控制', items: ['设置预算 3000', '开始摸鱼', '关闭震动', '隐藏金额', '打开设置'] }
         ]
@@ -763,17 +763,17 @@
               type: finalType,
               balance: newChildBalance,
               parentId,
-              creditLimit: finalType === 'credit' ? (Number(d.creditLimit) || 0) : 0,
-              billingDay: finalType === 'credit' && d.billingDay ? Math.min(31, Math.max(1, parseInt(d.billingDay, 10) || 0)) : 0,
-              repaymentDay: finalType === 'credit' && d.repaymentDay ? Math.min(31, Math.max(1, parseInt(d.repaymentDay, 10) || 0)) : 0,
-              isOverpay: finalType === 'credit' && d.creditBalanceMode === 'overpay' && newChildBalance > 0,
+              creditLimit: finalType === 'credit' ? (Number(draft.creditLimit) || 0) : 0,
+              billingDay: finalType === 'credit' && draft.billingDay ? Math.min(31, Math.max(1, parseInt(draft.billingDay, 10) || 0)) : 0,
+              repaymentDay: finalType === 'credit' && draft.repaymentDay ? Math.min(31, Math.max(1, parseInt(draft.repaymentDay, 10) || 0)) : 0,
+              isOverpay: finalType === 'credit' && draft.creditBalanceMode === 'overpay' && newChildBalance > 0,
               icon: finalIcon,
               color: finalColor,
               notes: finalNotes,
-              counterparty: isLoanType ? String(d.counterparty || '').trim() : '',
-              lendDate: isLoanType ? String(d.lendDate || '').trim() : '',
-              dueDate: (isLoanType && d.dueDateMode === 'date') ? String(d.dueDate || '').trim() : '',
-              annualRate: isLoanType ? Math.max(0, Number(d.annualRate) || 0) : 0
+              counterparty: isLoanType ? String(draft.counterparty || '').trim() : '',
+              lendDate: isLoanType ? String(draft.lendDate || '').trim() : '',
+              dueDate: (isLoanType && draft.dueDateMode === 'date') ? String(draft.dueDate || '').trim() : '',
+              annualRate: isLoanType ? Math.max(0, Number(draft.annualRate) || 0) : 0
             });
             if (newAcc && newAcc.id) {
               createdIds.push(newAcc.id);
@@ -2184,6 +2184,27 @@
           return;
         }
 
+        // 1.3.5 检测是否为“信用卡/借贷分期计划”指令
+        const instIntent = typeof parseInstallmentIntent === 'function'
+          ? parseInstallmentIntent(text, props.accounts || [], defaultIdForRec)
+          : null;
+        if (instIntent && instIntent.isInstallment) {
+          if (instIntent.needsAccountPick) {
+            messages.value.push({
+              role: 'cat',
+              type: 'installment_account_pick_card',
+              status: 'pending',
+              pickedName: '',
+              instIntent
+            });
+            scrollBottom();
+            return;
+          }
+          open.value = false;
+          emit('action', { type: 'open_installment_modal', ...instIntent });
+          return;
+        }
+
         // 1.5 检测是否为“本地自然语言查账/生存跑道/常付/待报销/净资产查询”只读提问
         const recQuery = queryRecurringSummary(text);
         if (recQuery && recQuery.isQuery) {
@@ -2397,6 +2418,40 @@
         }
         msg.editingIndex = msg.editingIndex === idx ? -1 : idx;
       }
+      function createMissingInstallmentAccount(msg) {
+        if (!msg || !msg.instIntent) return;
+        const name = msg.instIntent.missingAccountName || '';
+        open.value = false;
+        emit('action', {
+          type: 'open_new_account',
+          name,
+          accountType: /借|欠|贷/.test(name) ? 'payable' : 'credit'
+        });
+      }
+
+      function pickInstallmentAccount(msg, acc) {
+        if (!msg || !acc || !msg.instIntent) return;
+        const intent = msg.instIntent;
+        msg.status = 'picked';
+        msg.pickedName = acc.name;
+        const principal = intent.hasExplicitPrincipal
+          ? intent.principal
+          : Math.round(Math.abs(Number(acc.balance || 0)) * 100) / 100;
+        const day = intent.hasExplicitDay ? intent.day : (Number(acc.repaymentDay) || 10);
+        open.value = false;
+        emit('action', {
+          type: 'open_installment_modal',
+          targetAccountId: acc.id,
+          targetAccountName: acc.name,
+          principal,
+          totalPeriods: intent.totalPeriods,
+          totalInterest: intent.totalInterest,
+          interestMode: intent.interestMode,
+          day,
+          sourceAccountId: intent.sourceAccountId
+        });
+      }
+
       function switchAaSplitMode(msg, mode) {
         if (!msg || !msg.aaSplitMeta || msg.status !== 'pending' || msg.saving) return;
         if (msg.aaSplitMeta.mode === mode) return;
@@ -2802,7 +2857,7 @@
         accountHierarchyName, accountName, accIcon, catImg, catEmoji, fmtMoney, maskMoneyStr, workHoursHint,
         tempRevealAmount, effectiveHideAmount, toggleTempRevealAmount,
         lockedBook, cycleLockedBook, clearBillBook,
-        send, onKeydown, toggleVoice, normalizeVoiceText, toggleEdit, setType, switchAaSplitMode, removeBill, cancelCard, confirmCard,
+        send, onKeydown, toggleVoice, normalizeVoiceText, toggleEdit, setType, switchAaSplitMode, pickInstallmentAccount, createMissingInstallmentAccount, removeBill, cancelCard, confirmCard,
         openHelpMenu, openHelpDetail, trySamplePrompt, dismissGuessCard,
         openSheet, closeSheet, onFabDirectClick
       };
@@ -3326,6 +3381,49 @@
             </div>
           </div>
 
+          <div v-else-if="msg.type === 'installment_account_pick_card'" class="cb-row cb-cat">
+            <img class="cb-ava" :src="AVATAR" alt="">
+            <div class="cb-card">
+              <div class="cb-card-title">
+                {{ msg.instIntent.missingAccountName ? ('未找到「' + msg.instIntent.missingAccountName + '」账户') : '请选择要分期的账户' }}
+              </div>
+              <div class="cb-q-body" style="display:flex;flex-direction:column;gap:8px;">
+                <div style="font-size:12px;color:var(--text-muted,#64748b);line-height:1.45;">
+                  <template v-if="msg.status === 'picked'">已选择「{{ msg.pickedName }}」设置分期</template>
+                  <template v-else-if="msg.instIntent.missingAccountName">
+                    目前没有「{{ msg.instIntent.missingAccountName }}」账户，你可以先新建该账户，{{ msg.instIntent.candidateAccounts.length > 0 ? '或从下方已有账户中选择：' : '创建后再回来设置分期：' }}
+                  </template>
+                  <template v-else>你有多个信用卡/借入账户，请点选需要分期的账户：</template>
+                </div>
+                <div v-if="msg.instIntent.missingAccountName && msg.status === 'pending'">
+                  <button
+                    type="button"
+                    class="cb-btn cb-btn-primary"
+                    style="width:100%;padding:7px 12px;font-size:12px;border-radius:9px;"
+                    @click="createMissingInstallmentAccount(msg)"
+                  >
+                    + 新建「{{ msg.instIntent.missingAccountName }}」账户
+                  </button>
+                </div>
+                <div v-if="msg.instIntent.candidateAccounts && msg.instIntent.candidateAccounts.length > 0" style="display:flex;flex-wrap:wrap;gap:6px;">
+                  <button
+                    v-for="acc in msg.instIntent.candidateAccounts"
+                    :key="'inst-pick-' + acc.id"
+                    type="button"
+                    @click="pickInstallmentAccount(msg, acc)"
+                    style="height:32px;padding:0 11px;border-radius:9px;border:1px solid var(--border-subtle,#cbd5e1);background:var(--bg-subtle,#f8fafc);color:var(--text-main,#1e293b);font-size:12px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;"
+                    :style="msg.pickedName === acc.name ? 'border-color:var(--primary,#ea580c);background:rgba(234,88,12,0.1);color:var(--primary,#ea580c);' : ''"
+                  >
+                    <span>{{ acc.name }}</span>
+                    <span style="font-size:11px;font-weight:600;color:var(--text-muted,#64748b);">
+                      {{ effectiveHideAmount ? '¥•••' : ('¥' + fmtMoney(Math.abs(acc.balance))) }}
+                    </span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <div v-else-if="msg.type === 'transfer_confirm_card'" class="cb-row cb-cat">
             <img class="cb-ava" :src="AVATAR" alt="">
             <div class="cb-card">
@@ -3504,21 +3602,25 @@
                       </div>
                       <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">
                         <div>
-                          <div class="cb-acc-label-row"><span>账单日</span></div>
+                          <div class="cb-acc-label-row"><span>账单日 (选填)</span></div>
                           <input type="number" min="1" max="31" inputmode="numeric" v-model.number="msg.draftAccount.billingDay" placeholder="5" />
                         </div>
                         <div>
-                          <div class="cb-acc-label-row"><span>还款日</span></div>
+                          <div class="cb-acc-label-row"><span>还款日 (选填)</span></div>
                           <input type="number" min="1" max="31" inputmode="numeric" v-model.number="msg.draftAccount.repaymentDay" placeholder="23" />
                         </div>
                       </div>
                     </div>
                     <div v-if="msg.draftAccount.creditInitMode === 'zero'" style="padding:8px 10px;border-radius:8px;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.25);font-size:11.5px;line-height:1.5">
                       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
-                        <span style="font-weight:700;color:#059669"><app-icon name="check-circle" :size="12"></app-icon> 新卡默认 ¥0 起步（推荐）</span>
-                        <button type="button" @click="msg.draftAccount.creditInitMode = 'custom'" style="border:none;background:transparent;padding:0;font-size:10.5px;color:#64748b;text-decoration:underline;cursor:pointer">我有旧账未还？</button>
+                        <span style="font-weight:700;color:#059669;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;">
+                          <app-icon name="check-circle" :size="12"></app-icon>
+                          <span>新卡默认 ¥0 起步</span>
+                          <button type="button" @click="msg.draftAccount.showZeroHint = !msg.draftAccount.showZeroHint" style="border:none;background:transparent;padding:0 2px;font-size:10.5px;font-weight:700;color:#64748b;cursor:pointer;">{{ msg.draftAccount.showZeroHint ? '收起 ▴' : '说明 ▾' }}</button>
+                        </span>
+                        <button type="button" @click="msg.draftAccount.creditInitMode = 'custom'" style="border:none;background:transparent;padding:0;font-size:10.5px;color:#64748b;text-decoration:underline;cursor:pointer;white-space:nowrap;">我有旧账未还？</button>
                       </div>
-                      <div style="color:#64748b;margin-top:3px;font-size:11px">信用卡初始为 ¥0，还清所有欠款后也会回到 ¥0（还超才会变成多还余钱）。</div>
+                      <div v-if="msg.draftAccount.showZeroHint" style="color:#64748b;margin-top:4px;font-size:11px">信用卡初始为 ¥0，还清所有欠款后也会回到 ¥0（还超才会变成多还余钱）。</div>
                     </div>
                     <div v-else>
                       <div class="cb-acc-label-row" style="display:flex;justify-content:space-between;align-items:center;gap:6px">

@@ -5,7 +5,7 @@
     root.AnalyticsTab = factory(root.Vue);
   }
 })(typeof self !== "undefined" ? self : this, function (Vue) {
-  const { toRef } = Vue || {};
+  const { ref, toRef } = Vue || {};
 
   return {
     name: "AnalyticsTab",
@@ -13,7 +13,16 @@
       ctx: { type: Object, required: true }
     },
     setup(props) {
-      const bindings = {};
+      const expandedRecurringIds = ref([]);
+      const toggleRecurringExpand = (id) => {
+        const key = String(id);
+        if (expandedRecurringIds.value.includes(key)) {
+          expandedRecurringIds.value = expandedRecurringIds.value.filter(x => x !== key);
+        } else {
+          expandedRecurringIds.value = [...expandedRecurringIds.value, key];
+        }
+      };
+      const bindings = { expandedRecurringIds, toggleRecurringExpand };
       for (const k of Object.keys(props.ctx || {})) {
         bindings[k] = typeof props.ctx[k] === "function" ? props.ctx[k] : toRef(props.ctx, k);
       }
@@ -759,12 +768,23 @@
                       <div style="min-width: 0;">
                         <div style="display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; min-width: 0;">
                           <span style="font-size: 14px; font-weight: 800; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ item.name }}</span>
+                          <span v-if="item.installmentBadge" style="font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: rgba(59, 130, 246, 0.14); color: #2563eb; flex-shrink: 0;">{{ item.installmentBadge }}</span>
                           <span v-if="item.status === 'pending_cancel'" style="font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: rgba(245, 158, 11, 0.16); color: #b45309; flex-shrink: 0;">待退订</span>
                           <span v-else-if="item.loggedThisPeriod" style="font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: rgba(16, 185, 129, 0.14); color: #059669; flex-shrink: 0;">{{ item.loggedBadgeText }}</span>
                           <span v-else-if="item.isDueSoon" style="font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: rgba(245, 158, 11, 0.16); color: #b45309; flex-shrink: 0;">{{ item.dueDaysLeft === 0 ? '今日扣费' : item.dueDaysLeft + '天后扣费' }}</span>
                         </div>
-                        <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                          {{ item.scheduleText }} · {{ item.category || '其他支出' }} · <img v-if="item.accountId && getAccountIconById(item.accountId)" :src="getAccountIconById(item.accountId)" style="width:12px;height:12px;object-fit:contain;vertical-align:-2px;margin-right:2px;" alt="">{{ getAccountLabelById(item.accountId) }}
+                        <div style="display: flex; align-items: center; gap: 6px; margin-top: 2px; min-width: 0;">
+                          <div style="font-size: 11.5px; color: var(--text-muted); flex: 1; min-width: 0;" :style="{ whiteSpace: expandedRecurringIds.includes(item.id) ? 'normal' : 'nowrap', overflow: expandedRecurringIds.includes(item.id) ? 'visible' : 'hidden', textOverflow: 'ellipsis' }">
+                            {{ item.scheduleText }} · {{ item.category || '其他支出' }} · <img v-if="item.accountId && getAccountIconById(item.accountId)" :src="getAccountIconById(item.accountId)" style="width:12px;height:12px;object-fit:contain;vertical-align:-2px;margin-right:2px;" alt="">{{ getAccountLabelById(item.accountId) }}<template v-if="expandedRecurringIds.includes(item.id) && item.note"> · {{ item.note }}</template>
+                          </div>
+                          <button
+                            v-if="item.isInstallment || (item.note && item.note.length > 0)"
+                            type="button"
+                            @click.stop="toggleRecurringExpand(item.id)"
+                            style="border: none; background: transparent; padding: 0; font-size: 10.5px; font-weight: 700; color: var(--primary); cursor: pointer; flex-shrink: 0; white-space: nowrap;"
+                          >
+                            {{ expandedRecurringIds.includes(item.id) ? '收起 ▴' : '展开 ▾' }}
+                          </button>
                         </div>
                       </div>
                     </div>
@@ -779,7 +799,7 @@
                   </div>
                   <div style="display: flex; gap: 8px; margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--border-subtle);">
                     <button type="button" class="btn-secondary" style="flex: 1; height: 32px; justify-content: center; font-size: 12px; border-radius: 8px; color: var(--primary); font-weight: 700;" @click="logRecurringBillNow(item)">
-                      {{ item.loggedThisPeriod ? '再记一笔' : '一键记入流水' }}
+                      {{ item.loggedThisPeriod ? (item.isInstallment ? '提前还下期' : '再记一笔') : (item.isInstallment ? '一键还本期' : '一键记入流水') }}
                     </button>
                     <button type="button" class="btn-secondary" style="width: 72px; height: 32px; padding: 0; justify-content: center; font-size: 12px; border-radius: 8px;" @click="openRecurringModal(item)">
                       编辑

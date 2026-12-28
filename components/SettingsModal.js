@@ -15,9 +15,15 @@
     setup(props) {
       const backupFileInputRef = ref(null);
       const csvFileInputRef = ref(null);
+      const expandedHints = ref({});
+      const toggleHint = (k) => {
+        expandedHints.value = { ...expandedHints.value, [k]: !expandedHints.value[k] };
+      };
       const bindings = {
         backupFileInputRef,
-        csvFileInputRef
+        csvFileInputRef,
+        expandedHints,
+        toggleHint
       };
       for (const k of Object.keys(props.ctx || {})) {
         if (k === "backupFileInputRef" || k === "csvFileInputRef") continue;
@@ -320,7 +326,9 @@
             </div>
             <div v-if="settingsExpanded.reset_csv" style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border-subtle);">
               <div style="font-size: 11px; color: var(--text-muted); line-height: 1.45;">
-                支持微信支付（.xlsx / .csv）、支付宝电子回单及第三方账单表格一键导入（自动识别编码、订单号去重、商户记忆库与待确认聚合点选）；也支持按指定账本单独导出账单表格。
+                <span v-if="!expandedHints.csv">支持微信 / 支付宝 / 第三方账单导入与分账本导出</span>
+                <span v-else>支持微信支付（.xlsx / .csv）、支付宝电子回单及第三方账单表格一键导入（自动识别编码、订单号去重、商户记忆库与待确认聚合点选）；也支持按指定账本单独导出账单表格。</span>
+                <button type="button" @click="toggleHint('csv')" style="border: none; background: transparent; padding: 0 4px; font-size: 11px; font-weight: 700; color: var(--primary); cursor: pointer;">{{ expandedHints.csv ? '收起 ▴' : '展开 ▾' }}</button>
               </div>
               <div style="margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
                 <label for="csv-file-input" class="btn-sm" @click="csvFileInputRef && (csvFileInputRef.value = '')" style="font-size: 12px; padding: 7px 14px; border-radius: 8px; border-color: var(--primary); color: var(--primary); font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; touch-action: manipulation;">
@@ -364,8 +372,10 @@
             </div>
             <div v-if="settingsExpanded.reset_icloud" style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border-subtle);">
               <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
-                <div style="font-size: 11px; color: var(--text-muted);">
-                  每次新增、修改或删除账单后自动防抖静默备份；未启用 iCloud 时安全保存在本地。
+                <div style="font-size: 11px; color: var(--text-muted); line-height: 1.45;">
+                  <span v-if="!expandedHints.icloud">账单变动后自动静默备份</span>
+                  <span v-else>每次新增、修改或删除账单后自动防抖静默备份；未启用 iCloud 时安全保存在本地。</span>
+                  <button type="button" @click="toggleHint('icloud')" style="border: none; background: transparent; padding: 0 4px; font-size: 11px; font-weight: 700; color: var(--primary); cursor: pointer;">{{ expandedHints.icloud ? '收起 ▴' : '展开 ▾' }}</button>
                 </div>
                 <label class="switch-toggle" style="flex-shrink: 0;">
                   <input type="checkbox" v-model="icloudAutoBackup" @change="toggleIcloudAutoBackup" />
@@ -523,7 +533,11 @@
               </div>
             </div>
             <div v-if="settingsExpanded.mkt_clipboard" style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border-subtle); display: flex; justify-content: space-between; align-items: center; gap: 10px;">
-              <div style="font-size: 11.5px; color: var(--text-muted);">开启后切回应用时自动读取剪贴板账单或截图预填（仅本地处理，绝不上传）</div>
+              <div style="font-size: 11.5px; color: var(--text-muted); line-height: 1.45;">
+                <span v-if="!expandedHints.clip">切回应用自动识别剪贴板（仅本地）</span>
+                <span v-else>开启后切回应用时自动读取剪贴板账单或截图预填（仅本地处理，绝不上传）</span>
+                <button type="button" @click="toggleHint('clip')" style="border: none; background: transparent; padding: 0 4px; font-size: 11px; font-weight: 700; color: var(--primary); cursor: pointer;">{{ expandedHints.clip ? '收起 ▴' : '展开 ▾' }}</button>
+              </div>
               <label class="switch-toggle" style="flex-shrink: 0;">
                 <input type="checkbox" v-model="autoClipboardBill" @change="saveAutoClipboardBill" />
                 <span class="slider round"></span>

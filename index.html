@@ -27,17 +27,17 @@
   <script src="./db.js?v=6"></script>
   <script src="./icloudSync.js"></script>
   <script src="./biometricLock.js"></script>
-  <script src="./utils/catButlerParser.js?v=6.4.19"></script>
+  <script src="./utils/catButlerParser.js?v=6.4.26"></script>
   <script src="./components/AppIcon.js?v=6.4.2"></script>
-  <script src="./components/CatButler.js?v=6.4.26"></script>
+  <script src="./components/CatButler.js?v=6.4.32"></script>
   <script src="./components/GuideModal.js?v=6.4.18"></script>
   <script src="./components/CsvImportModal.js?v=6.4.4"></script>
-  <script src="./components/SettingsModal.js?v=6.4.20"></script>
-  <script src="./components/AnalyticsTab.js?v=6.4.19"></script>
+  <script src="./components/SettingsModal.js?v=6.4.21"></script>
+  <script src="./components/AnalyticsTab.js?v=6.4.22"></script>
   <script src="./components/TxModals.js?v=6.4.25"></script>
   <script src="./components/AccountModals.js?v=6.4.10"></script>
-  <script src="./data/changelog.js?v=6.4.21"></script>
-  <script src="./utils/financeCalc.js?v=6.4.2"></script>
+  <script src="./data/changelog.js?v=6.4.23"></script>
+  <script src="./utils/financeCalc.js?v=6.4.3"></script>
   <script src="./utils/csvImporter.js?v=6.3.3"></script>
 
   <link rel="stylesheet" href="./styles/main.css?v=6.4.20">
@@ -374,12 +374,18 @@
 
           <!-- 分项指标 -->
           <div class="hero-grid">
-            <div class="hero-sub-item">
-              <span class="hero-sub-label">储备总资产</span>
+            <div class="hero-sub-item" @click="switchTab('accounts')" style="cursor: pointer;" title="点击查看全部资产账户">
+              <span class="hero-sub-label" style="display: inline-flex; align-items: center; gap: 3px;">
+                <span>储备总资产</span>
+                <span style="font-size: 10px; opacity: 0.7;">›</span>
+              </span>
               <span class="hero-sub-val val-asset">{{ hideAmount ? '••••' : '¥ ' + formatNumber(overview.totalAsset) }}</span>
             </div>
-            <div class="hero-sub-item">
-              <span class="hero-sub-label">待还总负债</span>
+            <div class="hero-sub-item" @click="openLiabilityAccounts" style="cursor: pointer;" title="点击查看信用卡与借贷待还账户">
+              <span class="hero-sub-label" style="display: inline-flex; align-items: center; gap: 3px;">
+                <span>待还总负债</span>
+                <span style="font-size: 10px; opacity: 0.7;">›</span>
+              </span>
               <span class="hero-sub-val val-liability">{{ hideAmount ? '••••' : '¥ ' + formatNumber(overview.totalLiability) }}</span>
             </div>
             <div class="hero-sub-item" @click="openReimbursementModal" style="cursor: pointer;" title="点击查看待报销明细与核销回款">
@@ -1530,6 +1536,43 @@
               </span>
             </div>
 
+            <!-- 已生效的分期计划直达条（支持同卡多笔分期；点击可改计划，支持展开/收起详情，右侧 1 步直达还款） -->
+            <div
+              v-for="plan in getAccountInstallmentPlans(group.parent.id)"
+              :key="'inst-bar-' + plan.id"
+              style="margin-top: 6px; margin-left: 48px; padding: 6px 8px; border-radius: 8px; display: flex; flex-direction: column; gap: 4px;"
+              :style="isInstallmentLoggedThisPeriod(plan) ? 'background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.25);' : 'background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.25);'"
+            >
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px;">
+                <span
+                  @click="openInstallmentModal(group.parent, plan)"
+                  style="font-size: 11px; font-weight: 700; cursor: pointer; flex: 1; min-width: 0;"
+                  :style="{ color: isInstallmentLoggedThisPeriod(plan) ? '#059669' : '#b45309', whiteSpace: expandedInstallmentIds.includes(plan.id) ? 'normal' : 'nowrap', overflow: expandedInstallmentIds.includes(plan.id) ? 'visible' : 'hidden', textOverflow: 'ellipsis' }"
+                  title="点击查看或修改分期计划"
+                >
+                  {{ plan.name }} · {{ isInstallmentLoggedThisPeriod(plan) ? '本月已还 · 下期 ' : '' }}{{ getInstallmentSummaryForPlan(plan).nextPeriodIndex }}/{{ getInstallmentSummaryForPlan(plan).totalPeriods }} 期 · ¥{{ isAccountAmountHidden(group.parent.id) ? '•••' : formatNumber(getInstallmentSummaryForPlan(plan).nextBreakdown.totalDue) }}
+                </span>
+                <button
+                  type="button"
+                  @click.stop="toggleInstallmentExpand(plan.id)"
+                  style="border: none; background: transparent; padding: 0 2px; font-size: 10.5px; font-weight: 700; color: var(--text-muted); cursor: pointer; flex-shrink: 0; white-space: nowrap;"
+                >
+                  {{ expandedInstallmentIds.includes(plan.id) ? '收起 ▴' : '展开 ▾' }}
+                </button>
+                <button
+                  type="button"
+                  @click.stop="logRecurringBillNow(plan)"
+                  style="height: 24px; padding: 0 9px; border-radius: 6px; border: none; font-size: 11px; font-weight: 700; cursor: pointer; flex-shrink: 0; white-space: nowrap;"
+                  :style="isInstallmentLoggedThisPeriod(plan) ? 'background: var(--bg-card); color: #059669; border: 1px solid rgba(16, 185, 129, 0.35);' : 'background: var(--primary); color: #fff;'"
+                >
+                  {{ isInstallmentLoggedThisPeriod(plan) ? '提前还' : '还本期' }}
+                </button>
+              </div>
+              <div v-if="expandedInstallmentIds.includes(plan.id)" style="font-size: 11px; color: var(--text-secondary); line-height: 1.45; padding-top: 2px; border-top: 1px dashed rgba(148, 163, 184, 0.3);">
+                {{ getInstallmentSummaryForPlan(plan).summaryLine2 }} · 每月 {{ plan.day }} 日还款
+              </div>
+            </div>
+
             <!-- 缩进层级子账户列表 -->
             <div v-if="group.children.length > 0 && !isParentCollapsed(group.parent.id)" class="sub-accounts-wrap" style="margin-top: 10px;">
               <div
@@ -1575,6 +1618,15 @@
                 @click="openAdjustModal(group.parent)"
               >
                 调额
+              </button>
+              <button
+                v-if="(group.parent.type === 'credit' || group.parent.type === 'payable') && group.allChildren.length === 0"
+                type="button"
+                class="btn-sm"
+                style="flex: 1; height: 32px; padding: 0 6px; justify-content: center; font-size: 11.5px; border-radius: 8px; background: rgba(245,158,11,0.12); border-color: rgba(245,158,11,0.35); color: #b45309; font-weight: 700; white-space: nowrap;"
+                @click="openInstallmentModal(group.parent, null)"
+              >
+                + 分期
               </button>
               <button
                 type="button"
@@ -2239,6 +2291,149 @@
             </button>
           </div>
         </form>
+      </div>
+    </div>
+
+    <!-- 信用卡 / 借贷账户分期计划弹窗（3×2 对称网格 + 3 种收息方式） -->
+    <div v-if="showInstallmentModal" class="modal-backdrop" @click.self="closeInstallmentModal">
+      <div class="modal-box" style="max-width: 460px;">
+        <div class="modal-header" style="margin-bottom: 10px;">
+          <div class="modal-title">{{ installmentForm.accountName }} · 分期计划</div>
+          <button class="btn-close" @click="closeInstallmentModal">✕</button>
+        </div>
+        <form @submit.prevent="saveInstallmentPlan" style="display: flex; flex-direction: column; gap: 10px;">
+          <div style="padding: 8px 10px; border-radius: 8px; background: var(--bg-subtle); border: 1px solid var(--border-subtle); font-size: 11.5px; color: var(--text-secondary); display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <span>当前总欠款：<b style="color: var(--text-main);">¥{{ formatNumber(installmentForm.totalDebt) }}</b></span>
+            <span v-if="installmentForm.hasCycleSplit">已出账 ¥{{ formatNumber(installmentForm.billedDebt) }} · 未出账 ¥{{ formatNumber(installmentForm.unbilledDebt) }}</span>
+          </div>
+
+          <div style="display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 8px;">
+            <div style="min-width: 0;">
+              <label class="form-label">分期本金 (¥)</label>
+              <input v-model.number="installmentForm.principal" type="number" step="0.01" min="0.01" class="form-input" style="height: 36px; font-size: 13px;" required />
+            </div>
+            <div style="min-width: 0;">
+              <label class="form-label">总期数 (1期=延期)</label>
+              <input v-model.number="installmentForm.totalPeriods" type="number" min="1" max="60" class="form-input" style="height: 36px; font-size: 13px;" required />
+            </div>
+          </div>
+
+          <div v-if="installmentForm.hasCycleSplit && installmentForm.billedDebt > 0 && Number(installmentForm.principal) > installmentForm.billedDebt && Number(installmentForm.principal) <= installmentForm.totalDebt" style="font-size: 11.5px; color: #b45309; padding: 0 2px;">
+            当前本金已包含未出账消费（超出已出账 ¥{{ formatNumber(installmentForm.billedDebt) }}）
+          </div>
+
+          <div style="display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 8px;">
+            <div style="min-width: 0;">
+              <label class="form-label">利息收取方式</label>
+              <select v-model="installmentForm.interestMode" class="form-select" style="height: 36px; min-height: 36px; font-size: 12.5px;">
+                <option value="even">每期均摊利息</option>
+                <option value="once">首期一次收齐</option>
+                <option value="last">先息后本（末期还本）</option>
+              </select>
+            </div>
+            <div style="min-width: 0;">
+              <label class="form-label" style="display: flex; justify-content: space-between; align-items: center; gap: 4px;">
+                <span>{{ installmentForm.interestInputMode === 'per' ? '每期利息 (¥)' : '总利息 (¥)' }}</span>
+                <span @click="toggleInstallmentInterestInputMode" style="color: var(--primary); cursor: pointer; font-weight: 700; font-size: 11px;">
+                  {{ installmentForm.interestInputMode === 'per' ? '切总息 ⇄' : '切每期 ⇄' }}
+                </span>
+              </label>
+              <input v-model.number="installmentForm.interestInputValue" type="number" step="0.01" min="0" class="form-input" style="height: 36px; font-size: 13px;" placeholder="0" />
+            </div>
+          </div>
+
+          <div>
+            <label class="form-label">分期名称 (可选，多笔分期便于区分)</label>
+            <input v-model="installmentForm.planName" type="text" maxlength="24" class="form-input" style="height: 36px; font-size: 12.5px;" :placeholder="installmentForm.accountName + '分期'" />
+          </div>
+
+          <div style="display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 8px;">
+            <div style="min-width: 0;">
+              <label class="form-label">每月还款日</label>
+              <input v-model.number="installmentForm.day" type="number" min="1" max="31" class="form-input" style="height: 36px; font-size: 13px;" required />
+            </div>
+            <div style="min-width: 0;">
+              <label class="form-label">默认还款账户 (可留空)</label>
+              <select v-model="installmentForm.sourceAccountId" class="form-select" style="height: 36px; min-height: 36px; font-size: 12.5px;">
+                <option value="">每次还款时自选</option>
+                <template v-for="sec in groupedTxAccountSections" :key="'instacc-' + sec.key">
+                  <optgroup v-if="sec.isGroup" :label="sec.label">
+                    <option v-for="item in sec.items" :key="item.id" :value="item.id">{{ item.label }}</option>
+                  </optgroup>
+                  <option v-else :value="sec.items[0].id">{{ sec.items[0].label }}</option>
+                </template>
+              </select>
+            </div>
+          </div>
+
+          <label style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; border-radius: 8px; background: var(--bg-subtle); border: 1px solid var(--border-subtle); font-size: 12px; color: var(--text-secondary); cursor: pointer; margin: 0;">
+            <span>延期 / 含待补记消费（允许超当前欠款）</span>
+            <input type="checkbox" v-model="installmentForm.allowOverDebt" style="width: 15px; height: 15px; accent-color: var(--primary); flex-shrink: 0;" />
+          </label>
+
+          <div style="padding: 10px 12px; border-radius: 12px; background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.3); font-size: 12px;">
+            <div style="font-weight: 800; color: #b45309;">{{ installmentPreviewSummary.summaryLine1 }}</div>
+            <div style="color: var(--text-secondary); margin-top: 2px;">{{ installmentPreviewSummary.summaryLine2 }}</div>
+          </div>
+
+          <div style="display: flex; gap: 10px; margin-top: 4px;">
+            <button
+              v-if="installmentForm.editingId"
+              type="button"
+              class="btn-sm danger"
+              style="height: 42px; padding: 0 14px; border-radius: 12px; font-size: 13px; font-weight: 700;"
+              @click="deleteInstallmentPlan"
+            >
+              删除计划
+            </button>
+            <button type="button" class="btn-secondary" style="flex: 1; height: 42px; justify-content: center; border-radius: 12px;" @click="closeInstallmentModal">
+              取消
+            </button>
+            <button type="submit" class="btn-primary" style="flex: 1.4; height: 42px; justify-content: center; border-radius: 12px;">
+              保存分期计划
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- 当期分期还款账户确认弹窗（支持每期灵活切换还款账户） -->
+    <div v-if="showInstallmentPayModal" class="modal-backdrop" @click.self="closeInstallmentPayModal">
+      <div class="modal-box" style="max-width: 420px;">
+        <div class="modal-header" style="margin-bottom: 10px;">
+          <div class="modal-title">确认本期还款 · {{ installmentPayForm.name }}</div>
+          <button class="btn-close" @click="closeInstallmentPayModal">✕</button>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+          <div style="padding: 10px 12px; border-radius: 12px; background: var(--bg-subtle); border: 1px solid var(--border-subtle);">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <span style="font-size: 12.5px; font-weight: 700; color: var(--text-secondary);">第 {{ installmentPayForm.periodIndex }} / {{ installmentPayForm.totalPeriods }} 期应还</span>
+              <span style="font-size: 17px; font-weight: 900; color: var(--primary);">¥{{ formatNumber(installmentPayForm.totalDue) }}</span>
+            </div>
+            <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 4px;">
+              内部转账还本金 ¥{{ formatNumber(installmentPayForm.principalDue) }} + 利息支出 ¥{{ formatNumber(installmentPayForm.interestDue) }}
+            </div>
+          </div>
+          <div>
+            <label class="form-label">本次还款账户</label>
+            <select v-model="installmentPayForm.accountId" class="form-select" style="height: 38px; min-height: 38px; font-size: 13px;">
+              <template v-for="sec in groupedTxAccountSections" :key="'instpay-' + sec.key">
+                <optgroup v-if="sec.isGroup" :label="sec.label">
+                  <option v-for="item in sec.items" :key="item.id" :value="item.id">{{ item.label }}</option>
+                </optgroup>
+                <option v-else :value="sec.items[0].id">{{ sec.items[0].label }}</option>
+              </template>
+            </select>
+          </div>
+          <div style="display: flex; gap: 10px; margin-top: 4px;">
+            <button type="button" class="btn-secondary" style="flex: 1; height: 42px; justify-content: center; border-radius: 12px;" @click="closeInstallmentPayModal">
+              取消
+            </button>
+            <button type="button" class="btn-primary" style="flex: 1.4; height: 42px; justify-content: center; border-radius: 12px;" :disabled="installmentPayForm.submitting" @click="confirmInstallmentPayNow">
+              {{ installmentPayForm.submitting ? '入账中…' : '确认入账' }}
+            </button>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -2938,7 +3133,7 @@
             }
           }
         });
-        const currentVersion = ref('v6.4.9');
+        const currentVersion = ref('v6.4.10');
         const versionHistoryList = window.MIAOWU_VERSION_HISTORY || [];
 
         // 当前运行版本对应的发布时间 (自动与最新版本历程保持同步)
@@ -4473,9 +4668,19 @@
           const loggedPeriodVal = item.lastLoggedPeriod || item.lastLoggedMonth || '';
           const loggedThisPeriod = loggedPeriodVal === periodKey;
           const dueDaysLeft = calcDueDaysLeft({ ...item, cycle });
-          const isDueSoon = item.status !== 'paused' && !loggedThisPeriod && dueDaysLeft <= 3;
-          const amt = Number(item.amount) || 0;
-          const monthlyEq = cycle === 'yearly' ? amt / 12 : (cycle === 'quarterly' ? amt / 3 : amt);
+
+          let effectiveAmt = Number(item.amount) || 0;
+          let effectiveStatus = item.status;
+          let installmentBadge = '';
+          if (item.isInstallment && item.installment) {
+            const instInfo = FinanceCalc.calcInstallmentPlanSummary(item.installment);
+            effectiveAmt = instInfo.isCompleted ? 0 : instInfo.nextBreakdown.totalDue;
+            installmentBadge = instInfo.isCompleted ? '已结清' : `第 ${instInfo.nextPeriodIndex}/${instInfo.totalPeriods} 期`;
+            if (instInfo.isCompleted) effectiveStatus = 'paused';
+          }
+
+          const isDueSoon = effectiveStatus !== 'paused' && !loggedThisPeriod && dueDaysLeft <= 3;
+          const monthlyEq = cycle === 'yearly' ? effectiveAmt / 12 : (cycle === 'quarterly' ? effectiveAmt / 3 : effectiveAmt);
           const unitLabel = cycle === 'yearly' ? '/ 年' : (cycle === 'quarterly' ? '/ 季' : '/ 月');
           const loggedBadgeText = cycle === 'yearly' ? '本年已记' : (cycle === 'quarterly' ? '本季已记' : '本月已记');
           const qMonthIndex = ((Math.max(1, Number(item.month) || 1) - 1) % 3) + 1;
@@ -4484,6 +4689,9 @@
             : (cycle === 'quarterly' ? `每季第${qMonthIndex}个月 ${item.day || 1} 日` : `每月 ${item.day || 1} 日`);
           return {
             ...item,
+            amount: effectiveAmt,
+            status: effectiveStatus,
+            installmentBadge,
             cycle,
             monthlyEq: +monthlyEq.toFixed(2),
             unitLabel,
@@ -4533,6 +4741,55 @@
           } catch (_) {}
         }
 
+        async function recordRecurringOrInstallmentEntry(target, accId) {
+          const dateStr = AssetDB.formatDate();
+          if (target.isInstallment && target.installment) {
+            const inst = target.installment;
+            const nextIdx = Math.min(Number(inst.totalPeriods) || 1, (Number(inst.paidPeriods) || 0) + 1);
+            const bd = FinanceCalc.calcInstallmentPeriodBreakdown(inst, nextIdx);
+            if (bd.principalDue > 0 && inst.targetAccountId) {
+              await AssetDB.recordTransaction({
+                type: 'transfer',
+                amount: bd.principalDue,
+                category: '内部转账',
+                accountId: accId,
+                toAccountId: inst.targetAccountId,
+                date: dateStr,
+                notes: `[分期还本] ${target.name} (${bd.periodIndex}/${inst.totalPeriods}期)`,
+                syncAccountBalance: true
+              });
+            }
+            if (bd.interestDue > 0) {
+              await AssetDB.recordTransaction({
+                type: 'expense',
+                amount: bd.interestDue,
+                category: '其他支出',
+                accountId: accId,
+                date: dateStr,
+                notes: `[分期利息] ${target.name} (${bd.periodIndex}/${inst.totalPeriods}期)`,
+                syncAccountBalance: true
+              });
+            }
+            inst.paidPeriods = (Number(inst.paidPeriods) || 0) + 1;
+            const nextSummary = FinanceCalc.calcInstallmentPlanSummary(inst);
+            target.amount = nextSummary.isCompleted ? 0 : nextSummary.nextBreakdown.totalDue;
+            if (nextSummary.isCompleted) target.status = 'paused';
+            target.lastLoggedPeriod = getCurrentPeriodKey(target.cycle || 'monthly');
+            return bd.totalDue;
+          }
+          await AssetDB.recordTransaction({
+            type: 'expense',
+            amount: Number(target.amount),
+            category: target.category || '其他支出',
+            accountId: accId,
+            date: dateStr,
+            notes: `[常付] ${target.name}`,
+            syncAccountBalance: true
+          });
+          target.lastLoggedPeriod = getCurrentPeriodKey(target.cycle || 'monthly');
+          return Number(target.amount);
+        }
+
         async function logAllDueTodayRecurring() {
           if (isLoggingAllDueToday.value) return;
           const targets = [...dueTodayRecurringBills.value];
@@ -4551,20 +4808,11 @@
               const accId = item.accountId && accounts.value.some(a => String(a.id) === String(item.accountId))
                 ? item.accountId
                 : fallbackAccId;
-              await AssetDB.recordTransaction({
-                type: 'expense',
-                amount: Number(item.amount),
-                category: item.category || '其他支出',
-                accountId: accId,
-                date: AssetDB.formatDate(),
-                notes: `[常付] ${item.name}`,
-                syncAccountBalance: true
-              });
               const target = list.find(b => b.id === item.id);
               if (target) {
-                target.lastLoggedPeriod = getCurrentPeriodKey(target.cycle || 'monthly');
+                await recordRecurringOrInstallmentEntry(target, accId);
+                loggedCount += 1;
               }
-              loggedCount += 1;
             }
             saveRecurringBillsToLS(list);
             recurringBills.value = list;
@@ -4663,6 +4911,13 @@
         }
 
         function openRecurringModal(item) {
+          if (item && item.isInstallment && item.installment) {
+            const targetAcc = accounts.value.find(a => String(a.id) === String(item.installment.targetAccountId));
+            if (targetAcc) {
+              openInstallmentModal(targetAcc, item);
+              return;
+            }
+          }
           blurActiveInput();
           if (item) {
             editingRecurringId.value = item.id;
@@ -4857,8 +5112,73 @@
         }
 
         let isLoggingRecurring = false;
+        const showInstallmentPayModal = ref(false);
+        const installmentPayForm = reactive({
+          billId: '',
+          name: '',
+          periodIndex: 1,
+          totalPeriods: 1,
+          principalDue: 0,
+          interestDue: 0,
+          totalDue: 0,
+          accountId: '',
+          submitting: false
+        });
+        function closeInstallmentPayModal() {
+          showInstallmentPayModal.value = false;
+        }
+        async function confirmInstallmentPayNow() {
+          if (installmentPayForm.submitting || !installmentPayForm.billId) return;
+          if (!installmentPayForm.accountId) {
+            showToast('请选择本次还款账户');
+            return;
+          }
+          installmentPayForm.submitting = true;
+          try {
+            const list = loadRecurringBills();
+            const target = list.find(b => b.id === installmentPayForm.billId);
+            if (!target) {
+              showToast('未找到对应分期计划');
+              return;
+            }
+            const loggedAmt = await recordRecurringOrInstallmentEntry(target, installmentPayForm.accountId);
+            saveRecurringBillsToLS(list);
+            recurringBills.value = list;
+            showInstallmentPayModal.value = false;
+            triggerHaptic('success');
+            showToast(`已记入本期还款：${target.name} ¥${formatNumber(loggedAmt)}`);
+            await refreshAllData();
+            scheduleCloudAutoBackup();
+          } catch (e) {
+            showToast('入账失败：' + (e.message || '未知错误'));
+          } finally {
+            installmentPayForm.submitting = false;
+          }
+        }
         async function logRecurringBillNow(item) {
           if (isLoggingRecurring || !item) return;
+          if (item.isInstallment && item.installment) {
+            const selectable = groupedTxAccountSections.value.flatMap(sec => sec.items).filter(i => String(i.id) !== String(item.installment.targetAccountId));
+            const defaultAccId = item.accountId && accounts.value.some(a => String(a.id) === String(item.accountId))
+              ? item.accountId
+              : (selectable[0] ? selectable[0].id : '');
+            if (!defaultAccId) {
+              showToast('请先添加一个可用还款账户');
+              return;
+            }
+            const summary = FinanceCalc.calcInstallmentPlanSummary(item.installment);
+            installmentPayForm.billId = item.id;
+            installmentPayForm.name = item.name;
+            installmentPayForm.periodIndex = summary.nextPeriodIndex;
+            installmentPayForm.totalPeriods = summary.totalPeriods;
+            installmentPayForm.principalDue = summary.nextBreakdown.principalDue;
+            installmentPayForm.interestDue = summary.nextBreakdown.interestDue;
+            installmentPayForm.totalDue = summary.nextBreakdown.totalDue;
+            installmentPayForm.accountId = defaultAccId;
+            installmentPayForm.submitting = false;
+            showInstallmentPayModal.value = true;
+            return;
+          }
           isLoggingRecurring = true;
           try {
             const selectable = groupedTxAccountSections.value.flatMap(sec => sec.items);
@@ -4869,24 +5189,16 @@
               showToast('请先添加一个可用账户');
               return;
             }
-            await AssetDB.recordTransaction({
-              type: 'expense',
-              amount: Number(item.amount),
-              category: item.category || '其他支出',
-              accountId: accId,
-              date: AssetDB.formatDate(),
-              notes: `[常付] ${item.name}`,
-              syncAccountBalance: true
-            });
             const list = loadRecurringBills();
             const target = list.find(b => b.id === item.id);
+            let loggedAmt = Number(item.amount);
             if (target) {
-              target.lastLoggedPeriod = getCurrentPeriodKey(target.cycle || 'monthly');
+              loggedAmt = await recordRecurringOrInstallmentEntry(target, accId);
               saveRecurringBillsToLS(list);
               recurringBills.value = list;
             }
             triggerHaptic('success');
-            showToast(`已记入流水：${item.name} -¥${formatNumber(item.amount)}`);
+            showToast(`已记入流水：${item.name} ¥${formatNumber(loggedAmt)}`);
             await refreshAllData();
             scheduleCloudAutoBackup();
           } catch (e) {
@@ -4894,6 +5206,203 @@
           } finally {
             isLoggingRecurring = false;
           }
+        }
+
+        // ==========================================
+        // 1.9 信用卡 / 借贷账户分期计划弹窗逻辑
+        // ==========================================
+        function openLiabilityAccounts() {
+          switchTab('accounts', { keepAccountFilter: true });
+          selectedAccountCategory.value = 'credit';
+          accountSearchKeyword.value = '';
+          nextTick(() => scrollActiveAccountPillIntoView());
+        }
+
+        const showInstallmentModal = ref(false);
+        const expandedInstallmentIds = ref([]);
+        function toggleInstallmentExpand(planId) {
+          const key = String(planId);
+          if (expandedInstallmentIds.value.includes(key)) {
+            expandedInstallmentIds.value = expandedInstallmentIds.value.filter(id => id !== key);
+          } else {
+            expandedInstallmentIds.value = [...expandedInstallmentIds.value, key];
+          }
+        }
+        const installmentForm = reactive({
+          editingId: '',
+          targetAccountId: '',
+          accountName: '',
+          planName: '',
+          principal: 0,
+          totalPeriods: 6,
+          interestMode: 'even',
+          interestInputMode: 'total',
+          interestInputValue: 0,
+          totalInterest: 0,
+          day: 10,
+          sourceAccountId: '',
+          totalDebt: 0,
+          billedDebt: 0,
+          unbilledDebt: 0,
+          hasCycleSplit: false,
+          allowOverDebt: false
+        });
+        const resolvedInstallmentTotalInterest = computed(() => {
+          const val = Math.max(0, Number(installmentForm.interestInputValue) || 0);
+          const n = Math.max(1, Math.round(Number(installmentForm.totalPeriods) || 1));
+          if (installmentForm.interestInputMode === 'per' && installmentForm.interestMode !== 'once') {
+            return Math.round(val * n * 100) / 100;
+          }
+          return Math.round(val * 100) / 100;
+        });
+        function toggleInstallmentInterestInputMode() {
+          const n = Math.max(1, Math.round(Number(installmentForm.totalPeriods) || 1));
+          const cur = Math.max(0, Number(installmentForm.interestInputValue) || 0);
+          if (installmentForm.interestInputMode === 'total') {
+            installmentForm.interestInputMode = 'per';
+            installmentForm.interestInputValue = Math.round((cur / n) * 100) / 100;
+          } else {
+            installmentForm.interestInputMode = 'total';
+            installmentForm.interestInputValue = Math.round((cur * n) * 100) / 100;
+          }
+        }
+        const installmentPreviewSummary = computed(() => {
+          return FinanceCalc.calcInstallmentPlanSummary({
+            ...installmentForm,
+            totalInterest: resolvedInstallmentTotalInterest.value
+          });
+        });
+        function getAccountInstallmentPlans(accountId) {
+          return (recurringBills.value || []).filter(
+            b => b && b.isInstallment && b.installment && String(b.installment.targetAccountId) === String(accountId) && b.status !== 'paused'
+          );
+        }
+        function getInstallmentSummaryForPlan(plan) {
+          return plan && plan.installment ? FinanceCalc.calcInstallmentPlanSummary(plan.installment) : null;
+        }
+        function isInstallmentLoggedThisPeriod(plan) {
+          if (!plan) return false;
+          const pk = getCurrentPeriodKey(plan.cycle || 'monthly');
+          return (plan.lastLoggedPeriod || plan.lastLoggedMonth || '') === pk;
+        }
+        function openInstallmentModal(acc, existingPlan = null) {
+          if (!acc) return;
+          const totalDebt = Math.round(Math.abs(Number(acc.balance || 0)) * 100) / 100;
+          let hasCycleSplit = false;
+          let billedDebt = 0;
+          let unbilledDebt = 0;
+          if (acc.type === 'credit' && acc.billingDay && acc.repaymentDay) {
+            const cInfo = getCreditCardCycleInfo(acc);
+            if (cInfo && cInfo.hasCycleSplit) {
+              hasCycleSplit = true;
+              billedDebt = Math.round(Math.max(0, Number(cInfo.effectiveDue || 0)) * 100) / 100;
+              unbilledDebt = Math.round(Math.max(0, Number(cInfo.nextUnbilled || 0)) * 100) / 100;
+            }
+          }
+          installmentForm.totalDebt = totalDebt;
+          installmentForm.hasCycleSplit = hasCycleSplit;
+          installmentForm.billedDebt = billedDebt;
+          installmentForm.unbilledDebt = unbilledDebt;
+          const existing = existingPlan && existingPlan.installment ? existingPlan : null;
+          if (existing) {
+            installmentForm.editingId = existing.id;
+            installmentForm.targetAccountId = acc.id;
+            installmentForm.accountName = acc.name;
+            installmentForm.planName = existing.name || `${acc.name}分期`;
+            installmentForm.principal = Number(existing.installment.principal) || 0;
+            installmentForm.totalPeriods = Number(existing.installment.totalPeriods) || 6;
+            installmentForm.interestMode = existing.installment.interestMode || 'even';
+            installmentForm.interestInputMode = 'total';
+            installmentForm.interestInputValue = Number(existing.installment.totalInterest) || 0;
+            installmentForm.totalInterest = Number(existing.installment.totalInterest) || 0;
+            installmentForm.day = Number(existing.day) || 10;
+            installmentForm.sourceAccountId = existing.accountId || '';
+            installmentForm.allowOverDebt = Boolean(existing.installment.allowOverDebt) || (totalDebt > 0 && installmentForm.principal > totalDebt);
+          } else {
+            installmentForm.editingId = '';
+            installmentForm.targetAccountId = acc.id;
+            installmentForm.accountName = acc.name;
+            installmentForm.planName = '';
+            installmentForm.principal = (billedDebt > 0 ? billedDebt : totalDebt) || '';
+            installmentForm.totalPeriods = 6;
+            installmentForm.interestMode = 'even';
+            installmentForm.interestInputMode = 'total';
+            installmentForm.interestInputValue = 0;
+            installmentForm.totalInterest = 0;
+            installmentForm.day = Number(acc.repaymentDay) > 0 ? Number(acc.repaymentDay) : 10;
+            installmentForm.sourceAccountId = '';
+            installmentForm.allowOverDebt = false;
+          }
+          showInstallmentModal.value = true;
+        }
+        function closeInstallmentModal() {
+          showInstallmentModal.value = false;
+        }
+        function saveInstallmentPlan() {
+          const principal = Math.round((Number(installmentForm.principal) || 0) * 100) / 100;
+          const totalPeriods = Math.max(1, Math.min(60, Math.round(Number(installmentForm.totalPeriods) || 6)));
+          const totalInterest = resolvedInstallmentTotalInterest.value;
+          const day = Math.max(1, Math.min(31, Math.round(Number(installmentForm.day) || 10)));
+          if (!(principal > 0)) {
+            showToast('请输入大于 0 的分期本金');
+            return;
+          }
+          if (!installmentForm.allowOverDebt && installmentForm.totalDebt > 0 && principal > installmentForm.totalDebt) {
+            showToast(`分期本金不能大于当前总欠款 ¥${formatNumber(installmentForm.totalDebt)}，如需延期请勾选允许超额`);
+            return;
+          }
+          const list = loadRecurringBills();
+          const prev = installmentForm.editingId ? list.find(b => b.id === installmentForm.editingId) : null;
+          const paidPeriods = prev && prev.installment ? Number(prev.installment.paidPeriods || 0) : 0;
+          const instObj = {
+            targetAccountId: installmentForm.targetAccountId,
+            principal,
+            totalPeriods,
+            paidPeriods,
+            interestMode: installmentForm.interestMode || 'even',
+            totalInterest,
+            allowOverDebt: Boolean(installmentForm.allowOverDebt)
+          };
+          const instSummary = FinanceCalc.calcInstallmentPlanSummary(instObj);
+          const cleanName = String(installmentForm.planName || '').trim() || `${installmentForm.accountName}分期`;
+          const entry = {
+            id: prev ? prev.id : ('inst_' + Date.now().toString(36)),
+            name: cleanName,
+            amount: instSummary.nextBreakdown.totalDue,
+            cycle: 'monthly',
+            month: 1,
+            day,
+            kind: 'fixed',
+            category: '其他支出',
+            accountId: installmentForm.sourceAccountId || '',
+            note: `本金¥${principal} · 共${totalPeriods}期`,
+            status: instSummary.isCompleted ? 'paused' : 'active',
+            isInstallment: true,
+            installment: instObj,
+            lastLoggedPeriod: prev ? (prev.lastLoggedPeriod || '') : '',
+            createdAt: prev ? prev.createdAt : new Date().toISOString()
+          };
+          if (prev) {
+            const idx = list.findIndex(b => b.id === prev.id);
+            if (idx >= 0) list[idx] = entry;
+          } else {
+            list.unshift(entry);
+          }
+          saveRecurringBillsToLS(list);
+          recurringBills.value = list;
+          showInstallmentModal.value = false;
+          triggerHaptic('success');
+          showToast(`已保存「${entry.name}」分期，可在当前卡片直接点「还本期」`);
+          scheduleCloudAutoBackup();
+        }
+        function deleteInstallmentPlan() {
+          if (!installmentForm.editingId) return;
+          const list = loadRecurringBills().filter(b => b.id !== installmentForm.editingId);
+          saveRecurringBillsToLS(list);
+          recurringBills.value = list;
+          showInstallmentModal.value = false;
+          showToast('已删除分期计划');
+          scheduleCloudAutoBackup();
         }
 
         // ==========================================
@@ -8327,6 +8836,24 @@
           } else if (payload.type === 'set_due_reminder_mode') {
             setDueReminderDisplayMode(payload.mode);
             showToast(dueReminderDisplayMode.value === 'card' ? '已切换为首页直接展开待办卡片' : '已切换为净资产角标收起提醒');
+          } else if (payload.type === 'open_installment_modal') {
+            const acc = accounts.value.find(a => String(a.id) === String(payload.targetAccountId))
+              || accounts.value.find(a => a && (a.type === 'credit' || a.type === 'payable'));
+            if (!acc) {
+              showToast('请先添加一个信用卡或借入类账户');
+              return;
+            }
+            openInstallmentModal(acc, null);
+            if (Number(payload.principal) > 0) installmentForm.principal = Number(payload.principal);
+            if (Number(payload.totalPeriods) >= 1) installmentForm.totalPeriods = Number(payload.totalPeriods);
+            if (Number(payload.totalInterest) >= 0) {
+              installmentForm.interestInputMode = 'total';
+              installmentForm.interestInputValue = Number(payload.totalInterest);
+              installmentForm.totalInterest = Number(payload.totalInterest);
+            }
+            if (payload.interestMode) installmentForm.interestMode = payload.interestMode;
+            if (Number(payload.day) >= 1) installmentForm.day = Number(payload.day);
+            if (payload.sourceAccountId) installmentForm.sourceAccountId = payload.sourceAccountId;
           } else if (payload.type === 'open_due_todo') {
             openDueTodoSheet(payload.tab || 'all');
           } else if (payload.type === 'set_minimal_mode') {
@@ -11854,6 +12381,13 @@
           detectedRecurringBills,
           getAccountLabelById,
           openRecurringModal,
+          openLiabilityAccounts,
+          showInstallmentModal, installmentForm, installmentPreviewSummary,
+          expandedInstallmentIds, toggleInstallmentExpand,
+          getAccountInstallmentPlans, getInstallmentSummaryForPlan, isInstallmentLoggedThisPeriod,
+          toggleInstallmentInterestInputMode,
+          openInstallmentModal, closeInstallmentModal, saveInstallmentPlan, deleteInstallmentPlan,
+          showInstallmentPayModal, installmentPayForm, closeInstallmentPayModal, confirmInstallmentPayNow,
           closeRecurringModal,
           submitRecurringForm,
           deleteRecurringFromModal,
