@@ -1025,6 +1025,13 @@ async function runAllTests() {
     assert.strictEqual(cleanedBills[1].notes, '房租', '「收入房租2000」应剔除分类引导词「收入」');
     const recRent = CatButlerParser.parseCreateRecurringIntent('每月15日房租 2500 记入常付');
     assert.ok(recRent && recRent.isCreateRecurring && recRent.name === '房租', '「每月15日房租 2500 记入常付」项目名应清洗为「房租」而非「房租 记入」');
+    const aaBills = CatButlerParser.parseMultiMessage('7人聚餐700 AA', 'wx', [{ id: 'wx', name: '微信', type: 'cash' }]);
+    assert.strictEqual(aaBills.length, 2, '「7人聚餐700 AA」应自动拆成自付+待收回 2 笔');
+    assert.strictEqual(aaBills[0].amount, 100, '自付金额应为 100');
+    assert.strictEqual(aaBills[0].isReimbursement, false, '自付部分不标待报销');
+    assert.strictEqual(aaBills[1].amount, 600, '待收回垫付应为 600');
+    assert.strictEqual(aaBills[1].isReimbursement, true, '垫付部分应标为待报销/借出');
+    assert.strictEqual(aaBills[0].aaSplit.canSplitByPerson, true, '7人AA应支持按人拆成6笔');
     assert.strictEqual(periodQ.filterMonth, '2026-12', '本月花了多少应附带 filterMonth=2026-12');
 
     const lastMonthFoodQ = CatButlerParser.parseLocalQueryIntent('上个月餐饮花了多少', [], [], null, new Date('2026-12-23T10:00:00'));

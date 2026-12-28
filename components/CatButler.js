@@ -335,7 +335,7 @@
         role: 'cat',
         type: 'welcome_card',
         groups: [
-          { label: '记账与资产', items: ['午饭 25', '微信转账招行 500', '新建储蓄卡 余额5000', '每月15日房租 2500 记入常付'] },
+          { label: '记账与资产', items: ['午饭 25', '7人聚餐700 AA', '微信转账招行 500', '新建储蓄卡 余额5000', '每月15日房租 2500 记入常付'] },
           { label: '查账与预测', items: ['本月花了多少', '总资产多少', '谁欠我钱', '余粮还能吃几天'] },
           { label: '快捷控制', items: ['设置预算 3000', '开始摸鱼', '关闭震动', '隐藏金额', '打开设置'] }
         ]
@@ -2237,9 +2237,13 @@
           b.book = res.book;
           b.isNewBook = res.isNewBook;
         }
+        const firstAa = bills[0] && bills[0].aaSplit ? { ...bills[0].aaSplit, mode: 'merged', book: bills[0].book || '', isNewBook: !!bills[0].isNewBook } : null;
         messages.value.push({
           role: 'cat', type: 'confirm_card',
-          text: `喵~ 帮你拆出 ${bills.length} 笔账单，点击任意一行可修改：`,
+          text: firstAa
+            ? `AA 账单已自动拆分（共 ¥${fmtMoney(firstAa.total)}），可切换合并或按人拆账：`
+            : `喵~ 帮你拆出 ${bills.length} 笔账单，点击任意一行可修改：`,
+          aaSplitMeta: firstAa,
           draftBills: bills, status: 'pending', editingIndex: -1, saving: false, savedCount: 0
         });
         scrollBottom();
@@ -2393,6 +2397,76 @@
         }
         msg.editingIndex = msg.editingIndex === idx ? -1 : idx;
       }
+      function switchAaSplitMode(msg, mode) {
+        if (!msg || !msg.aaSplitMeta || msg.status !== 'pending' || msg.saving) return;
+        if (msg.aaSplitMeta.mode === mode) return;
+        const m = msg.aaSplitMeta;
+        const n = m.count || 0;
+        const otherCount = Math.max(1, n - 1);
+        const curBook = (msg.draftBills[0] && msg.draftBills[0].book) || m.book || '';
+        const curIsNewBook = msg.draftBills[0] ? !!msg.draftBills[0].isNewBook : !!m.isNewBook;
+        const curAccId = msg.draftBills[0] ? msg.draftBills[0].accountId : m.accountId;
+        const curDate = (msg.draftBills[0] && msg.draftBills[0].date) || m.date;
+        const curCat = (msg.draftBills[0] && msg.draftBills[0].category) || m.category;
+        const baseUid = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        const nextBills = [{
+          uid: baseUid + '_s',
+          type: 'expense',
+          category: curCat,
+          amount: m.selfAmount,
+          accountId: curAccId,
+          routedFromParent: m.routedFromParent || '',
+          date: curDate,
+          notes: `${m.eventName}AA自付（${n}人共${m.total}）`,
+          book: curBook,
+          isNewBook: curIsNewBook,
+          isReimbursement: false,
+          reimbursementTarget: ''
+        }];
+        if (mode === 'per_person' && otherCount >= 2) {
+          const perAmt = Math.round((m.advanceAmount / otherCount) * 100) / 100;
+          let accSum = 0;
+          for (let i = 1; i <= otherCount; i++) {
+            const amt = i === otherCount
+              ? Math.round((m.advanceAmount - accSum) * 100) / 100
+              : perAmt;
+            accSum = Math.round((accSum + amt) * 100) / 100;
+            nextBills.push({
+              uid: `${baseUid}_p${i}`,
+              type: 'expense',
+              category: curCat,
+              amount: amt,
+              accountId: curAccId,
+              routedFromParent: m.routedFromParent || '',
+              date: curDate,
+              notes: `${m.eventName}AA垫付（第${i}人）`,
+              book: curBook,
+              isNewBook: curIsNewBook,
+              isReimbursement: true,
+              reimbursementTarget: `${m.eventName}AA · 第${i}人`
+            });
+          }
+        } else {
+          nextBills.push({
+            uid: baseUid + '_a',
+            type: 'expense',
+            category: curCat,
+            amount: m.advanceAmount,
+            accountId: curAccId,
+            routedFromParent: m.routedFromParent || '',
+            date: curDate,
+            notes: `${m.eventName}AA垫付（${otherCount}人待收）`,
+            book: curBook,
+            isNewBook: curIsNewBook,
+            isReimbursement: true,
+            reimbursementTarget: `${m.eventName}AA（${otherCount}人）`
+          });
+        }
+        msg.aaSplitMeta.mode = mode;
+        msg.editingIndex = -1;
+        msg.draftBills = nextBills;
+      }
+
       function setType(bill, type) {
         if (bill.type === type) return;
         bill.type = type;
@@ -2728,7 +2802,7 @@
         accountHierarchyName, accountName, accIcon, catImg, catEmoji, fmtMoney, maskMoneyStr, workHoursHint,
         tempRevealAmount, effectiveHideAmount, toggleTempRevealAmount,
         lockedBook, cycleLockedBook, clearBillBook,
-        send, onKeydown, toggleVoice, normalizeVoiceText, toggleEdit, setType, removeBill, cancelCard, confirmCard,
+        send, onKeydown, toggleVoice, normalizeVoiceText, toggleEdit, setType, switchAaSplitMode, removeBill, cancelCard, confirmCard,
         openHelpMenu, openHelpDetail, trySamplePrompt, dismissGuessCard,
         openSheet, closeSheet, onFabDirectClick
       };
@@ -3756,6 +3830,31 @@
             <img class="cb-ava" :src="AVATAR" alt="">
             <div class="cb-card">
               <div class="cb-card-title">{{ msg.text }}</div>
+              <div
+                v-if="msg.status === 'pending' && msg.aaSplitMeta && msg.aaSplitMeta.canSplitByPerson"
+                style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 12px;border-bottom:1px solid var(--border-subtle,#eee);background:var(--bg-subtle,#f8fafc);"
+                @click.stop
+              >
+                <span style="font-size:11px;font-weight:700;color:var(--text-muted,#64748b);white-space:nowrap;">垫付记录方式</span>
+                <div style="display:flex;gap:6px;">
+                  <button
+                    type="button"
+                    @click="switchAaSplitMode(msg, 'merged')"
+                    style="height:26px;padding:0 9px;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;border:1px solid;white-space:nowrap;"
+                    :style="msg.aaSplitMeta.mode !== 'per_person' ? 'background:var(--primary,#ea580c);color:#fff;border-color:var(--primary,#ea580c);' : 'background:var(--bg-card,#fff);color:var(--text-secondary,#475569);border-color:var(--border-subtle,#cbd5e1);'"
+                  >
+                    合并1笔 (¥{{ fmtMoney(msg.aaSplitMeta.advanceAmount) }})
+                  </button>
+                  <button
+                    type="button"
+                    @click="switchAaSplitMode(msg, 'per_person')"
+                    style="height:26px;padding:0 9px;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;border:1px solid;white-space:nowrap;"
+                    :style="msg.aaSplitMeta.mode === 'per_person' ? 'background:var(--primary,#ea580c);color:#fff;border-color:var(--primary,#ea580c);' : 'background:var(--bg-card,#fff);color:var(--text-secondary,#475569);border-color:var(--border-subtle,#cbd5e1);'"
+                  >
+                    按人拆 {{ msg.aaSplitMeta.count - 1 }} 笔
+                  </button>
+                </div>
+              </div>
               <div v-for="(bill, bi) in msg.draftBills" :key="bill.uid" class="cb-bill">
                 <div class="cb-bill-main" @click="toggleEdit(msg, bi)">
                   <div class="cb-ico">
