@@ -720,8 +720,8 @@ async function runAllTests() {
     assert.ok(html.includes('version-date'), '应包含迭代日期');
     assert.ok(html.includes('version-features-list'), '应包含功能列表');
 
-    // 5. 检查版本历程数据完整性 (从 v1.0 到 v6.4.9)
-    const expectedVersions = ['v6.4.9', 'v6.4.8', 'v6.4.7', 'v6.4.6', 'v6.4.5', 'v6.4.4', 'v6.4.3', 'v6.4.2', 'v6.4.1', 'v6.4.0', 'v6.3.3', 'v6.3.2', 'v6.3.1', 'v6.3.0', 'v6.2.0', 'v6.1.1', 'v6.1.0', 'v6.0.0', 'v5.11.0', 'v5.10.0', 'v5.9.0', 'v5.8.0', 'v5.7.0', 'v5.6.0', 'v5.5.1', 'v5.5.0', 'v5.4.3', 'v5.4.2', 'v5.4.1', 'v5.4.0', 'v5.3.0', 'v5.2.0', 'v5.1.0', 'v5.0.9', 'v5.0.8', 'v5.0.7', 'v5.0.6', 'v5.0.5', 'v5.0.4', 'v5.0.3', 'v5.0.2', 'v5.0.1', 'v5.0.0', 'v4.8.6', 'v4.8.5', 'v4.8.4', 'v4.8.3', 'v4.8.2', 'v4.8.1', 'v4.8.0', 'v4.7.2', 'v4.7.1', 'v4.7', 'v4.6', 'v4.5', 'v4.4', 'v4.3', 'v4.2', 'v4.1', 'v4.0', 'v3.9', 'v3.8', 'v3.7', 'v3.2', 'v3.1', 'v3.0', 'v2.9', 'v2.6', 'v2.5', 'v2.3', 'v2.0', 'v1.0'];
+    // 5. 检查版本历程数据完整性 (从 v1.0 到 v6.4.10)
+    const expectedVersions = ['v6.4.10', 'v6.4.9', 'v6.4.8', 'v6.4.7', 'v6.4.6', 'v6.4.5', 'v6.4.4', 'v6.4.3', 'v6.4.2', 'v6.4.1', 'v6.4.0', 'v6.3.3', 'v6.3.2', 'v6.3.1', 'v6.3.0', 'v6.2.0', 'v6.1.1', 'v6.1.0', 'v6.0.0', 'v5.11.0', 'v5.10.0', 'v5.9.0', 'v5.8.0', 'v5.7.0', 'v5.6.0', 'v5.5.1', 'v5.5.0', 'v5.4.3', 'v5.4.2', 'v5.4.1', 'v5.4.0', 'v5.3.0', 'v5.2.0', 'v5.1.0', 'v5.0.9', 'v5.0.8', 'v5.0.7', 'v5.0.6', 'v5.0.5', 'v5.0.4', 'v5.0.3', 'v5.0.2', 'v5.0.1', 'v5.0.0', 'v4.8.6', 'v4.8.5', 'v4.8.4', 'v4.8.3', 'v4.8.2', 'v4.8.1', 'v4.8.0', 'v4.7.2', 'v4.7.1', 'v4.7', 'v4.6', 'v4.5', 'v4.4', 'v4.3', 'v4.2', 'v4.1', 'v4.0', 'v3.9', 'v3.8', 'v3.7', 'v3.2', 'v3.1', 'v3.0', 'v2.9', 'v2.6', 'v2.5', 'v2.3', 'v2.0', 'v1.0'];
     for (const ver of expectedVersions) {
       assert.ok(html.includes(`version: '${ver}'`), `版本历史列表中应包含 ${ver}`);
     }
@@ -730,7 +730,7 @@ async function runAllTests() {
     assert.ok(html.includes('settingsTab'), 'Vue 状态中应包含 settingsTab');
     assert.ok(html.includes('openSettingsModal'), 'Vue 状态中应包含 openSettingsModal');
     assert.ok(html.includes('currentVersion'), 'Vue 状态中应包含 currentVersion');
-    assert.ok(html.includes("currentVersion = ref('v6.4.9')"), '当前运行版本应为 v6.4.9');
+    assert.ok(html.includes("currentVersion = ref('v6.4.10')"), '当前运行版本应为 v6.4.10');
     assert.ok(html.includes('versionHistoryList'), 'Vue 状态中应包含 versionHistoryList');
     assert.ok(html.includes('creditLimit'), 'index.html 应包含 creditLimit 信用额度支持');
     assert.ok(html.includes('getCreditCardRemainingLimit'), 'index.html 应包含信用卡额度剩余计算');
@@ -1032,6 +1032,31 @@ async function runAllTests() {
     assert.strictEqual(aaBills[1].amount, 600, '待收回垫付应为 600');
     assert.strictEqual(aaBills[1].isReimbursement, true, '垫付部分应标为待报销/借出');
     assert.strictEqual(aaBills[0].aaSplit.canSplitByPerson, true, '7人AA应支持按人拆成6笔');
+
+    const even1 = FinanceCalc.calcInstallmentPeriodBreakdown({ principal: 6000, totalPeriods: 6, totalInterest: 240, interestMode: 'even' }, 1);
+    assert.strictEqual(even1.principalDue, 1000);
+    assert.strictEqual(even1.interestDue, 40);
+    const once1 = FinanceCalc.calcInstallmentPeriodBreakdown({ principal: 6000, totalPeriods: 6, totalInterest: 240, interestMode: 'once' }, 1);
+    const once2 = FinanceCalc.calcInstallmentPeriodBreakdown({ principal: 6000, totalPeriods: 6, totalInterest: 240, interestMode: 'once' }, 2);
+    assert.strictEqual(once1.interestDue, 240);
+    assert.strictEqual(once2.interestDue, 0);
+    const last1 = FinanceCalc.calcInstallmentPeriodBreakdown({ principal: 6000, totalPeriods: 6, totalInterest: 240, interestMode: 'last' }, 1);
+    const last6 = FinanceCalc.calcInstallmentPeriodBreakdown({ principal: 6000, totalPeriods: 6, totalInterest: 240, interestMode: 'last' }, 6);
+    assert.strictEqual(last1.principalDue, 0);
+    assert.strictEqual(last1.interestDue, 40);
+    assert.strictEqual(last6.principalDue, 6000);
+    const instParsed = CatButlerParser.parseInstallmentIntent('中信信用卡分6期 6000 利息240', [{ id: 'zx', name: '中信信用卡', type: 'credit', balance: -6000 }], null);
+    assert.ok(instParsed && instParsed.isInstallment && instParsed.principal === 6000 && instParsed.totalPeriods === 6 && instParsed.totalInterest === 240, '分期指令解析应准确提取本金/期数/总利息');
+    const extParsed = CatButlerParser.parseInstallmentIntent('中信信用卡延期1个月 6000 利息120', [{ id: 'zx', name: '中信信用卡', type: 'credit', balance: -6000 }], null);
+    assert.ok(extParsed && extParsed.isInstallment && extParsed.totalPeriods === 1 && extParsed.totalInterest === 120, '延期1个月应支持识别为1期计划');
+    const bareInst = CatButlerParser.parseInstallmentIntent('分期', [{ id: 'zx', name: '中信', type: 'credit', balance: -300 }], null);
+    const accInst = CatButlerParser.parseInstallmentIntent('中信分期', [{ id: 'zx', name: '中信', type: 'credit', balance: -300 }], null);
+    assert.ok(bareInst && bareInst.isInstallment && bareInst.targetAccountId === 'zx', '单发「分期」在仅1个信用账户时应自动选中');
+    const multiInst = CatButlerParser.parseInstallmentIntent('分期', [{ id: 'zx', name: '中信', type: 'credit', balance: -300 }, { id: 'hb', name: '花呗', type: 'credit', balance: -500 }], null);
+    assert.ok(multiInst && multiInst.isInstallment && multiInst.needsAccountPick && multiInst.candidateAccounts.length === 2, '多信用账户未指明账户发「分期」应弹出账户选择卡片');
+    const missingInst = CatButlerParser.parseInstallmentIntent('白条分期', [{ id: 'zx', name: '中信', type: 'credit', balance: -300 }], null);
+    assert.ok(missingInst && missingInst.isInstallment && missingInst.needsAccountPick && missingInst.missingAccountName === '白条', '提及不存在的账户发分期应标记 missingAccountName 引导新建或重选');
+    assert.ok(accInst && accInst.isInstallment && accInst.targetAccountId === 'zx' && accInst.principal === 300, '「账户+分期」应直接匹配该账户与欠款本金');
     assert.strictEqual(periodQ.filterMonth, '2026-12', '本月花了多少应附带 filterMonth=2026-12');
 
     const lastMonthFoodQ = CatButlerParser.parseLocalQueryIntent('上个月餐饮花了多少', [], [], null, new Date('2026-12-23T10:00:00'));
