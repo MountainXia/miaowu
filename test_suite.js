@@ -720,8 +720,8 @@ async function runAllTests() {
     assert.ok(html.includes('version-date'), '应包含迭代日期');
     assert.ok(html.includes('version-features-list'), '应包含功能列表');
 
-    // 5. 检查版本历程数据完整性 (从 v1.0 到 v6.4.8)
-    const expectedVersions = ['v6.4.8', 'v6.4.7', 'v6.4.6', 'v6.4.5', 'v6.4.4', 'v6.4.3', 'v6.4.2', 'v6.4.1', 'v6.4.0', 'v6.3.3', 'v6.3.2', 'v6.3.1', 'v6.3.0', 'v6.2.0', 'v6.1.1', 'v6.1.0', 'v6.0.0', 'v5.11.0', 'v5.10.0', 'v5.9.0', 'v5.8.0', 'v5.7.0', 'v5.6.0', 'v5.5.1', 'v5.5.0', 'v5.4.3', 'v5.4.2', 'v5.4.1', 'v5.4.0', 'v5.3.0', 'v5.2.0', 'v5.1.0', 'v5.0.9', 'v5.0.8', 'v5.0.7', 'v5.0.6', 'v5.0.5', 'v5.0.4', 'v5.0.3', 'v5.0.2', 'v5.0.1', 'v5.0.0', 'v4.8.6', 'v4.8.5', 'v4.8.4', 'v4.8.3', 'v4.8.2', 'v4.8.1', 'v4.8.0', 'v4.7.2', 'v4.7.1', 'v4.7', 'v4.6', 'v4.5', 'v4.4', 'v4.3', 'v4.2', 'v4.1', 'v4.0', 'v3.9', 'v3.8', 'v3.7', 'v3.2', 'v3.1', 'v3.0', 'v2.9', 'v2.6', 'v2.5', 'v2.3', 'v2.0', 'v1.0'];
+    // 5. 检查版本历程数据完整性 (从 v1.0 到 v6.4.9)
+    const expectedVersions = ['v6.4.9', 'v6.4.8', 'v6.4.7', 'v6.4.6', 'v6.4.5', 'v6.4.4', 'v6.4.3', 'v6.4.2', 'v6.4.1', 'v6.4.0', 'v6.3.3', 'v6.3.2', 'v6.3.1', 'v6.3.0', 'v6.2.0', 'v6.1.1', 'v6.1.0', 'v6.0.0', 'v5.11.0', 'v5.10.0', 'v5.9.0', 'v5.8.0', 'v5.7.0', 'v5.6.0', 'v5.5.1', 'v5.5.0', 'v5.4.3', 'v5.4.2', 'v5.4.1', 'v5.4.0', 'v5.3.0', 'v5.2.0', 'v5.1.0', 'v5.0.9', 'v5.0.8', 'v5.0.7', 'v5.0.6', 'v5.0.5', 'v5.0.4', 'v5.0.3', 'v5.0.2', 'v5.0.1', 'v5.0.0', 'v4.8.6', 'v4.8.5', 'v4.8.4', 'v4.8.3', 'v4.8.2', 'v4.8.1', 'v4.8.0', 'v4.7.2', 'v4.7.1', 'v4.7', 'v4.6', 'v4.5', 'v4.4', 'v4.3', 'v4.2', 'v4.1', 'v4.0', 'v3.9', 'v3.8', 'v3.7', 'v3.2', 'v3.1', 'v3.0', 'v2.9', 'v2.6', 'v2.5', 'v2.3', 'v2.0', 'v1.0'];
     for (const ver of expectedVersions) {
       assert.ok(html.includes(`version: '${ver}'`), `版本历史列表中应包含 ${ver}`);
     }
@@ -730,7 +730,7 @@ async function runAllTests() {
     assert.ok(html.includes('settingsTab'), 'Vue 状态中应包含 settingsTab');
     assert.ok(html.includes('openSettingsModal'), 'Vue 状态中应包含 openSettingsModal');
     assert.ok(html.includes('currentVersion'), 'Vue 状态中应包含 currentVersion');
-    assert.ok(html.includes("currentVersion = ref('v6.4.8')"), '当前运行版本应为 v6.4.8');
+    assert.ok(html.includes("currentVersion = ref('v6.4.9')"), '当前运行版本应为 v6.4.9');
     assert.ok(html.includes('versionHistoryList'), 'Vue 状态中应包含 versionHistoryList');
     assert.ok(html.includes('creditLimit'), 'index.html 应包含 creditLimit 信用额度支持');
     assert.ok(html.includes('getCreditCardRemainingLimit'), 'index.html 应包含信用卡额度剩余计算');
@@ -1023,6 +1023,8 @@ async function runAllTests() {
     const cleanedBills = CatButlerParser.parseMultiMessage('吃饭25微信；收入房租2000', null, [{ id: 'wx', name: '微信', type: 'cash' }]);
     assert.strictEqual(cleanedBills[0].notes, '吃饭', '「吃饭25微信」应剔除已定位账户词「微信」');
     assert.strictEqual(cleanedBills[1].notes, '房租', '「收入房租2000」应剔除分类引导词「收入」');
+    const recRent = CatButlerParser.parseCreateRecurringIntent('每月15日房租 2500 记入常付');
+    assert.ok(recRent && recRent.isCreateRecurring && recRent.name === '房租', '「每月15日房租 2500 记入常付」项目名应清洗为「房租」而非「房租 记入」');
     assert.strictEqual(periodQ.filterMonth, '2026-12', '本月花了多少应附带 filterMonth=2026-12');
 
     const lastMonthFoodQ = CatButlerParser.parseLocalQueryIntent('上个月餐饮花了多少', [], [], null, new Date('2026-12-23T10:00:00'));

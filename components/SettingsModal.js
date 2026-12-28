@@ -299,32 +299,32 @@
             </div>
             <div v-if="settingsExpanded.reset_json" style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border-subtle);">
               <div style="font-size: 11px; color: var(--text-muted); line-height: 1.45;">
-                一键导出/导入全量 JSON 备份文件，完整包含：账户（accounts）、流水及凭证图片（transactions）、资产趋势快照（trendSnapshots）、自选行情代码及「喵咪管家」常用账户配置。
+                一键导出或导入全量备份文件，完整包含：账户、流水及凭证图片、资产趋势快照、自选行情代码及「喵咪管家」常用账户配置。
               </div>
               <div style="margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap;">
                 <button class="btn-sm" @click="exportBackupData" style="font-size: 12px; padding: 7px 14px; border-radius: 8px;">
-                  <app-icon name="download" :size="13" /> 导出全量 JSON 备份
+                  <app-icon name="download" :size="13" /> 导出全量备份
                 </button>
                 <label for="backup-file-input" class="btn-sm" @click="backupFileInputRef && (backupFileInputRef.value = '')" style="font-size: 12px; padding: 7px 14px; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; touch-action: manipulation;">
-                  <app-icon name="upload" :size="13"></app-icon> 导入 JSON 恢复数据
+                  <app-icon name="upload" :size="13"></app-icon> 导入备份恢复数据
                 </label>
               </div>
             </div>
           </div>
 
-          <!-- 维护选项 0.2: 导入与分账本导出 CSV 账单 -->
+          <!-- 维护选项 0.2: 导入与分账本导出账单表格 -->
           <div class="settings-card-box" style="margin-bottom: 10px;">
             <div @click="toggleSettingSection('reset_csv')" style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; gap: 8px;">
-              <span style="font-size: 13.5px; font-weight: 700; color: var(--text-main);"><app-icon name="download" :size="14" /> 导入与分账本导出 (CSV)</span>
+              <span style="font-size: 13.5px; font-weight: 700; color: var(--text-main);"><app-icon name="download" :size="14" /> 导入与分账本导出账单</span>
               <span style="font-size: 12px; color: var(--text-muted); flex-shrink: 0;">{{ settingsExpanded.reset_csv ? '▾' : '▸' }}</span>
             </div>
             <div v-if="settingsExpanded.reset_csv" style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border-subtle);">
               <div style="font-size: 11px; color: var(--text-muted); line-height: 1.45;">
-                支持微信支付（.xlsx / .csv）、支付宝电子回单及第三方账本一键导入（自动识别编码、订单号去重、商户记忆库与待确认聚合点选）；也支持按指定账本单独导出标准 CSV。
+                支持微信支付（.xlsx / .csv）、支付宝电子回单及第三方账单表格一键导入（自动识别编码、订单号去重、商户记忆库与待确认聚合点选）；也支持按指定账本单独导出账单表格。
               </div>
               <div style="margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
                 <label for="csv-file-input" class="btn-sm" @click="csvFileInputRef && (csvFileInputRef.value = '')" style="font-size: 12px; padding: 7px 14px; border-radius: 8px; border-color: var(--primary); color: var(--primary); font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; touch-action: manipulation;">
-                  <app-icon name="file" :size="13" /> 选择账单文件导入 (CSV / XLSX)
+                  <app-icon name="file" :size="13" /> 选择账单文件导入
                 </label>
               </div>
               <div v-if="csvImportBatches.length > 0" style="margin-top: 10px; padding: 8px 10px; border-radius: 10px; background: rgba(239, 68, 68, 0.05); border: 1px solid rgba(239, 68, 68, 0.2); display: flex; flex-direction: column; gap: 6px;">
@@ -345,7 +345,7 @@
                   <option v-for="b in availableBooks" :key="b" :value="b">{{ b }}</option>
                 </select>
                 <button class="btn-sm" @click="exportCsvByBook" style="font-size: 12px; padding: 7px 12px; border-radius: 8px; white-space: nowrap;">
-                  <app-icon name="upload" :size="13" /> 导出标准 CSV
+                  <app-icon name="upload" :size="13" /> 导出账单表格
                 </button>
               </div>
             </div>
@@ -395,7 +395,7 @@
             </div>
             <div v-if="settingsExpanded.reset_sw" style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border-subtle); display: flex; justify-content: space-between; align-items: center; gap: 10px;">
               <div style="font-size: 11px; color: var(--text-muted); line-height: 1.45;">
-                清除 Service Worker 离线缓存并自动重载最新静态代码。
+                清除本地离线缓存并自动重载最新版本。
               </div>
               <button class="btn-sm" @click="forceReloadApp" style="white-space: nowrap; font-size: 12px; padding: 6px 12px; border-radius: 8px; flex-shrink: 0;">
                 强制重载

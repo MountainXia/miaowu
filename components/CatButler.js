@@ -63,10 +63,10 @@
   .cb-bill-l2{font-size:11px;color:var(--text-muted,#888);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
   .cb-amt{font-weight:800;font-size:14px;white-space:nowrap}.cb-amt.cb-exp{color:#ef4444}.cb-amt.cb-inc{color:#10b981}
   .cb-del{border:none;background:transparent;color:var(--text-muted,#999);font-size:18px;cursor:pointer;padding:0 2px;line-height:1}
-  .cb-edit{margin-top:8px;display:grid;grid-template-columns:1fr 1fr;gap:6px}
-  .cb-edit label{font-size:10.5px;color:var(--text-muted,#888);display:flex;flex-direction:column;gap:2px}
+  .cb-edit{margin-top:8px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+  .cb-edit label{font-size:10.5px;color:var(--text-muted,#888);display:flex;flex-direction:column;gap:2px;min-width:0}
   .cb-edit .cb-full{grid-column:1 / -1}
-  .cb-edit input,.cb-edit select{width:100%;height:34px;box-sizing:border-box;padding:0 8px;line-height:normal;border-radius:8px;border:1px solid var(--border-subtle,#ddd);
+  .cb-edit input,.cb-edit select{width:100%;min-width:0;max-width:100%;height:34px;box-sizing:border-box;padding:0 8px;line-height:normal;border-radius:8px;border:1px solid var(--border-subtle,#ddd);
     background:var(--bg-subtle,#f7f7f7);color:var(--text-main,#111);font-size:13px;touch-action:manipulation}
   @media (max-width:600px){
     .cb-root input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
@@ -136,8 +136,8 @@
   .cb-type-pills{display:flex;flex-wrap:wrap;gap:6px}
   .cb-type-pill{display:inline-flex;align-items:center;gap:4px;padding:6px 9px;border-radius:10px;border:1.5px solid var(--border-subtle,#ddd);background:var(--bg-subtle,#f7f7f7);color:var(--text-main,#111);font-size:12px;font-weight:700;cursor:pointer;transition:all .15s ease}
   .cb-type-pill.cb-selected{border-color:var(--primary,#3b82f6);background:rgba(59,130,246,.14);color:var(--primary,#3b82f6)}
-  .cb-acc-form input,.cb-acc-form select{width:100%;height:38px;box-sizing:border-box;padding:0 9px;line-height:normal;border-radius:9px;border:1px solid var(--border-subtle,#ddd);background:var(--bg-subtle,#f7f7f7);color:var(--text-main,#111);font-size:13px;font-family:inherit;cursor:pointer;touch-action:manipulation;-webkit-user-select:auto;user-select:auto}
-  .cb-card input[type="date"],.cb-acc-form input[type="date"],.cb-radio-subform input[type="date"]{display:inline-flex;align-items:center;touch-action:manipulation;-webkit-user-select:auto;user-select:auto}
+  .cb-acc-form input,.cb-acc-form select{width:100%;min-width:0;max-width:100%;height:38px;box-sizing:border-box;padding:0 9px;line-height:normal;border-radius:9px;border:1px solid var(--border-subtle,#ddd);background:var(--bg-subtle,#f7f7f7);color:var(--text-main,#111);font-size:13px;font-family:inherit;cursor:pointer;touch-action:manipulation;-webkit-user-select:auto;user-select:auto}
+  .cb-card input[type="date"],.cb-acc-form input[type="date"],.cb-radio-subform input[type="date"]{display:block;width:100%;min-width:0;max-width:100%;text-align:left;-webkit-appearance:none;appearance:none;box-sizing:border-box;touch-action:manipulation;-webkit-user-select:auto;user-select:auto}
   .cb-acc-form input.cb-input-err{border-color:#ea580c}
   .cb-acc-err{font-size:11.5px;font-weight:700;color:#ea580c;padding:4px 8px;border-radius:8px;background:rgba(249,115,22,.1)}
   .cb-radio-card{border:1.5px solid var(--border-subtle,#ddd);background:var(--bg-subtle,#f7f7f7);border-radius:12px;padding:10px 12px;cursor:pointer;transition:all .15s ease;margin-bottom:9px}
@@ -2848,7 +2848,7 @@
                   </template>
                   <template v-else-if="msg.querySubType === 'reimbursement_list'">
                     <div v-for="it in msg.items" :key="it.id" class="cb-q-item" style="gap:6px">
-                      <span class="cb-q-item-left" style="flex:1">{{ it.isLendAccount ? '借贷' : it.date.slice(5) }} {{ it.category }}{{ it.notes ? ' · ' + it.notes : '' }}</span>
+                      <span class="cb-q-item-left" style="flex:1">{{ it.isLendAccount ? (it.notes ? it.notes + ' · ' + it.category : it.category) : (it.date.slice(5) + ' ' + it.category + (it.notes ? ' · ' + it.notes : '')) }}</span>
                       <span class="cb-q-item-amt" style="color:#d97706">{{ effectiveHideAmount ? '¥••••' : '¥' + Number(it.amount).toFixed(2) }}</span>
                       <button
                         v-if="!it.isLendAccount"
@@ -2860,7 +2860,6 @@
                       >
                         {{ it.settled ? '已核销' : (it.settling ? '…' : '核销') }}
                       </button>
-                      <span v-else style="font-size:10.5px;color:var(--text-muted,#888);flex-shrink:0">账户</span>
                     </div>
                   </template>
                   <template v-else>
@@ -2955,7 +2954,7 @@
                   </div>
                 </div>
                 <div v-else-if="msg.actionType === 'data_manage'">
-                  <div class="cb-q-sub">支持微信 (.xlsx/.csv)、支付宝回单直接导入，以及分账本导出和全量 JSON 备份恢复。</div>
+                  <div class="cb-q-sub">支持微信 (.xlsx / .csv)、支付宝回单直接导入，以及分账本导出与全量备份恢复。</div>
                   <button type="button" class="cb-btn cb-btn-primary" style="width:100%;margin-top:10px" @click="triggerButlerAction('open_settings', { tab: 'reset' })">
                     <app-icon name="download" :size="13"></app-icon> 前往数据管理面板
                   </button>
@@ -3190,25 +3189,27 @@
               </div>
               <template v-if="msg.status === 'pending'">
                 <div class="cb-acc-form" @click.stop>
-                  <div>
-                    <div class="cb-acc-label-row"><span>物品名称</span></div>
-                    <input type="text" v-model="msg.draftPhysical.name" placeholder="如：Switch / 笔记本电脑" />
-                  </div>
-                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-                    <div>
-                      <div class="cb-acc-label-row"><span>购入总价 (¥)</span></div>
-                      <input type="number" step="0.01" inputmode="decimal" v-model.number="msg.draftPhysical.price" />
+                  <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px">
+                    <div style="min-width:0">
+                      <div class="cb-acc-label-row"><span>物品名称</span></div>
+                      <input type="text" v-model="msg.draftPhysical.name" placeholder="如：Switch / 笔记本电脑" />
                     </div>
-                    <div>
+                    <div style="min-width:0">
                       <div class="cb-acc-label-row"><span>物品分类</span></div>
                       <select v-model="msg.draftPhysical.category">
                         <option v-for="c in msg.categories" :key="c" :value="c">{{ c }}</option>
                       </select>
                     </div>
                   </div>
-                  <div>
-                    <div class="cb-acc-label-row"><span>购买日期</span></div>
-                    <input type="date" v-model="msg.draftPhysical.purchaseDate" />
+                  <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px">
+                    <div style="min-width:0">
+                      <div class="cb-acc-label-row"><span>购入总价 (¥)</span></div>
+                      <input type="number" step="0.01" inputmode="decimal" v-model.number="msg.draftPhysical.price" />
+                    </div>
+                    <div style="min-width:0">
+                      <div class="cb-acc-label-row"><span>购买日期</span></div>
+                      <input type="date" v-model="msg.draftPhysical.purchaseDate" />
+                    </div>
                   </div>
                   <div style="padding:7px 9px;border-radius:8px;background:rgba(249,115,22,.07);border:1px solid rgba(249,115,22,.22);display:flex;flex-direction:column;gap:6px">
                     <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;font-size:11.5px;font-weight:700;color:var(--text-main,#111)">
@@ -3257,8 +3258,8 @@
               </div>
               <template v-if="msg.status === 'pending'">
                 <div class="cb-acc-form" @click.stop>
-                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-                    <div>
+                  <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px">
+                    <div style="min-width:0">
                       <div class="cb-acc-label-row"><span>转出账户</span></div>
                       <select v-model="msg.draftTransfer.fromAccountId">
                         <template v-for="sec in groupedAccountSections" :key="sec.key">
@@ -3269,7 +3270,7 @@
                         </template>
                       </select>
                     </div>
-                    <div>
+                    <div style="min-width:0">
                       <div class="cb-acc-label-row"><span>转入账户</span></div>
                       <select v-model="msg.draftTransfer.toAccountId">
                         <option value="">请选择转入账户</option>
@@ -3282,22 +3283,22 @@
                       </select>
                     </div>
                   </div>
-                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-                    <div>
+                  <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px">
+                    <div style="min-width:0">
                       <div class="cb-acc-label-row"><span>转账金额 (¥)</span></div>
                       <input type="number" step="0.01" inputmode="decimal" v-model.number="msg.draftTransfer.amount" />
                     </div>
-                    <div>
+                    <div style="min-width:0">
                       <div class="cb-acc-label-row"><span>日期</span></div>
                       <input type="date" v-model="msg.draftTransfer.date" />
                     </div>
                   </div>
-                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-                    <div>
+                  <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px">
+                    <div style="min-width:0">
                       <div class="cb-acc-label-row"><span>账本</span></div>
                       <input type="text" v-model="msg.draftTransfer.book" list="cb-book-datalist" placeholder="留空为日常" />
                     </div>
-                    <div>
+                    <div style="min-width:0">
                       <div class="cb-acc-label-row"><span>备注</span></div>
                       <input type="text" v-model="msg.draftTransfer.notes" placeholder="转账备注（可选）" />
                     </div>
