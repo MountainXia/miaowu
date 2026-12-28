@@ -48,7 +48,7 @@ const server = http.createServer((req, res) => {
       'Access-Control-Allow-Origin': '*'
     };
 
-    if (ext === '.html' || ext === '.json' || path.basename(filePath) === 'sw.js') {
+    if (ext === '.html' || ext === '.json' || ext === '.js' || ext === '.css' || path.basename(filePath) === 'sw.js') {
       headers['Cache-Control'] = 'no-cache, no-store, must-revalidate';
       headers['Pragma'] = 'no-cache';
       headers['Expires'] = '0';

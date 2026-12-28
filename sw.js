@@ -3,7 +3,7 @@
  * 实现网络优先(页面) + 缓存优先(静态资源) 的智能离线策略
  */
 
-const CACHE_NAME = 'personal-asset-pwa-v236'; // upgraded from personal-asset-pwa-v41
+const CACHE_NAME = 'personal-asset-pwa-v237'; // upgraded from personal-asset-pwa-v41
 const OCR_CACHE_NAME = 'ocr-cache-v1';
 
 const STATIC_ASSETS = [
@@ -39,7 +39,7 @@ const STATIC_ASSETS = [
   './components/TxModals.js',
   './components/TxModals.js?v=6.4.25',
   './components/AccountModals.js',
-  './components/AccountModals.js?v=6.4.10',
+  './components/AccountModals.js?v=6.4.11',
   './manifest.json',
   './public/icon-192.png',
   './public/icon-512.png',
@@ -163,11 +163,15 @@ self.addEventListener('fetch', (event) => {
     url.pathname.endsWith('/') ||
     url.pathname.endsWith('.html');
 
-  // 策略 1: 页面 HTML 采用 Network-First (网络优先)
-  // 在线时永远获取最新页面代码，保证修改即刻生效；离线时无缝降级读取本地缓存
-  if (isHtml) {
+  const isCodeAsset = url.origin === self.location.origin &&
+    (url.pathname.endsWith('.js') || url.pathname.endsWith('.css')) &&
+    !url.pathname.includes('/vendor/');
+
+  // 策略 1: 页面 HTML 与应用 JS/CSS 采用 Network-First (网络优先)
+  // 在线时永远获取最新页面与脚本代码，保证修改即刻生效；离线时无缝降级读取本地缓存
+  if (isHtml || isCodeAsset) {
     event.respondWith(
-      fetch(request)
+      fetch(request, { cache: 'no-store' })
         .then((networkResponse) => {
           if (networkResponse && networkResponse.status === 200) {
             const responseClone = networkResponse.clone();
@@ -176,8 +180,8 @@ self.addEventListener('fetch', (event) => {
           return networkResponse;
         })
         .catch(() => {
-          console.warn('[SW] Network unreachable, serving cached HTML shell');
-          return caches.match(request).then((cached) => cached || caches.match('./index.html'));
+          console.warn('[SW] Network unreachable, serving cached asset:', request.url);
+          return caches.match(request).then((cached) => cached || (isHtml ? caches.match('./index.html') : undefined));
         })
     );
     return;
