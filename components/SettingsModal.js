@@ -16,14 +16,20 @@
       const backupFileInputRef = ref(null);
       const csvFileInputRef = ref(null);
       const expandedHints = ref({});
+      const expandedVersions = ref({});
       const toggleHint = (k) => {
         expandedHints.value = { ...expandedHints.value, [k]: !expandedHints.value[k] };
+      };
+      const toggleVersion = (ver) => {
+        expandedVersions.value = { ...expandedVersions.value, [ver]: !expandedVersions.value[ver] };
       };
       const bindings = {
         backupFileInputRef,
         csvFileInputRef,
         expandedHints,
-        toggleHint
+        expandedVersions,
+        toggleHint,
+        toggleVersion
       };
       for (const k of Object.keys(props.ctx || {})) {
         if (k === "backupFileInputRef" || k === "csvFileInputRef") continue;
@@ -305,7 +311,9 @@
             </div>
             <div v-if="settingsExpanded.reset_json" style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border-subtle);">
               <div style="font-size: 11px; color: var(--text-muted); line-height: 1.45;">
-                一键导出或导入全量备份文件，完整包含：账户、流水及凭证图片、资产趋势快照、自选行情代码及「喵咪管家」常用账户配置。
+                <span v-if="!expandedHints.backup">一键导出或导入全量备份文件，完整保留全部账目与配置</span>
+                <span v-else>一键导出或导入全量备份文件，完整包含：账户、流水及凭证图片、资产趋势快照、自选行情代码及「喵咪管家」常用账户配置。</span>
+                <button type="button" @click="toggleHint('backup')" style="border: none; background: transparent; padding: 0 4px; font-size: 11px; font-weight: 700; color: var(--primary); cursor: pointer;">{{ expandedHints.backup ? '收起 ▴' : '展开 ▾' }}</button>
               </div>
               <div style="margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap;">
                 <button class="btn-sm" @click="exportBackupData" style="font-size: 12px; padding: 7px 14px; border-radius: 8px;">
@@ -482,8 +490,18 @@
                 </div>
                 <span class="version-date"><span>第 {{ versionHistoryList.length - vIdx }} 次</span> · <app-icon name="calendar" :size="12"></app-icon> {{ ver.date }}</span>
               </div>
-              <div class="version-title">{{ ver.title }}</div>
-              <ul class="version-features-list">
+              <div class="version-title" style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
+                <span>{{ ver.title }}</span>
+                <button
+                  v-if="ver.version !== currentVersion"
+                  type="button"
+                  @click="toggleVersion(ver.version)"
+                  style="border: none; background: transparent; padding: 2px 4px; font-size: 11px; font-weight: 700; color: var(--primary); cursor: pointer; flex-shrink: 0; white-space: nowrap;"
+                >
+                  {{ expandedVersions[ver.version] ? '收起 ▴' : '展开 ▾' }}
+                </button>
+              </div>
+              <ul v-if="ver.version === currentVersion || expandedVersions[ver.version]" class="version-features-list">
                 <li v-for="(feat, fIdx) in ver.features" :key="fIdx">{{ feat }}</li>
               </ul>
             </div>
