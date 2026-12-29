@@ -78,7 +78,7 @@
   function refineCsvCategoryByNotes(baseCat, type, notes) {
     if (type !== 'expense' || !notes) return baseCat;
     const n = String(notes);
-    if (/猫粮|狗粮|猫砂|猫条|罐头|宠物|猫抓板|化毛膏|驱虫|吊床|项圈/.test(n)) return '日用百货';
+    if (/猫粮|狗粮|猫砂|猫条|罐头|宠物|猫抓板|化毛膏|驱虫|吊床|项圈|洗发|护发|沐浴|纸巾|抽纸|卷纸|卫生纸|湿巾|卫生巾|牙膏|牙刷|洗衣液|洗衣凝珠|洗洁精|消毒液|垃圾袋|保鲜膜/.test(n)) return '日用百货';
     if (/打车|滴滴|高德|地铁|公交|高铁|火车|机票|停车|加油/.test(n)) return '交通出行';
     if (/话费|宽带|流量|充值|水费|电费|燃气/.test(n)) return '生活缴费';
     if (/房租|物业/.test(n)) return '住房物业';
