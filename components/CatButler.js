@@ -41,10 +41,12 @@
   .cb-head select{flex-shrink:0;font-size:10.5px!important;height:24px;padding:0 8px!important;max-width:96px!important;margin-left:0!important;text-overflow:ellipsis}
   .cb-close{margin-left:auto;border:none;background:var(--bg-subtle,#f3f3f3);color:var(--text-main,#111);width:30px;height:30px;border-radius:50%;font-size:16px;cursor:pointer}
   .cb-list{flex:1;overflow-y:auto;padding:14px 14px 6px;display:flex;flex-direction:column;gap:10px;-webkit-overflow-scrolling:touch}
-  .cb-row{display:flex;gap:8px;align-items:flex-start}.cb-row.cb-user{justify-content:flex-end}
+  .cb-row{display:flex;gap:8px;align-items:flex-start}.cb-row.cb-user{justify-content:flex-end;align-items:flex-end}
   .cb-ava{width:30px;height:30px;border-radius:50%;object-fit:cover;flex-shrink:0}
   .cb-bubble{max-width:78%;padding:9px 12px;border-radius:14px;font-size:13.5px;line-height:1.55;white-space:pre-wrap;word-break:break-word;
-    background:var(--bg-subtle,#f3f3f3);border:1px solid var(--border-subtle,#eee)}
+    background:var(--bg-subtle,#f3f3f3);border:1px solid var(--border-subtle,#eee);-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+  .cb-copy-btn{border:none;background:transparent;color:var(--text-muted,#9ca3af);padding:4px;border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;gap:2px;font-size:10.5px;line-height:1;flex-shrink:0;opacity:.72;touch-action:manipulation}
+  .cb-copy-btn:active,.cb-copy-btn.is-copied{opacity:1;color:var(--primary,#3b82f6)}
   .cb-user .cb-bubble{background:var(--primary,#3b82f6);color:#fff;border-color:transparent;border-bottom-right-radius:4px}
   .cb-cat .cb-bubble{border-bottom-left-radius:4px}
   .cb-card{flex:1;max-width:88%;background:var(--bg-card,#fff);border:1px solid var(--border-subtle,#eee);border-radius:16px;
@@ -2838,8 +2840,36 @@
         return (hours / 8).toFixed(1) + ' 天工资';
       }
 
+      const copiedMsgIdx = ref(-1);
+      let _copyTimer = null;
+      async function copyBubbleText(text, idx) {
+        const str = String(text || '').trim();
+        if (!str) return;
+        try {
+          if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            await navigator.clipboard.writeText(str);
+          } else {
+            throw new Error('no-clipboard-api');
+          }
+        } catch (_) {
+          const ta = document.createElement('textarea');
+          ta.value = str;
+          ta.setAttribute('readonly', '');
+          ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
+          document.body.appendChild(ta);
+          ta.select();
+          ta.setSelectionRange(0, str.length);
+          try { document.execCommand('copy'); } catch (_e) {}
+          document.body.removeChild(ta);
+        }
+        copiedMsgIdx.value = idx;
+        if (_copyTimer) clearTimeout(_copyTimer);
+        _copyTimer = setTimeout(() => { copiedMsgIdx.value = -1; }, 1500);
+      }
+
       return {
         AVATAR, EXP, INC, ACCOUNT_TYPE_OPTIONS, calcLoanInterestHelper,
+        copiedMsgIdx, copyBubbleText,
         open, input, listEl, fabEl, inputEl, showPicker, isDragging, isListening, fabStyle, messages,
         favAccounts, activeAccountId, otherActive, isFav, toggleFav, pickAccount, sameId,
         leafAccounts, groupedAccountSections,
@@ -2898,12 +2928,39 @@
         <template v-for="(msg, mi) in messages" :key="mi">
           <div v-if="msg.type === 'text'" class="cb-row" :class="msg.role === 'user' ? 'cb-user' : 'cb-cat'">
             <img v-if="msg.role === 'cat'" class="cb-ava" :src="AVATAR" alt="">
+            <button
+              v-if="msg.role === 'user' && msg.text"
+              type="button"
+              class="cb-copy-btn"
+              :class="{ 'is-copied': copiedMsgIdx === mi }"
+              title="复制"
+              @click="copyBubbleText(msg.text, mi)"
+            >
+              <svg v-if="copiedMsgIdx !== mi" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+              </svg>
+              <span v-else style="font-weight:700;">已复制</span>
+            </button>
             <div class="cb-bubble" :style="msg.badge === 'success' ? 'display:inline-flex;align-items:flex-start;gap:6px' : ''">
               <svg v-if="msg.badge === 'success'" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.6" style="flex-shrink:0;margin-top:3px" aria-hidden="true">
                 <circle cx="12" cy="12" r="10"/><polyline points="8 12 11 15 16 9"/>
               </svg>
               <span>{{ msg.text }}</span>
             </div>
+            <button
+              v-if="msg.role === 'cat' && msg.text"
+              type="button"
+              class="cb-copy-btn"
+              :class="{ 'is-copied': copiedMsgIdx === mi }"
+              style="align-self:flex-end"
+              title="复制"
+              @click="copyBubbleText(msg.text, mi)"
+            >
+              <svg v-if="copiedMsgIdx !== mi" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+              </svg>
+              <span v-else style="font-weight:700;">已复制</span>
+            </button>
           </div>
 
           <div v-else-if="msg.type === 'welcome_card'" class="cb-row cb-cat">
