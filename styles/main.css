@@ -193,6 +193,12 @@
       touch-action: manipulation;
     }
 
+    .cb-bubble, .cb-bubble span, .cb-card-title, .version-card, .version-features-list, .tx-notes {
+      -webkit-user-select: text;
+      user-select: text;
+      -webkit-touch-callout: default;
+    }
+
     button, a, label {
       touch-action: manipulation;
     }

@@ -3,14 +3,14 @@
  * 实现网络优先(页面) + 缓存优先(静态资源) 的智能离线策略
  */
 
-const CACHE_NAME = 'personal-asset-pwa-v238'; // upgraded from personal-asset-pwa-v41
+const CACHE_NAME = 'personal-asset-pwa-v239'; // upgraded from personal-asset-pwa-v41
 const OCR_CACHE_NAME = 'ocr-cache-v1';
 
 const STATIC_ASSETS = [
   './',
   './index.html',
   './styles/main.css',
-  './styles/main.css?v=6.4.20',
+  './styles/main.css?v=6.4.21',
   './data/changelog.js',
   './data/changelog.js?v=6.4.23',
   './utils/financeCalc.js',
@@ -26,7 +26,7 @@ const STATIC_ASSETS = [
   './components/AppIcon.js',
   './components/AppIcon.js?v=6.4.2',
   './components/CatButler.js',
-  './components/CatButler.js?v=6.4.32',
+  './components/CatButler.js?v=6.4.33',
   './components/GuideModal.js',
   './components/GuideModal.js?v=6.3.2',
   './components/GuideModal.js?v=6.4.18',
