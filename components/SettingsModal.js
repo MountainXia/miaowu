@@ -131,7 +131,7 @@
               <app-icon v-else name="sparkles" :size="16" style="color: var(--primary);" />
               <span>猫咪个性化视觉主题</span>
             </div>
-            <div class="settings-module-desc">精选三套个性化视觉皮肤，全屏搭载专属插画壁纸与配色：</div>
+            <div class="settings-module-desc">切换三套专属猫主题皮肤与全屏插画壁纸</div>
           </div>
 
           <div class="theme-options-grid">
@@ -215,7 +215,7 @@
                 <app-icon v-else name="lock" :size="16" style="color: var(--primary);" />
                 <span>本地隐私暗号与密保</span>
               </div>
-              <div class="settings-module-desc">点击下方标签展开管理纯本地隐私暗号与 Face ID 解锁：</div>
+              <div class="settings-module-desc">本地独立加密锁与生物识别保护，数据仅存本机</div>
             </div>
             <button
               type="button"
@@ -307,7 +307,7 @@
               <app-icon v-else name="download" :size="16" style="color: var(--primary);" />
               <span>数据导入、备份与重置</span>
             </div>
-            <div class="settings-module-desc">点击下方标签展开对应的数据迁移、备份与维护操作：</div>
+            <div class="settings-module-desc">全量备份、账单导入导出与离线缓存管理</div>
           </div>
 
           <input id="backup-file-input" type="file" ref="backupFileInputRef" accept=".json,application/json" style="position: fixed; left: 0; top: 0; width: 1px; height: 1px; opacity: 0.001; z-index: -1;" @change="handleImportBackupFile" />
@@ -461,7 +461,7 @@
               <app-icon v-else name="book" :size="16" style="color: var(--primary);" />
               <span>粮仓版本迭代历史</span>
             </div>
-            <div class="settings-module-desc">记录喵的粮仓自诞生起每一次功能演进与体验升级：</div>
+            <div class="settings-module-desc">喵的粮仓各版本功能演进记录</div>
           </div>
 
           <!-- 当前版本突出卡片 -->
@@ -526,7 +526,7 @@
               <app-icon v-else name="settings" :size="16"></app-icon>
               <span>功能设置</span>
             </div>
-            <div class="settings-module-desc">管理首页「总览」展示模块及全局记账、账期与标签偏好：</div>
+            <div class="settings-module-desc">自定义总览卡片开关与全局记账规则</div>
           </div>
 
           <div style="font-size: 11px; font-weight: 700; color: var(--text-muted); margin: 2px 0 6px 2px;">首页总览模块（展示与开关）</div>

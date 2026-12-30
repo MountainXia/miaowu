@@ -2378,6 +2378,7 @@
           try { recognition.stop(); } catch (_) { isListening.value = false; }
           return;
         }
+        stopVoiceRecognition();
         const SR = global.SpeechRecognition || global.webkitSpeechRecognition;
         if (!SR) {
           fallbackToKeyboard();
@@ -4243,7 +4244,7 @@
       <div class="cb-input">
         <button type="button" class="cb-mic" :class="{ 'cb-listening': isListening }" :title="isListening ? '正在听喵...' : '语音记账'" @click="toggleVoice"><app-icon name="mic" :size="17" /></button>
         <button type="button" class="cb-mic" :style="showButlerTagBar ? 'color:var(--primary,#e11d48)' : ''" title="插入 #标签" @click="showButlerTagBar = !showButlerTagBar"><app-icon name="tag" :size="16" /></button>
-        <textarea ref="inputEl" v-model="input" rows="1" placeholder="输入记账或 #标签（如 打车85 #出差）" @keydown="onKeydown"></textarea>
+        <textarea ref="inputEl" v-model="input" rows="1" placeholder="" @keydown="onKeydown"></textarea>
         <button class="cb-send" :disabled="!input.trim()" @click="send">发送</button>
       </div>
 
