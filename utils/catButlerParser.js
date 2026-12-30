@@ -2209,6 +2209,9 @@
     if (/(?:查看待办|近期待办|资金待办|还款提醒|到期提醒|哪些快到期|到期管理)/.test(raw) && !/\d{3,}/.test(raw)) {
       return { isShortcut: true, actionType: 'due_reminder', subMode: 'open' };
     }
+    if (/(?:标签管理|管理标签|自定义标签|流水标签|设置标签|^标签$)/.test(raw) && !/\d{2,}/.test(raw)) {
+      return { isShortcut: true, actionType: 'open_tag_manage' };
+    }
     if (/(?:^备份(?:一下)?$|导入账单|导出账单|导入流水|导出流水|数据备份|数据恢复|数据管理|打开备份|去备份|备份设置|云备份|icloud备份|导出数据|恢复数据|清空数据|重置数据)/i.test(raw) && !/\d{2,}/.test(raw)) {
       return { isShortcut: true, actionType: 'data_manage' };
     }
