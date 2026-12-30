@@ -524,6 +524,65 @@
     };
   }
 
+  function normalizeCycleStartDay(day) {
+    const n = parseInt(day, 10);
+    if (isNaN(n) || n < 1) return 1;
+    if (n > 28) return 28;
+    return n;
+  }
+
+  function pad2(n) {
+    return String(n).padStart(2, '0');
+  }
+
+  function getCycleDateRange(yearMonth, startDay = 1) {
+    const d = normalizeCycleStartDay(startDay);
+    const parts = String(yearMonth || '').split('-');
+    const now = new Date();
+    const y = parseInt(parts[0], 10) || now.getFullYear();
+    const m = parseInt(parts[1], 10) || (now.getMonth() + 1);
+    if (d === 1) {
+      const lastDay = new Date(y, m, 0).getDate();
+      const startDate = `${y}-${pad2(m)}-01`;
+      const endDate = `${y}-${pad2(m)}-${pad2(lastDay)}`;
+      return {
+        startDay: 1,
+        startDate,
+        endDate,
+        shortLabel: `${pad2(m)}.01-${pad2(m)}.${pad2(lastDay)}`,
+        yearMonth: `${y}-${pad2(m)}`
+      };
+    }
+    const startDate = `${y}-${pad2(m)}-${pad2(d)}`;
+    const nextY = m === 12 ? y + 1 : y;
+    const nextM = m === 12 ? 1 : m + 1;
+    const endD = d - 1;
+    const endDate = `${nextY}-${pad2(nextM)}-${pad2(endD)}`;
+    return {
+      startDay: d,
+      startDate,
+      endDate,
+      shortLabel: `${pad2(m)}.${pad2(d)}-${pad2(nextM)}.${pad2(endD)}`,
+      yearMonth: `${y}-${pad2(m)}`
+    };
+  }
+
+  function getCurrentCycleYearMonth(todayStr, startDay = 1) {
+    const d = normalizeCycleStartDay(startDay);
+    const s = String(todayStr || '').slice(0, 10);
+    const parts = s.split('-');
+    const now = new Date();
+    const y = parseInt(parts[0], 10) || now.getFullYear();
+    const m = parseInt(parts[1], 10) || (now.getMonth() + 1);
+    const day = parseInt(parts[2], 10) || now.getDate();
+    if (d === 1 || day >= d) {
+      return `${y}-${pad2(m)}`;
+    }
+    const prevY = m === 1 ? y - 1 : y;
+    const prevM = m === 1 ? 12 : m - 1;
+    return `${prevY}-${pad2(prevM)}`;
+  }
+
   return {
     formatNumber,
     formatTime,
@@ -536,6 +595,9 @@
     calcCreditCardCycleBreakdown,
     calcCashflowRadar,
     calcInstallmentPeriodBreakdown,
-    calcInstallmentPlanSummary
+    calcInstallmentPlanSummary,
+    normalizeCycleStartDay,
+    getCycleDateRange,
+    getCurrentCycleYearMonth
   };
 });

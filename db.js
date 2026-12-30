@@ -953,6 +953,9 @@ function isLiabilityAccountType(type) {
       date: txData.date || formatDate(),
       notes: txData.notes || '',
       book: String(txData.book || '').trim(),
+      tags: Array.isArray(txData.tags)
+        ? [...new Set(txData.tags.map(t => String(t || '').trim().replace(/^#+/, '')).filter(Boolean))]
+        : [],
       externalOrderId: txData.externalOrderId ? String(txData.externalOrderId).trim() : '',
       skipBalanceSync: Boolean(skipBalanceSync),
       importBatchId: txData.importBatchId ? String(txData.importBatchId).trim() : '',
@@ -1084,6 +1087,9 @@ function isLiabilityAccountType(type) {
       date: newTxData.date || oldTx.date || formatDate(),
       notes: newTxData.notes !== undefined ? newTxData.notes : (oldTx.notes || ''),
       book: newTxData.book !== undefined ? String(newTxData.book || '').trim() : (oldTx.book || ''),
+      tags: newTxData.tags !== undefined
+        ? (Array.isArray(newTxData.tags) ? [...new Set(newTxData.tags.map(t => String(t || '').trim().replace(/^#+/, '')).filter(Boolean))] : [])
+        : (Array.isArray(oldTx.tags) ? oldTx.tags : []),
       receiptImage: newTxData.receiptImage !== undefined ? newTxData.receiptImage : (oldTx.receiptImage || null),
       reimbursementStatus: newType === 'expense'
         ? (newTxData.reimbursementStatus !== undefined ? newTxData.reimbursementStatus : (oldTx.reimbursementStatus || ''))

@@ -17,19 +17,29 @@
       const csvFileInputRef = ref(null);
       const expandedHints = ref({});
       const expandedVersions = ref({});
+      const managingTxTags = ref(false);
+      const newSettingTagInput = ref('');
       const toggleHint = (k) => {
         expandedHints.value = { ...expandedHints.value, [k]: !expandedHints.value[k] };
       };
       const toggleVersion = (ver) => {
         expandedVersions.value = { ...expandedVersions.value, [ver]: !expandedVersions.value[ver] };
       };
+      const handleAddSettingTag = () => {
+        if (!bindings.addCustomTxTag) return;
+        const created = bindings.addCustomTxTag(newSettingTagInput.value);
+        if (created) newSettingTagInput.value = '';
+      };
       const bindings = {
         backupFileInputRef,
         csvFileInputRef,
         expandedHints,
         expandedVersions,
+        managingTxTags,
+        newSettingTagInput,
         toggleHint,
-        toggleVersion
+        toggleVersion,
+        handleAddSettingTag
       };
       for (const k of Object.keys(props.ctx || {})) {
         if (k === "backupFileInputRef" || k === "csvFileInputRef") continue;
@@ -97,9 +107,9 @@
             :class="{ active: settingsTab === 'market' }"
             @click="settingsTab = 'market'"
           >
-            <img v-if="getCategoryImg('总览设置')" :src="getCategoryImg('总览设置')" class="w-10 h-10 object-contain" alt="总览设置" />
+            <img v-if="getCategoryImg('总览设置')" :src="getCategoryImg('总览设置')" class="w-10 h-10 object-contain" alt="功能设置" />
             <app-icon v-else name="settings" :size="16" class="settings-tab-icon" />
-            <span class="settings-tab-text">总览设置</span>
+            <span class="settings-tab-text">功能设置</span>
           </button>
           <button
             type="button"
@@ -508,16 +518,18 @@
           </div>
         </div>
 
-        <!-- 模块 5: 总览设置（粮仓余粮、行情看板 & 生命工时视角） -->
+        <!-- 模块 5: 功能设置（首页总览展示开关 + 全局记账与统计规则） -->
         <div v-if="settingsTab === 'market'" class="settings-module-body">
           <div class="settings-module-header">
             <div class="settings-module-title" style="display: flex; align-items: center; gap: 6px;">
-              <img v-if="getCategoryImg('总览设置')" :src="getCategoryImg('总览设置')" class="w-10 h-10 object-contain" style="width: 18px; height: 18px;" alt="总览设置" />
-              <app-icon v-else name="trending-up" :size="16"></app-icon>
-              <span>总览设置</span>
+              <img v-if="getCategoryImg('总览设置')" :src="getCategoryImg('总览设置')" class="w-10 h-10 object-contain" style="width: 18px; height: 18px;" alt="功能设置" />
+              <app-icon v-else name="settings" :size="16"></app-icon>
+              <span>功能设置</span>
             </div>
-            <div class="settings-module-desc">点击下方标签展开配置首页「总览」卡片与生命工时视角：</div>
+            <div class="settings-module-desc">管理首页「总览」展示模块及全局记账、账期与标签偏好：</div>
           </div>
+
+          <div style="font-size: 11px; font-weight: 700; color: var(--text-muted); margin: 2px 0 6px 2px;">首页总览模块（展示与开关）</div>
 
           <!-- 折叠项 0：总览极简模式 -->
           <div class="settings-card-box" style="margin-bottom: 10px;">
@@ -534,30 +546,6 @@
               <div style="font-size: 11.5px; color: var(--text-muted);">隐藏余粮跑道、摸鱼回本、行情看板，首屏仅留净资产与流水</div>
               <label class="switch-toggle" style="flex-shrink: 0;">
                 <input type="checkbox" :checked="overviewMinimalMode" @change="toggleOverviewMinimalMode" />
-                <span class="slider round"></span>
-              </label>
-            </div>
-          </div>
-
-          <!-- 折叠项 0.2：剪贴板自动识别开关 -->
-          <div class="settings-card-box" style="margin-bottom: 10px;">
-            <div @click="toggleSettingSection('mkt_clipboard')" style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; gap: 8px;">
-              <span style="font-weight: 700; font-size: 13.5px; color: var(--text-main); display:inline-flex; align-items:center; gap:6px;"><app-icon name="receipt" :size="15"></app-icon> 切回前台自动识别剪贴板</span>
-              <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
-                <span style="font-size: 11.5px; font-weight: 600;" :style="{ color: autoClipboardBill ? '#16a34a' : 'var(--text-muted)' }">
-                  {{ autoClipboardBill ? '已开启' : '已关闭' }}
-                </span>
-                <span style="font-size: 12px; color: var(--text-muted);">{{ settingsExpanded.mkt_clipboard ? '▾' : '▸' }}</span>
-              </div>
-            </div>
-            <div v-if="settingsExpanded.mkt_clipboard" style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border-subtle); display: flex; justify-content: space-between; align-items: center; gap: 10px;">
-              <div style="font-size: 11.5px; color: var(--text-muted); line-height: 1.45;">
-                <span v-if="!expandedHints.clip">切回应用自动识别剪贴板（仅本地）</span>
-                <span v-else>开启后切回应用时自动读取剪贴板账单或截图预填（仅本地处理，绝不上传）</span>
-                <button type="button" @click="toggleHint('clip')" style="border: none; background: transparent; padding: 0 4px; font-size: 11px; font-weight: 700; color: var(--primary); cursor: pointer;">{{ expandedHints.clip ? '收起 ▴' : '展开 ▾' }}</button>
-              </div>
-              <label class="switch-toggle" style="flex-shrink: 0;">
-                <input type="checkbox" v-model="autoClipboardBill" @change="saveAutoClipboardBill" />
                 <span class="slider round"></span>
               </label>
             </div>
@@ -817,6 +805,108 @@
                 <div style="font-size: 11px; color: var(--text-muted); margin-top: 6px; line-height: 1.4;">
                   <app-icon name="alert" :size="12"></app-icon> <strong>重要提示</strong>：必须输入股票/黄金代码（如 A股 <code>600519</code>、<code>000001</code>、黄金 <code>XAU</code>），暂不支持输入股票中文名称。
                 </div>
+              </div>
+            </div>
+          </div>
+
+          <div style="font-size: 11px; font-weight: 700; color: var(--text-muted); margin: 12px 0 6px 2px;">记账与统计规则（全局偏好）</div>
+
+          <!-- 折叠项 0.2：剪贴板自动识别开关 -->
+          <div class="settings-card-box" style="margin-bottom: 10px;">
+            <div @click="toggleSettingSection('mkt_clipboard')" style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; gap: 8px;">
+              <span style="font-weight: 700; font-size: 13.5px; color: var(--text-main); display:inline-flex; align-items:center; gap:6px;"><app-icon name="receipt" :size="15"></app-icon> 切回前台自动识别剪贴板</span>
+              <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
+                <span style="font-size: 11.5px; font-weight: 600;" :style="{ color: autoClipboardBill ? '#16a34a' : 'var(--text-muted)' }">
+                  {{ autoClipboardBill ? '已开启' : '已关闭' }}
+                </span>
+                <span style="font-size: 12px; color: var(--text-muted);">{{ settingsExpanded.mkt_clipboard ? '▾' : '▸' }}</span>
+              </div>
+            </div>
+            <div v-if="settingsExpanded.mkt_clipboard" style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border-subtle); display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+              <div style="font-size: 11.5px; color: var(--text-muted); line-height: 1.45;">
+                <span v-if="!expandedHints.clip">切回应用自动识别剪贴板（仅本地）</span>
+                <span v-else>开启后切回应用时自动读取剪贴板账单或截图预填（仅本地处理，绝不上传）</span>
+                <button type="button" @click="toggleHint('clip')" style="border: none; background: transparent; padding: 0 4px; font-size: 11px; font-weight: 700; color: var(--primary); cursor: pointer;">{{ expandedHints.clip ? '收起 ▴' : '展开 ▾' }}</button>
+              </div>
+              <label class="switch-toggle" style="flex-shrink: 0;">
+                <input type="checkbox" v-model="autoClipboardBill" @change="saveAutoClipboardBill" />
+                <span class="slider round"></span>
+              </label>
+            </div>
+          </div>
+
+          <!-- 折叠项 0.5：月度账期起始日（发薪日周期） -->
+          <div class="settings-card-box" style="margin-bottom: 10px;">
+            <div @click="toggleSettingSection('mkt_cycle')" style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; gap: 8px;">
+              <span style="font-weight: 700; font-size: 13.5px; color: var(--text-main); display:inline-flex; align-items:center; gap:6px;"><app-icon name="calendar" :size="15"></app-icon> 月度账期起始日</span>
+              <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
+                <span style="font-size: 11.5px; font-weight: 600; color: var(--primary);">每月 {{ monthlyCycleStartDay }} 号</span>
+                <span style="font-size: 12px; color: var(--text-muted);">{{ settingsExpanded.mkt_cycle ? '▾' : '▸' }}</span>
+              </div>
+            </div>
+            <div v-if="settingsExpanded.mkt_cycle" style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border-subtle); display: flex; flex-direction: column; gap: 8px;">
+              <div style="font-size: 11.5px; color: var(--text-muted); line-height: 1.45;">
+                按发薪日统计月度收支与预算（支持 1~28 号，默认 1 号为自然月），总览、统计月报与喵管家同步生效。
+              </div>
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                <span style="font-size: 12.5px; font-weight: 700; color: var(--text-main);">每月起始日</span>
+                <select
+                  :value="monthlyCycleStartDay"
+                  @change="setMonthlyCycleStartDay($event.target.value)"
+                  class="form-select"
+                  style="width: auto; min-width: 140px; height: 34px; font-size: 12.5px;"
+                >
+                  <option v-for="d in 28" :key="'cycle-d-' + d" :value="d">每月 {{ d }} 号{{ d === 1 ? '（自然月）' : '' }}</option>
+                </select>
+              </div>
+              <div style="font-size: 11.5px; font-weight: 600; color: var(--primary); background: rgba(225, 29, 72, 0.06); padding: 6px 10px; border-radius: 8px;">
+                当前账期：{{ currentCycleRange.startDate }} ~ {{ currentCycleRange.endDate }}
+              </div>
+            </div>
+          </div>
+
+          <!-- 折叠项 0.6：流水自定义标签管理 -->
+          <div class="settings-card-box" style="margin-bottom: 10px;">
+            <div @click="toggleSettingSection('mkt_tags')" style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; gap: 8px;">
+              <span style="font-weight: 700; font-size: 13.5px; color: var(--text-main); display:inline-flex; align-items:center; gap:6px;"><app-icon name="tag" :size="15"></app-icon> 流水自定义标签</span>
+              <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
+                <span style="font-size: 11.5px; font-weight: 600; color: var(--text-muted);">{{ customTxTags.length }} 个</span>
+                <span style="font-size: 12px; color: var(--text-muted);">{{ settingsExpanded.mkt_tags ? '▾' : '▸' }}</span>
+              </div>
+            </div>
+            <div v-if="settingsExpanded.mkt_tags" style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border-subtle); display: flex; flex-direction: column; gap: 8px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                <span style="font-size: 11.5px; color: var(--text-muted);">点「管理标签」后可删除，不影响历史流水</span>
+                <button type="button" class="btn-sm" style="height: 26px; padding: 0 8px; font-size: 11px; flex-shrink: 0;" @click="managingTxTags = !managingTxTags">
+                  {{ managingTxTags ? '完成' : '管理标签' }}
+                </button>
+              </div>
+              <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+                <span
+                  v-for="tg in customTxTags"
+                  :key="'set-tg-' + tg"
+                  class="pill"
+                  style="height: 26px; padding: 0 10px; font-size: 11.5px; margin: 0;"
+                >
+                  #{{ tg }}
+                  <button
+                    v-if="managingTxTags"
+                    type="button"
+                    @click="deleteCustomTxTag(tg)"
+                    style="border: none; background: transparent; color: #e11d48; font-weight: 800; margin-left: 4px; cursor: pointer; padding: 0;"
+                  >✕</button>
+                </span>
+              </div>
+              <div style="display: flex; gap: 6px;">
+                <input
+                  type="text"
+                  v-model="newSettingTagInput"
+                  class="form-input"
+                  placeholder="新建常用标签..."
+                  style="height: 32px; font-size: 12px; flex: 1;"
+                  @keyup.enter.prevent="handleAddSettingTag"
+                />
+                <button type="button" class="btn-sm" style="height: 32px; padding: 0 10px; font-size: 11.5px; font-weight: 700;" @click="handleAddSettingTag">+ 添加</button>
               </div>
             </div>
           </div>
