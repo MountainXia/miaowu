@@ -2649,7 +2649,36 @@
           pos.top = null;
         }
       }
+      const vpMaskStyle = ref({});
+      function updateViewportLayout() {
+        try {
+          const vv = global.visualViewport;
+          if (!vv) {
+            vpMaskStyle.value = {};
+            return;
+          }
+          vpMaskStyle.value = {
+            top: `${Math.max(0, vv.offsetTop)}px`,
+            height: `${Math.max(260, vv.height)}px`,
+            bottom: 'auto'
+          };
+        } catch (_) {}
+      }
+      function onInputFocus() {
+        updateViewportLayout();
+        setTimeout(() => {
+          updateViewportLayout();
+          scrollBottom();
+          try {
+            if (inputEl.value && typeof inputEl.value.scrollIntoView === 'function') {
+              inputEl.value.scrollIntoView({ block: 'nearest' });
+            }
+          } catch (_) {}
+        }, 120);
+      }
+
       function onResize() {
+        updateViewportLayout();
         try {
           if (pos.left === null || !fabEl.value) return;
           const r = fabEl.value.getBoundingClientRect();
@@ -2666,6 +2695,7 @@
           }
           _lastOpenTime = Date.now();
           open.value = true;
+          updateViewportLayout();
           scrollBottom();
         } catch (err) {
           console.warn('[CatButler] openSheet fallback:', err);
@@ -2824,6 +2854,10 @@
           restorePos();
           bindFabEvents(fabEl.value);
           global.addEventListener('resize', onResize);
+          if (global.visualViewport) {
+            global.visualViewport.addEventListener('resize', updateViewportLayout);
+            global.visualViewport.addEventListener('scroll', updateViewportLayout);
+          }
         } catch (err) {
           console.warn('[CatButler] onMounted fallback:', err);
         }
@@ -2832,6 +2866,10 @@
         try {
           stopVoiceRecognition();
           global.removeEventListener('resize', onResize);
+          if (global.visualViewport) {
+            global.visualViewport.removeEventListener('resize', updateViewportLayout);
+            global.visualViewport.removeEventListener('scroll', updateViewportLayout);
+          }
         } catch (_) {}
       });
 
@@ -2893,6 +2931,7 @@
 
       return {
         AVATAR, EXP, INC, ACCOUNT_TYPE_OPTIONS, calcLoanInterestHelper,
+        vpMaskStyle, onInputFocus,
         showButlerTagBar, insertButlerTag,
         copiedMsgIdx, copyBubbleText,
         open, input, listEl, fabEl, inputEl, showPicker, isDragging, isListening, fabStyle, messages,
@@ -2924,8 +2963,8 @@
     <span class="cb-fab-badge">喵管家</span>
   </button>
 
-  <div v-if="open" class="cb-mask" @click.self="closeSheet">
-    <div class="cb-sheet">
+  <div v-if="open" class="cb-mask" :style="vpMaskStyle" @click.self="closeSheet">
+    <div class="cb-sheet" :style="vpMaskStyle.height ? { maxHeight: '96%', height: 'min(83vh, 94%)' } : {}">
       <div class="cb-head">
         <img :src="AVATAR" alt="">
         <div><div class="cb-title">喵管家</div><div class="cb-sub">记账 · 查账 · 发「帮助」看功能</div></div>
@@ -3228,6 +3267,12 @@
                   <div class="cb-q-sub">可在功能设置中管理专题账本、工作时薪、汇率看板、预算与提醒显示。</div>
                   <button type="button" class="cb-btn cb-btn-primary" style="width:100%;margin-top:10px" @click="triggerButlerAction('open_settings', { tab: 'market' })">
                     打开功能与账本设置
+                  </button>
+                </div>
+                <div v-else-if="msg.actionType === 'open_tag_manage'">
+                  <div class="cb-q-sub">可在「功能设置 ➔ 流水自定义标签」中新增或管理常用标签。</div>
+                  <button type="button" class="cb-btn cb-btn-primary" style="width:100%;margin-top:10px" @click="triggerButlerAction('open_settings', { tab: 'market', expandKey: 'mkt_tags' })">
+                    打开标签管理
                   </button>
                 </div>
                 <div v-else-if="msg.actionType === 'settings_version'">
@@ -4244,7 +4289,7 @@
       <div class="cb-input">
         <button type="button" class="cb-mic" :class="{ 'cb-listening': isListening }" :title="isListening ? '正在听喵...' : '语音记账'" @click="toggleVoice"><app-icon name="mic" :size="17" /></button>
         <button type="button" class="cb-mic" :style="showButlerTagBar ? 'color:var(--primary,#e11d48)' : ''" title="插入 #标签" @click="showButlerTagBar = !showButlerTagBar"><app-icon name="tag" :size="16" /></button>
-        <textarea ref="inputEl" v-model="input" rows="1" placeholder="" @keydown="onKeydown"></textarea>
+        <textarea ref="inputEl" v-model="input" rows="1" placeholder="" @focus="onInputFocus" @keydown="onKeydown"></textarea>
         <button class="cb-send" :disabled="!input.trim()" @click="send">发送</button>
       </div>
 

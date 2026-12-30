@@ -27,9 +27,9 @@
   <script src="./db.js?v=6"></script>
   <script src="./icloudSync.js"></script>
   <script src="./biometricLock.js"></script>
-  <script src="./utils/catButlerParser.js?v=6.4.30"></script>
+  <script src="./utils/catButlerParser.js?v=6.4.31"></script>
   <script src="./components/AppIcon.js?v=6.4.2"></script>
-  <script src="./components/CatButler.js?v=6.4.36"></script>
+  <script src="./components/CatButler.js?v=6.4.37"></script>
   <script src="./components/GuideModal.js?v=6.4.18"></script>
   <script src="./components/CsvImportModal.js?v=6.4.4"></script>
   <script src="./components/SettingsModal.js?v=6.4.26"></script>
@@ -8963,6 +8963,9 @@
             openGuideModal(0);
           } else if (payload.type === 'open_settings') {
             openSettingsModal(payload.tab || 'security');
+            if (payload.expandKey && (payload.expandKey in settingsExpanded)) {
+              settingsExpanded[payload.expandKey] = true;
+            }
           } else if (payload.type === 'open_budget') {
             openBudgetModal();
           } else if (payload.type === 'set_budget_total') {
@@ -11764,10 +11767,21 @@
           // 初始化暗号锁状态检查
           const savedPwdHash = localStorage.getItem('app_password_hash');
           const isSkipped = localStorage.getItem('app_password_skipped') === 'true';
+          let swReloadBypass = false;
+          try {
+            const rawReloadTs = sessionStorage.getItem('miaowu_sw_reload_unlock_ts');
+            if (rawReloadTs) {
+              sessionStorage.removeItem('miaowu_sw_reload_unlock_ts');
+              const ts = Number(rawReloadTs);
+              if (!isNaN(ts) && Date.now() - ts >= 0 && Date.now() - ts <= 15000) {
+                swReloadBypass = true;
+              }
+            }
+          } catch (_) {}
           lockViewMode.value = 'choice';
           if (savedPwdHash) {
             hasPasswordRecord.value = true;
-            isLocked.value = true;
+            isLocked.value = !swReloadBypass;
           } else {
             hasPasswordRecord.value = false;
             // 未设置密码时：若未选择过跳过，则展示首次欢迎双框
@@ -11952,11 +11966,16 @@
               reg.update().catch(() => {});
             }).catch(err => console.warn('[PWA] SW register failed:', err));
 
-            // 当新的 Service Worker 激活生效时，平滑自动刷新获取最新代码
+            // 当新的 Service Worker 激活生效时，平滑自动刷新获取最新代码（若已解锁则保留 15 秒一次性免重复认证令牌）
             let refreshing = false;
             navigator.serviceWorker.addEventListener('controllerchange', () => {
               if (!refreshing) {
                 refreshing = true;
+                try {
+                  if (!isLocked.value && localStorage.getItem('app_password_hash')) {
+                    sessionStorage.setItem('miaowu_sw_reload_unlock_ts', String(Date.now()));
+                  }
+                } catch (_) {}
                 window.location.reload();
               }
             });
