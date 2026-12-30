@@ -36,21 +36,34 @@
           });
         } catch (_) {}
       };
-      const bindings = { openDatePicker, showMoreOptions, showOcrRawDebug, amountInputRef, openCatButlerFromTx };
+      const newTxTagInput = ref('');
+      const handleAddTxTag = () => {
+        if (!bindings.addCustomTxTag || !bindings.toggleTxFormTag) return;
+        const created = bindings.addCustomTxTag(newTxTagInput.value);
+        if (created) {
+          const f = bindings.txForm && bindings.txForm.value;
+          if (!f || !Array.isArray(f.tags) || !f.tags.includes(created)) {
+            bindings.toggleTxFormTag(created);
+          }
+          newTxTagInput.value = '';
+        }
+      };
+      const bindings = { openDatePicker, showMoreOptions, showOcrRawDebug, amountInputRef, openCatButlerFromTx, newTxTagInput, handleAddTxTag };
       for (const k of Object.keys(props.ctx || {})) {
         bindings[k] = typeof props.ctx[k] === "function" ? props.ctx[k] : toRef(props.ctx, k);
       }
       const moreOptionsSummary = computed ? computed(() => {
         const f = bindings.txForm && bindings.txForm.value;
-        if (!f) return '账本 / 报销 / 凭证';
+        if (!f) return '账本 / 标签 / 报销 / 凭证';
         const tags = [];
         if (f.book && String(f.book).trim()) tags.push(String(f.book).trim());
+        if (Array.isArray(f.tags) && f.tags.length > 0) tags.push(...f.tags.slice(0, 2).map(t => '#' + t));
         if (f.type === 'expense' && f.isReimbursement) tags.push('待报销');
         if (f.type === 'income' && f.category === '退款返还' && f.refundForTxId) tags.push('退款冲销');
         if (f.accountId && f.type !== 'transfer' && f.syncAccountBalance === false) tags.push('仅补记');
         if (f.receiptImage) tags.push('凭证');
-        return tags.length ? `已设：${tags.join(' · ')}` : '账本 / 报销 / 凭证';
-      }) : ref('账本 / 报销 / 凭证');
+        return tags.length ? `已设：${tags.join(' · ')}` : '账本 / 标签 / 报销 / 凭证';
+      }) : ref('账本 / 标签 / 报销 / 凭证');
       bindings.moreOptionsSummary = moreOptionsSummary;
       if (watch && bindings.showTxModal) {
         watch(bindings.showTxModal, (opened) => {
@@ -309,6 +322,44 @@
                 </datalist>
               </div>
 
+              <!-- 自定义多标签（Tags） -->
+              <div class="form-group" style="margin-bottom: 0; padding-top: 8px; border-top: 1px dashed var(--border-subtle);">
+                <label class="form-label" style="margin-bottom: 6px; font-size: 13px; font-weight: 700; color: var(--text-main); display: inline-flex; align-items: center; gap: 6px;">
+                  <app-icon name="tag" :size="14" /> <span>自定义标签 (可多选)</span>
+                </label>
+                <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+                  <button
+                    v-for="tg in availableTxTags"
+                    :key="'modal-tag-' + tg"
+                    type="button"
+                    class="pill"
+                    :class="{ active: Array.isArray(txForm.tags) && txForm.tags.includes(tg) }"
+                    style="height: 28px; padding: 0 10px; font-size: 11.5px; margin: 0;"
+                    @click="toggleTxFormTag(tg)"
+                  >
+                    #{{ tg }}
+                  </button>
+                </div>
+                <div style="display: flex; gap: 6px; margin-top: 8px;">
+                  <input
+                    type="text"
+                    v-model="newTxTagInput"
+                    class="form-input"
+                    placeholder="新建标签（如：成都游、客户招待）"
+                    style="height: 32px; font-size: 12px; flex: 1;"
+                    @keyup.enter.prevent="handleAddTxTag"
+                  />
+                  <button
+                    type="button"
+                    class="btn-sm"
+                    style="height: 32px; padding: 0 10px; font-size: 11.5px; font-weight: 700; flex-shrink: 0;"
+                    @click="handleAddTxTag"
+                  >
+                    + 添加
+                  </button>
+                </div>
+              </div>
+
               <!-- 退款关联冲销原支出（收入且为退款返还时可选） -->
               <div v-if="txForm.type === 'income' && txForm.category === '退款返还'" style="padding-top: 8px; border-top: 1px dashed var(--border-subtle);">
                 <label class="form-label" style="margin-bottom: 6px; font-size: 13px; font-weight: 700; color: var(--text-main); display: inline-flex; align-items: center; gap: 6px;">
@@ -475,6 +526,12 @@
             <div v-if="selectedTx.book" style="display: flex; justify-content: space-between;">
               <span style="color: var(--text-muted);">所属账本:</span>
               <span style="font-weight: 700; color: #4f46e5;"><app-icon name="book" :size="13" /> {{ selectedTx.book }}</span>
+            </div>
+            <div v-if="Array.isArray(selectedTx.tags) && selectedTx.tags.length > 0" style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+              <span style="color: var(--text-muted); flex-shrink: 0;">自定义标签:</span>
+              <span style="display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end;">
+                <span v-for="tg in selectedTx.tags" :key="'det-tg-' + tg" style="font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 6px; background: rgba(225, 29, 72, 0.1); color: var(--primary);">#{{ tg }}</span>
+              </span>
             </div>
             <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
               <span style="color: var(--text-muted); flex-shrink: 0;">流水编号:</span>

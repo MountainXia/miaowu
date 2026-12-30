@@ -121,6 +121,10 @@
                 <button class="btn-sm analytics-step-btn" style="width: 28px; height: 28px; padding: 0; justify-content: center;" @click="changeAnalyticsYear(1)" title="下一年"><app-icon name="chevron-right" :size="13" /></button>
               </div>
             </div>
+
+            <div v-if="analyticsTimeMode === 'month' && monthlyCycleStartDay > 1" style="font-size: 11px; color: var(--primary); font-weight: 600; background: rgba(225, 29, 72, 0.06); padding: 4px 10px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;">
+              <span>账期口径：每月 {{ monthlyCycleStartDay }} 号起（{{ analyticsCycleRange.startDate }} ~ {{ analyticsCycleRange.endDate }}）</span>
+            </div>
           </div>
 
           <!-- 当期总览三指标卡片 -->
@@ -248,6 +252,36 @@
                     :style="{ width: item.percent + '%', backgroundColor: item.color }"
                   ></div>
                 </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2.5 按自定义标签统计 -->
+        <div v-if="analyticsTagStats && analyticsTagStats.length > 0" class="card">
+          <div class="card-header">
+            <div class="card-title">
+              <span><app-icon name="tag" :size="14"></app-icon> 按自定义标签统计</span>
+            </div>
+            <span style="font-size: 11.5px; color: var(--text-muted);">点击标签看明细</span>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 10px;">
+            <div
+              v-for="tg in analyticsTagStats"
+              :key="'st-tg-' + tg.tag"
+              style="cursor: pointer;"
+              @click="jumpToTagTransactions(tg.tag)"
+            >
+              <div style="display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; font-weight: 700; gap: 8px;">
+                <span style="color: var(--text-main);">#{{ tg.tag }} <span style="font-size: 11px; font-weight: 500; color: var(--text-muted);">({{ tg.count }} 笔)</span></span>
+                <span style="white-space: nowrap;">
+                  <span v-if="tg.expense > 0" style="color: var(--text-main);">¥{{ hideAmount ? '•••' : formatNumber(tg.expense) }}</span>
+                  <span v-else-if="tg.income > 0" style="color: #10b981;">+¥{{ hideAmount ? '•••' : formatNumber(tg.income) }}</span>
+                  <span v-if="tg.percent > 0" style="font-size: 11px; color: var(--text-muted); margin-left: 4px;">({{ tg.percent }}%)</span>
+                </span>
+              </div>
+              <div v-if="tg.percent > 0" style="height: 6px; border-radius: 999px; background: var(--bg-subtle); overflow: hidden; margin-top: 5px;">
+                <div style="height: 100%; border-radius: 999px; background: var(--primary);" :style="{ width: tg.percent + '%' }"></div>
               </div>
             </div>
           </div>

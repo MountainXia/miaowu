@@ -219,7 +219,9 @@
       getCategoryImg: { type: Function, default: null },
       getCategoryEmoji: { type: Function, default: null },
       getAccountIconImg: { type: Function, default: null },
-      hideAmount: { type: Boolean, default: false }
+      hideAmount: { type: Boolean, default: false },
+      monthlyCycleStartDay: { type: Number, default: 1 },
+      customTxTags: { type: Array, default: () => [] }
     },
     emits: ['saved', 'action'],
     setup(props, { emit }) {
@@ -337,9 +339,9 @@
         role: 'cat',
         type: 'welcome_card',
         groups: [
-          { label: '记账与资产', items: ['午饭 25', '7人聚餐700 AA', '微信转账招行 500', '中信信用卡分6期 6000 利息240', '新建储蓄卡 余额5000', '每月15日房租 2500 记入常付'] },
-          { label: '查账与预测', items: ['本月花了多少', '总资产多少', '谁欠我钱', '余粮还能吃几天'] },
-          { label: '快捷控制', items: ['设置预算 3000', '开始摸鱼', '关闭震动', '隐藏金额', '打开设置'] }
+          { label: '记账与资产', items: ['午饭 25', '打车 85 #出差', '7人聚餐700 AA', '微信转账招行 500', '中信信用卡分6期 6000 利息240', '每月15日房租 2500 记入常付'] },
+          { label: '查账与预测', items: ['本月花了多少', '本月 #出差 花了多少', '总资产多少', '谁欠我钱', '余粮还能吃几天'] },
+          { label: '快捷控制', items: ['设置预算 3000', '设置月度起始日为15号', '开始摸鱼', '关闭震动', '打开设置'] }
         ]
       }]);
 
@@ -1707,6 +1709,7 @@
           queryType: msg.queryType || 'summary',
           querySubType: msg.querySubType || '',
           filterType: msg.filterType || '',
+          filterTag: msg.filterTag || '',
           filterKeyword: msg.filterKeyword || '',
           filterDateStart: msg.filterDateStart || '',
           filterDateEnd: msg.filterDateEnd || '',
@@ -1957,7 +1960,12 @@
         // 1.1 检测是否为“快捷功能跳转/皮肤/密码/指南”指令
         const shortcut = parseActionShortcutIntent(text);
         if (shortcut && shortcut.isShortcut) {
-          if (shortcut.actionType === 'theme' && shortcut.targetTheme) {
+          if (shortcut.actionType === 'set_cycle_start_day') {
+            emit('action', { type: 'set_cycle_start_day', day: shortcut.day });
+            catSay(`已将月度账期起始日设为每月 ${shortcut.day} 号，总览、统计与查账均已按新账期生效~`);
+            scrollBottom();
+            return;
+          } else if (shortcut.actionType === 'theme' && shortcut.targetTheme) {
             emit('action', { type: 'set_theme', theme: shortcut.targetTheme });
           } else if (shortcut.actionType === 'minimal_mode') {
             emit('action', { type: 'set_minimal_mode', minimal: shortcut.minimal });
@@ -2226,7 +2234,7 @@
           scrollBottom();
           return;
         }
-        const queryResult = parseLocalQueryIntent(text, props.transactions || [], props.accounts || [], props.survivalRunway || null, new Date());
+        const queryResult = parseLocalQueryIntent(text, props.transactions || [], props.accounts || [], props.survivalRunway || null, new Date(), { cycleStartDay: props.monthlyCycleStartDay || 1 });
         if (queryResult && queryResult.isQuery) {
           messages.value.push({
             role: 'cat',
@@ -2567,6 +2575,7 @@
               date: b.date,
               notes: b.notes ? `[喵咪管家] ${b.notes}` : '[喵咪管家] 对话记账',
               book: (b.book || '').trim(),
+              tags: Array.isArray(b.tags) ? [...b.tags] : [],
               receiptImage: b.receiptImage || msg.receiptImage || null,
               reimbursementStatus: isReimb ? 'pending' : '',
               reimbursementTarget: isReimb ? (b.reimbursementTarget || '').trim() : ''
@@ -2840,6 +2849,20 @@
         return (hours / 8).toFixed(1) + ' 天工资';
       }
 
+      const showButlerTagBar = ref(false);
+      function insertButlerTag(tg) {
+        const clean = String(tg || '').trim().replace(/^#+/, '');
+        if (!clean) return;
+        const cur = String(input.value || '');
+        if (cur.endsWith('#')) {
+          input.value = cur + clean + ' ';
+        } else {
+          const sep = cur && !/\s$/.test(cur) ? ' ' : '';
+          input.value = cur + sep + '#' + clean + ' ';
+        }
+        showButlerTagBar.value = false;
+        nextTick(() => { try { inputEl.value && inputEl.value.focus(); } catch (_) {} });
+      }
       const copiedMsgIdx = ref(-1);
       let _copyTimer = null;
       async function copyBubbleText(text, idx) {
@@ -2869,6 +2892,7 @@
 
       return {
         AVATAR, EXP, INC, ACCOUNT_TYPE_OPTIONS, calcLoanInterestHelper,
+        showButlerTagBar, insertButlerTag,
         copiedMsgIdx, copyBubbleText,
         open, input, listEl, fabEl, inputEl, showPicker, isDragging, isListening, fabStyle, messages,
         favAccounts, activeAccountId, otherActive, isFav, toggleFav, pickAccount, sameId,
@@ -4032,6 +4056,12 @@
                         @click.stop="msg.status === 'pending' && clearBillBook(bill)"
                         :title="msg.status === 'pending' ? '点击取消归入该账本（退回日常）' : ''"
                       ><app-icon name="book" :size="11" /> {{ bill.isNewBook ? '新建:' + bill.book : bill.book }}</span>
+                      <span
+                        v-for="tg in (bill.tags || [])"
+                        :key="'b-tg-' + bill.uid + '-' + tg"
+                        class="cb-tag"
+                        style="background:rgba(225,29,72,.12);color:var(--primary,#e11d48)"
+                      >#{{ tg }}</span>
                       <span v-if="msg.status === 'pending' && bill.routedFromParent" style="font-size:10px;font-weight:700;padding:1px 6px;border-radius:6px;background:rgba(59,130,246,.12);color:var(--primary,#3b82f6)">已自动落至子账户 · 点击切换</span>
                     </div>
                     <div class="cb-bill-l2">{{ accountName(bill.accountId) }} · {{ bill.date }}<template v-if="bill.notes"> · {{ bill.notes }}</template></div>
@@ -4071,6 +4101,20 @@
                       <option v-for="bk in books" :key="'cbk-' + bk" :value="bk"></option>
                     </datalist>
                   </label>
+                  <div v-if="(customTxTags && customTxTags.length) || (bill.tags && bill.tags.length)" class="cb-full" style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;">
+                    <span style="font-size:10.5px;color:var(--text-muted,#888);margin-right:2px;">标签:</span>
+                    <button
+                      v-for="tg in [...new Set([...(customTxTags || []), ...(bill.tags || [])])]"
+                      :key="'cb-ed-tg-' + bill.uid + '-' + tg"
+                      type="button"
+                      class="cb-type-pill"
+                      style="padding:2px 8px;font-size:10.5px;"
+                      :class="{ 'cb-selected': Array.isArray(bill.tags) && bill.tags.includes(tg) }"
+                      @click="bill.tags = Array.isArray(bill.tags) && bill.tags.includes(tg) ? bill.tags.filter(x => x !== tg) : [...(bill.tags || []), tg]"
+                    >
+                      #{{ tg }}
+                    </button>
+                  </div>
                   <div v-if="bill.type === 'expense'" class="cb-full" style="display:flex;flex-direction:column;gap:6px;padding:7px 9px;border-radius:8px;background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.24);">
                     <label style="display:flex;flex-direction:row;align-items:center;gap:6px;margin:0;cursor:pointer;font-size:11.5px;font-weight:700;color:#b45309;">
                       <input type="checkbox" v-model="bill.isReimbursement" style="width:14px;height:14px;accent-color:#d97706;margin:0;">
@@ -4182,9 +4226,24 @@
         </button>
       </div>
 
+      <div v-if="(showButlerTagBar || (input && input.includes('#'))) && customTxTags && customTxTags.length" class="cb-quick" style="padding-top:4px;padding-bottom:4px;border-top:1px dashed var(--border-subtle,#eee);">
+        <span style="font-size:10.5px;color:var(--text-muted,#888);white-space:nowrap;flex-shrink:0;">插入标签:</span>
+        <button
+          v-for="tg in customTxTags"
+          :key="'cb-q-tg-' + tg"
+          type="button"
+          class="cb-chip"
+          style="padding:3px 9px;font-size:11px;"
+          @click="insertButlerTag(tg)"
+        >
+          #{{ tg }}
+        </button>
+      </div>
+
       <div class="cb-input">
         <button type="button" class="cb-mic" :class="{ 'cb-listening': isListening }" :title="isListening ? '正在听喵...' : '语音记账'" @click="toggleVoice"><app-icon name="mic" :size="17" /></button>
-        <textarea ref="inputEl" v-model="input" rows="1" placeholder="" @keydown="onKeydown"></textarea>
+        <button type="button" class="cb-mic" :style="showButlerTagBar ? 'color:var(--primary,#e11d48)' : ''" title="插入 #标签" @click="showButlerTagBar = !showButlerTagBar"><app-icon name="tag" :size="16" /></button>
+        <textarea ref="inputEl" v-model="input" rows="1" placeholder="输入记账或 #标签（如 打车85 #出差）" @keydown="onKeydown"></textarea>
         <button class="cb-send" :disabled="!input.trim()" @click="send">发送</button>
       </div>
 

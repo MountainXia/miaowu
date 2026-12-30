@@ -1008,7 +1008,10 @@
         if (tail.trim()) subs[subs.length - 1] += tail;
       }
       // 5. 逐句生成草稿账单
-      for (const sub of subs) {
+      for (const rawSub of subs) {
+        const extractedTags = [...new Set([...rawSub.matchAll(/#([^\s#,，。；;!！?？]+)/g)].map((m) => m[1].trim()).filter(Boolean))];
+        const sub = rawSub.replace(/#[^\s#,，。；;!！?？]+/g, ' ').replace(/\s+/g, ' ').trim();
+        if (!sub) continue;
         const amt = extractAmount(sub);
         if (!amt || !(amt.amount > 0)) continue;
         const plain = toHalf(sub);
@@ -1039,6 +1042,7 @@
         bills.push({
           uid: Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
           type, category, amount: amt.amount, accountId, routedFromParent, date: pieceDate, notes,
+          tags: extractedTags,
           isReimbursement: reimbInfo.isReimbursement,
           reimbursementTarget: reimbInfo.target
         });
@@ -1517,9 +1521,11 @@
     return `${y}-${m}-${day}`;
   }
 
-  function resolveQueryDateRanges(text, now = new Date()) {
+  function resolveQueryDateRanges(text, now = new Date(), cycleStartDay = 1) {
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const todayStr = formatLocalYMD(today);
+    const fc = global.FinanceCalc || (typeof require === 'function' ? require('./financeCalc.js') : null);
+    const startDay = (fc && typeof fc.normalizeCycleStartDay === 'function') ? fc.normalizeCycleStartDay(cycleStartDay) : 1;
 
     const makeRange = (label, startD, endD) => ({
       label,
@@ -1583,6 +1589,15 @@
       return makeRange('前天', d2, d2);
     }
     if (/上个月|上月/.test(text)) {
+      if (startDay > 1 && fc && typeof fc.getCurrentCycleYearMonth === 'function' && typeof fc.getCycleDateRange === 'function') {
+        const curYm = fc.getCurrentCycleYearMonth(todayStr, startDay);
+        const pts = curYm.split('-');
+        let py = parseInt(pts[0], 10);
+        let pm = parseInt(pts[1], 10) - 1;
+        if (pm < 1) { pm = 12; py--; }
+        const rng = fc.getCycleDateRange(`${py}-${String(pm).padStart(2, '0')}`, startDay);
+        return { label: `上期(${rng.shortLabel})`, start: rng.startDate, end: rng.endDate };
+      }
       const y = today.getMonth() === 0 ? today.getFullYear() - 1 : today.getFullYear();
       const m = today.getMonth() === 0 ? 11 : today.getMonth() - 1;
       return makeRange('上个月', new Date(y, m, 1), new Date(y, m + 1, 0));
@@ -1592,6 +1607,11 @@
         const start = new Date(today);
         start.setDate(start.getDate() - 29);
         return makeRange('近30天', start, today);
+      }
+      if (startDay > 1 && fc && typeof fc.getCurrentCycleYearMonth === 'function' && typeof fc.getCycleDateRange === 'function') {
+        const curYm = fc.getCurrentCycleYearMonth(todayStr, startDay);
+        const rng = fc.getCycleDateRange(curYm, startDay);
+        return { label: `本期(${rng.shortLabel})`, start: rng.startDate, end: rng.endDate };
       }
       return makeRange('本月', new Date(today.getFullYear(), today.getMonth(), 1), today);
     }
@@ -1692,9 +1712,45 @@
     return list;
   }
 
-  function parseLocalQueryIntent(rawText, transactions = [], accounts = [], survivalRunway = null, now = new Date()) {
+  function parseLocalQueryIntent(rawText, transactions = [], accounts = [], survivalRunway = null, now = new Date(), options = {}) {
     const text = (rawText || '').trim();
     if (!text) return null;
+    const cycleStartDay = (options && options.cycleStartDay) ? options.cycleStartDay : 1;
+
+    // 0.7 自定义标签查询（如 “本月 #出差 花了多少” / “查看 #聚餐 账单”）
+    const tagQueryMatch = text.match(/#([^\s#,，。；;!！?？]+)/);
+    if (tagQueryMatch && /(?:多少|几笔|查看|查下|查一下|花了|账单|明细|统计|汇总)/.test(text)) {
+      const targetTag = tagQueryMatch[1].trim();
+      const hasRangeHint = /(?:本月|这个月|当月|上月|上个月|本周|上周|今年|最近|近\s*\d+\s*天|\d{4}\s*年)/.test(text);
+      const rng = hasRangeHint ? resolveQueryDateRanges(text, now, cycleStartDay) : null;
+      const matched = (transactions || []).filter((t) => {
+        if (!t || !Array.isArray(t.tags) || !t.tags.includes(targetTag)) return false;
+        if (rng && (!t.date || t.date < rng.start || t.date > rng.end)) return false;
+        return true;
+      });
+      const expSum = +matched.filter(t => t.type === 'expense').reduce((s, t) => s + (Number(t.amount) || 0), 0).toFixed(2);
+      const incSum = +matched.filter(t => t.type === 'income').reduce((s, t) => s + (Number(t.amount) || 0), 0).toFixed(2);
+      return {
+        isQuery: true,
+        queryType: 'tag_summary',
+        filterTag: targetTag,
+        filterDateStart: rng ? rng.start : '',
+        filterDateEnd: rng ? rng.end : '',
+        filterDateLabel: rng ? rng.label : '',
+        title: `${rng ? rng.label + ' ' : ''}#${targetTag} 账单汇总`,
+        badge: `${matched.length} 笔`,
+        mainValue: expSum > 0 ? `支出 ¥${expSum.toFixed(2)}` : (incSum > 0 ? `收入 ¥${incSum.toFixed(2)}` : '¥0.00'),
+        subLabel: incSum > 0 && expSum > 0 ? `收入 ¥${incSum.toFixed(2)} · 点击下方查看完整明细` : (matched.length ? '点击下方查看带该标签的流水明细' : '暂无带有该标签的流水记录'),
+        items: matched.slice(0, 5).map(t => ({
+          id: t.id,
+          date: t.date,
+          category: t.category,
+          notes: t.notes || '',
+          type: t.type,
+          amount: Number(t.amount) || 0
+        }))
+      };
+    }
 
     // 0.8 未来现金流预警雷达查询
     if (/(?:现金流|会断流|资金缺口|未来\s*\d*\s*天.*?(?:够花|余额|资金|现金)|下个月够花)/.test(text)) {
@@ -1816,8 +1872,8 @@
     if (/比|对比|同比|环比/.test(text) && /(?:本月|这个月|上个月|上月|今年|去年|本周|上周)/.test(text)) {
       const parts = text.split(/比|对比|相比/);
       if (parts.length >= 2) {
-        const rangeA = resolveQueryDateRanges(parts[0], now);
-        const rangeB = resolveQueryDateRanges(parts[1], now);
+        const rangeA = resolveQueryDateRanges(parts[0], now, cycleStartDay);
+        const rangeB = resolveQueryDateRanges(parts[1], now, cycleStartDay);
         const filter = extractQueryFilter(text);
         if (!filter.txType) filter.txType = 'expense';
         const listA = filterTransactionsForQuery(transactions, rangeA, filter);
@@ -2114,6 +2170,13 @@
   function parseActionShortcutIntent(text) {
     const raw = String(text || '').trim();
     if (!raw) return null;
+    // 1.5 月度账期起始日设置（如 “设置月度起始日为15号” / “每月15号算月初”）
+    const cycleMatch = raw.match(/(?:设置|设定|修改|调整|改为|设为)?\s*(?:月度起始日|账期起始日|统计起始日|每月起始日|发薪日起始)\s*(?:为|成|到|是)?\s*(\d{1,2})\s*[号日]?/)
+      || raw.match(/每月\s*(\d{1,2})\s*[号日]\s*(?:算月初|起算|开始统计|作为账期)/);
+    if (cycleMatch) {
+      const d = Math.min(28, Math.max(1, parseInt(cycleMatch[1], 10) || 1));
+      return { isShortcut: true, actionType: 'set_cycle_start_day', day: d };
+    }
     // 1. 预算管理（隐藏/显示/直接设总额/打开设置弹窗）
     if (/(?:隐藏预算|关闭首页预算|不显示预算|首页不展示预算|关闭预算展示)/.test(raw)) {
       return { isShortcut: true, actionType: 'budget', subMode: 'visibility', showBudget: false };
@@ -2798,9 +2861,9 @@
       id: 1,
       icon: '💸',
       title: '一句话记账',
-      shortDesc: '单笔/多笔连记、AA垫付/待报销/分账本',
-      detailDesc: '直接说金额和事由即可自动识别分类、账户与日期；支持一句话连记多笔、聚餐 AA 垫付自动拆单（可合并 1 笔或按人拆分待收回）、标记「待报销」，或说「归入 XX 账本」将流水归入专题账本（若该账本不存在会自动新建）。',
-      prompts: ['午饭 25', '7人聚餐700 AA', '早餐12 咖啡18 微信', '打车 35 待报销 公司', '买水果 40 归入家庭账本']
+      shortDesc: '单笔/多笔连记、#标签、AA垫付/待报销/分账本',
+      detailDesc: '直接说金额和事由即可自动识别分类、账户与日期；支持一句话连记多笔、用「#标签」同时打多个标签（如打车85 #出差）、聚餐 AA 垫付自动拆单、标记「待报销」，或说「归入 XX 账本」归入专题账本。',
+      prompts: ['午饭 25', '打车 85 #出差', '7人聚餐700 AA', '早餐12 咖啡18 微信', '打车 35 待报销 公司', '买水果 40 归入家庭账本']
     },
     {
       id: 2,
@@ -2814,9 +2877,9 @@
       id: 3,
       icon: '🔍',
       title: '查账与账单分享图',
-      shortDesc: '按时间/分类/关键词查账 + 生成长图',
-      detailDesc: '随时问任何时间段、分类或物品的开销与收入明细，查完还能一键生成「喵的粮仓」精美分享长图。',
-      prompts: ['本月花了多少', '上个月餐饮花了多少', '今年奶茶花了多少', '今年工资发多少']
+      shortDesc: '按时间/分类/#标签/关键词查账 + 生成长图',
+      detailDesc: '随时问任何时间段、分类、#标签或物品的开销与收入明细，查完还能一键生成「喵的粮仓」精美分享长图。',
+      prompts: ['本月花了多少', '本月 #出差 花了多少', '上个月餐饮花了多少', '今年奶茶花了多少', '今年工资发多少']
     },
     {
       id: 4,
@@ -2861,10 +2924,10 @@
     {
       id: 9,
       icon: '🎯',
-      title: '预算与到期提醒',
-      shortDesc: '设预算、开关展示、调提醒天数',
-      detailDesc: '一句话直接设定本月总预算、控制首页是否展示预算条，以及调整还款与借贷提前提醒天数。',
-      prompts: ['设置预算 3000', '隐藏预算', '提前3天提醒', '待办直接展示']
+      title: '预算、账期与到期提醒',
+      shortDesc: '设预算、自定义月度起始日、调提醒天数',
+      detailDesc: '一句话设定本月总预算、开关首页预算展示、设置每月发薪日账期起始日（1~28号），以及调整还款与借贷提前提醒天数。',
+      prompts: ['设置预算 3000', '设置月度起始日为15号', '隐藏预算', '提前3天提醒', '待办直接展示']
     },
     {
       id: 10,

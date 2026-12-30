@@ -1262,8 +1262,14 @@
       padding: 2px 0;
     }
 
-    .filter-pills::-webkit-scrollbar {
+    .filter-pills::-webkit-scrollbar,
+    .scroll-fade-row::-webkit-scrollbar {
       display: none;
+    }
+
+    .scroll-fade-row {
+      -webkit-mask-image: linear-gradient(to right, #000 0%, #000 90%, transparent 100%);
+      mask-image: linear-gradient(to right, #000 0%, #000 90%, transparent 100%);
     }
 
     .pill {
