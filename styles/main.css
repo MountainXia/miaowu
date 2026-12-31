@@ -186,6 +186,12 @@
       -webkit-touch-callout: none;
     }
 
+    .amount-input::placeholder {
+      font-size: 16px;
+      font-weight: 500;
+      opacity: 0.45;
+    }
+
     input, textarea, select, [contenteditable="true"] {
       -webkit-user-select: auto;
       user-select: auto;

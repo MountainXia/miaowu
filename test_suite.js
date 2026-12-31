@@ -811,6 +811,18 @@ async function runAllTests() {
     assert.ok(target.sha256_cert_fingerprints.includes('B1:A1:1D:C9:C6:E9:63:C4:F6:50:66:C0:4F:2E:88:ED:77:85:F3:A7:32:85:AD:96:63:1C:4F:2F:64:C7:11:7B'), '必须包含最新更新的 SHA-256 证书指纹');
     const rootAssetlinksRaw = fs.readFileSync(path.join(ROOT, '.well-known/assetlinks.json'), 'utf8');
     assert.strictEqual(rootAssetlinksRaw.trim(), assetlinksRaw.trim(), '根目录与 public 目录下的 assetlinks.json 必须保持严格同步');
+
+    // 11. 兼容门禁：严禁在运行脚本与 HTML 中使用正则后行断言 (?<! / (?<=)，防止 iOS 15/16.3 Safari 解析整页崩溃
+    const compatFiles = [
+      'index.html', 'db.js', 'icloudSync.js', 'biometricLock.js', 'sw.js',
+      'utils/catButlerParser.js', 'utils/financeCalc.js', 'utils/csvImporter.js',
+      'components/CatButler.js', 'components/SettingsModal.js', 'components/AnalyticsTab.js',
+      'components/TxModals.js', 'components/AccountModals.js', 'components/CsvImportModal.js', 'components/GuideModal.js'
+    ];
+    for (const rel of compatFiles) {
+      const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+      assert.ok(!/\(\?<[!=]/.test(src), `${rel} 不得包含正则后行断言 (?<! 或 (?<=)，需兼容旧版 iOS Safari`);
+    }
   });
 
   // 11. 验证 v6.3.0 核心业务闭环（信用卡溢缴、退款孤儿保护、全量备份键、待办与预算配置、管家对齐）

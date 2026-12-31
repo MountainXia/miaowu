@@ -27,20 +27,20 @@
   <script src="./db.js?v=6"></script>
   <script src="./icloudSync.js"></script>
   <script src="./biometricLock.js"></script>
-  <script src="./utils/catButlerParser.js?v=6.4.31"></script>
+  <script src="./utils/catButlerParser.js?v=6.4.32"></script>
   <script src="./components/AppIcon.js?v=6.4.2"></script>
-  <script src="./components/CatButler.js?v=6.4.37"></script>
+  <script src="./components/CatButler.js?v=6.4.38"></script>
   <script src="./components/GuideModal.js?v=6.4.18"></script>
   <script src="./components/CsvImportModal.js?v=6.4.4"></script>
   <script src="./components/SettingsModal.js?v=6.4.26"></script>
   <script src="./components/AnalyticsTab.js?v=6.4.23"></script>
   <script src="./components/TxModals.js?v=6.4.27"></script>
-  <script src="./components/AccountModals.js?v=6.4.11"></script>
+  <script src="./components/AccountModals.js?v=6.4.12"></script>
   <script src="./data/changelog.js?v=6.4.24"></script>
   <script src="./utils/financeCalc.js?v=6.4.4"></script>
   <script src="./utils/csvImporter.js?v=6.3.4"></script>
 
-  <link rel="stylesheet" href="./styles/main.css?v=6.4.22">
+  <link rel="stylesheet" href="./styles/main.css?v=6.4.23">
 </head>
 <body>
   <div id="app">
@@ -1752,7 +1752,7 @@
         </div>
 
         <!-- 第三行：单排横向左滑 5 联筛选栏（全部收支 / 全部账户 / 全部时间 / 全部账本 / 全部标签） -->
-        <div class="tx-filter-row scroll-fade-row" style="display: flex; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding-right: 18px;">
+        <div class="tx-filter-row" style="display: flex; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding-right: 12px;">
           <select
             v-model="txFilterType"
             class="pill pill-select"
@@ -1766,62 +1766,24 @@
             <option value="transfer">内部转账</option>
           </select>
 
-          <!-- 自定义「全部账户」下拉选择器：图标与账户页面完全对齐 -->
-          <div style="position: relative; flex-shrink: 0;">
-            <div v-if="txAccountDropdownOpen" @click="txAccountDropdownOpen = false" style="position: fixed; inset: 0; z-index: 55;"></div>
-            <button
-              type="button"
-              @click="txAccountDropdownOpen = !txAccountDropdownOpen"
-              class="pill pill-select"
-              :class="{ active: txFilterAccountId !== '' }"
-              style="width: auto; min-width: 84px; max-width: 140px; display: inline-flex; align-items: center; justify-content: center; gap: 3px;"
-            >
-              <img
-                v-if="txFilterSelectedAccount && getAccountIconImg(txFilterSelectedAccount)"
-                :src="getAccountIconImg(txFilterSelectedAccount)"
-                style="width: 11px; height: 11px; object-fit: contain; flex-shrink: 0;"
-                alt=""
-              />
-              <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-                {{ txFilterAccountId === '' ? '全部账户' : (txFilterAccountId === 'pure' ? '纯流水' : getAccountHierarchyLabel(txFilterSelectedAccount)) }}
-              </span>
-            </button>
-
-            <div
-              v-if="txAccountDropdownOpen"
-              style="position: absolute; left: 0; top: calc(100% + 6px); z-index: 60; min-width: 196px; max-width: 250px; max-height: 270px; overflow-y: auto; background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 12px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.14); padding: 6px;"
-            >
-              <button
-                type="button"
-                @click="txFilterAccountId = ''; txAccountDropdownOpen = false"
-                style="width: 100%; display: flex; align-items: center; gap: 8px; padding: 7px 9px; border: none; border-radius: 8px; font-size: 12px; text-align: left; cursor: pointer;"
-                :style="{ background: txFilterAccountId === '' ? 'var(--bg-subtle)' : 'transparent', color: txFilterAccountId === '' ? 'var(--primary)' : 'var(--text-main)', fontWeight: txFilterAccountId === '' ? 700 : 500 }"
-              >
-                <span>全部账户</span>
-              </button>
-              <button
-                type="button"
-                @click="txFilterAccountId = 'pure'; txAccountDropdownOpen = false"
-                style="width: 100%; display: flex; align-items: center; gap: 8px; padding: 7px 9px; border: none; border-radius: 8px; font-size: 12px; text-align: left; cursor: pointer;"
-                :style="{ background: txFilterAccountId === 'pure' ? 'var(--bg-subtle)' : 'transparent', color: txFilterAccountId === 'pure' ? 'var(--primary)' : 'var(--text-main)', fontWeight: txFilterAccountId === 'pure' ? 700 : 500 }"
-              >
-                <app-icon name="zap" :size="13"></app-icon>
-                <span>仅看纯流水 (不计入资产)</span>
-              </button>
-              <button
-                v-for="a in accounts"
-                :key="'txf-' + a.id"
-                type="button"
-                @click="txFilterAccountId = a.id; txAccountDropdownOpen = false"
-                style="width: 100%; display: flex; align-items: center; gap: 8px; padding: 7px 9px; border: none; border-radius: 8px; font-size: 12px; text-align: left; cursor: pointer;"
-                :style="{ background: txFilterAccountId === a.id ? 'var(--bg-subtle)' : 'transparent', color: txFilterAccountId === a.id ? 'var(--primary)' : 'var(--text-main)', fontWeight: txFilterAccountId === a.id ? 700 : 500 }"
-              >
-                <img v-if="getAccountIconImg(a)" :src="getAccountIconImg(a)" style="width: 14px; height: 14px; object-fit: contain; flex-shrink: 0;" alt="" />
-                <app-icon v-else name="wallet" :size="13" style="flex-shrink: 0;"></app-icon>
-                <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ getAccountHierarchyLabel(a) }}</span>
-              </button>
-            </div>
-          </div>
+          <!-- 「全部账户」触发按钮（浮层脱离横向滚动容器挂载，避免 overflow-x 裁剪下拉菜单） -->
+          <button
+            type="button"
+            @click="txAccountDropdownOpen = !txAccountDropdownOpen"
+            class="pill pill-select"
+            :class="{ active: txFilterAccountId !== '' }"
+            style="width: auto; min-width: 84px; max-width: 140px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; gap: 3px;"
+          >
+            <img
+              v-if="txFilterSelectedAccount && getAccountIconImg(txFilterSelectedAccount)"
+              :src="getAccountIconImg(txFilterSelectedAccount)"
+              style="width: 11px; height: 11px; object-fit: contain; flex-shrink: 0;"
+              alt=""
+            />
+            <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+              {{ txFilterAccountId === '' ? '全部账户' : (txFilterAccountId === 'pure' ? '纯流水' : getAccountHierarchyLabel(txFilterSelectedAccount)) }}
+            </span>
+          </button>
 
           <select
             v-model="txFilterMonthPreset"
@@ -1863,6 +1825,49 @@
             <option value="">全部标签</option>
             <option v-for="tg in availableTxTags" :key="'f-' + tg" :value="tg">#{{ tg }}</option>
           </select>
+        </div>
+
+        <!-- 「全部账户」独立浮层菜单（脱离横向滚动容器，全机型稳定可点） -->
+        <div
+          v-if="txAccountDropdownOpen"
+          @click.self="txAccountDropdownOpen = false"
+          style="position: fixed; inset: 0; z-index: 1060; background: rgba(0,0,0,0.35); display: flex; align-items: center; justify-content: center; padding: 16px;"
+        >
+          <div style="width: 100%; max-width: 320px; max-height: 65vh; overflow-y: auto; background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 16px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.22); padding: 10px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 4px 6px 8px; border-bottom: 1px dashed var(--border-subtle); margin-bottom: 6px;">
+              <span style="font-size: 13px; font-weight: 800; color: var(--text-main);">选择筛选账户</span>
+              <button type="button" @click="txAccountDropdownOpen = false" style="border: none; background: transparent; color: var(--text-muted); font-size: 16px; cursor: pointer; padding: 0 4px;">✕</button>
+            </div>
+            <button
+              type="button"
+              @click="txFilterAccountId = ''; txAccountDropdownOpen = false"
+              style="width: 100%; display: flex; align-items: center; gap: 8px; padding: 9px 10px; border: none; border-radius: 10px; font-size: 13px; text-align: left; cursor: pointer;"
+              :style="{ background: txFilterAccountId === '' ? 'var(--bg-subtle)' : 'transparent', color: txFilterAccountId === '' ? 'var(--primary)' : 'var(--text-main)', fontWeight: txFilterAccountId === '' ? 700 : 500 }"
+            >
+              <span>全部账户</span>
+            </button>
+            <button
+              type="button"
+              @click="txFilterAccountId = 'pure'; txAccountDropdownOpen = false"
+              style="width: 100%; display: flex; align-items: center; gap: 8px; padding: 9px 10px; border: none; border-radius: 10px; font-size: 13px; text-align: left; cursor: pointer;"
+              :style="{ background: txFilterAccountId === 'pure' ? 'var(--bg-subtle)' : 'transparent', color: txFilterAccountId === 'pure' ? 'var(--primary)' : 'var(--text-main)', fontWeight: txFilterAccountId === 'pure' ? 700 : 500 }"
+            >
+              <app-icon name="zap" :size="14"></app-icon>
+              <span>仅看纯流水 (不计入资产)</span>
+            </button>
+            <button
+              v-for="a in accounts"
+              :key="'txf-' + a.id"
+              type="button"
+              @click="txFilterAccountId = a.id; txAccountDropdownOpen = false"
+              style="width: 100%; display: flex; align-items: center; gap: 8px; padding: 9px 10px; border: none; border-radius: 10px; font-size: 13px; text-align: left; cursor: pointer;"
+              :style="{ background: txFilterAccountId === a.id ? 'var(--bg-subtle)' : 'transparent', color: txFilterAccountId === a.id ? 'var(--primary)' : 'var(--text-main)', fontWeight: txFilterAccountId === a.id ? 700 : 500 }"
+            >
+              <img v-if="getAccountIconImg(a)" :src="getAccountIconImg(a)" style="width: 16px; height: 16px; object-fit: contain; flex-shrink: 0;" alt="" />
+              <app-icon v-else name="wallet" :size="14" style="flex-shrink: 0;"></app-icon>
+              <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ getAccountHierarchyLabel(a) }}</span>
+            </button>
+          </div>
         </div>
 
         <!-- 流水列表 -->

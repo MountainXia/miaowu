@@ -4266,7 +4266,7 @@
           <img v-if="accIcon(acc)" :src="accIcon(acc)" alt=""><span>{{ accountHierarchyName(acc) }}</span>
         </button>
         <button class="cb-chip" :class="{ 'cb-active': activeAccountId === null }" @click="pickAccount(null)"><span><app-icon name="zap" :size="12" /> 纯流水</span></button>
-        <button class="cb-chip" :class="{ 'cb-active': !!otherActive }" @click="showPicker = true">
+        <button class="cb-chip" :class="{ 'cb-active': !!otherActive }" @click.stop="showPicker = true">
           <template v-if="otherActive"><img v-if="accIcon(otherActive)" :src="accIcon(otherActive)" alt=""><span>{{ accountHierarchyName(otherActive) }} ▾</span></template>
           <span v-else>+ 其他账户</span>
         </button>
@@ -4293,7 +4293,7 @@
         <button class="cb-send" :disabled="!input.trim()" @click="send">发送</button>
       </div>
 
-      <div v-if="showPicker" class="cb-picker-mask" @click.self="showPicker = false">
+      <div v-if="showPicker" class="cb-picker-mask" @click.stop.self="showPicker = false">
         <div class="cb-picker">
           <div class="cb-picker-title"><span>选择账户 · 自定义常用 ({{ favAccounts.length }}/3)</span><button class="cb-close" @click="showPicker = false">×</button></div>
           <div class="cb-picker-tip">点击左侧切换当前入账账户；右侧勾选「常用」自定义输入框上方前 3 个常用账户（母账户仅作归类不可直接入账）</div>
