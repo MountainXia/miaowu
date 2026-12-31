@@ -36,6 +36,7 @@
           });
         } catch (_) {}
       };
+      const showTxDetailChange = ref(false);
       const newTxTagInput = ref('');
       const handleAddTxTag = () => {
         if (!bindings.addCustomTxTag || !bindings.toggleTxFormTag) return;
@@ -48,7 +49,7 @@
           newTxTagInput.value = '';
         }
       };
-      const bindings = { openDatePicker, showMoreOptions, showOcrRawDebug, amountInputRef, openCatButlerFromTx, newTxTagInput, handleAddTxTag };
+      const bindings = { openDatePicker, showMoreOptions, showOcrRawDebug, amountInputRef, openCatButlerFromTx, newTxTagInput, handleAddTxTag, showTxDetailChange };
       for (const k of Object.keys(props.ctx || {})) {
         bindings[k] = typeof props.ctx[k] === "function" ? props.ctx[k] : toRef(props.ctx, k);
       }
@@ -85,6 +86,13 @@
                 } catch (_) {}
               }, 60);
             });
+          }
+        });
+      }
+      if (watch && bindings.showTxDetailModal) {
+        watch(bindings.showTxDetailModal, (opened) => {
+          if (opened) {
+            showTxDetailChange.value = Boolean(bindings.txAuditMode && bindings.txAuditMode.value);
           }
         });
       }
@@ -511,13 +519,24 @@
               <span style="color: var(--text-muted);">记账日期:</span>
               <span style="font-weight: 600; color: var(--text-main);">{{ selectedTx.date }}</span>
             </div>
-            <div style="display: flex; justify-content: space-between; align-items: center;">
-              <span style="color: var(--text-muted);">结算账户:</span>
-              <span style="font-weight: 600; color: var(--text-main); display: flex; align-items: center; gap: 4px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+              <span style="color: var(--text-muted); flex-shrink: 0;">结算账户:</span>
+              <span style="font-weight: 600; color: var(--text-main); display: flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-content: flex-end;">
                 <img v-if="selectedTx.accountId && getSelectedAccount(selectedTx.accountId) && getAccountIconImg(getSelectedAccount(selectedTx.accountId))" :src="getAccountIconImg(getSelectedAccount(selectedTx.accountId))" class="w-10 h-10 object-contain" style="width: 16px; height: 16px;" alt="" />
                 <span><img v-if="selectedTx.accountId && getAccountIconById(selectedTx.accountId)" :src="getAccountIconById(selectedTx.accountId)" style="width:13px;height:13px;object-fit:contain;vertical-align:-2px;margin-right:3px;" alt="">{{ selectedTx.accountId ? getAccountName(selectedTx.accountId) : '纯流水 (不计入资产)' }}</span>
                 <span v-if="selectedTx.toAccountId"> → <img v-if="getAccountIconById(selectedTx.toAccountId)" :src="getAccountIconById(selectedTx.toAccountId)" style="width:13px;height:13px;object-fit:contain;vertical-align:-2px;margin-right:3px;" alt="">{{ getAccountName(selectedTx.toAccountId) }}</span>
+                <button
+                  v-if="formatTxAccountChange && formatTxAccountChange(selectedTx)"
+                  type="button"
+                  @click="showTxDetailChange = !showTxDetailChange"
+                  style="border: none; background: transparent; padding: 0 2px; font-size: 11px; color: var(--text-muted); cursor: pointer; font-weight: 600; margin-left: 2px;"
+                >
+                  {{ showTxDetailChange ? '收起 ▴' : '变动 ▾' }}
+                </button>
               </span>
+            </div>
+            <div v-if="showTxDetailChange && formatTxAccountChange && formatTxAccountChange(selectedTx)" style="display: flex; justify-content: flex-end; font-size: 11.5px; font-weight: 700; color: var(--primary); margin-top: -4px;">
+              {{ hideAmount ? '¥•••• ➔ ¥••••' : formatTxAccountChange(selectedTx) }}
             </div>
             <div v-if="selectedTx.notes" style="display: flex; justify-content: space-between;">
               <span style="color: var(--text-muted);">备注说明:</span>
