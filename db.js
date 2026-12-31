@@ -957,6 +957,10 @@ function isLiabilityAccountType(type) {
     }
     // 纯流水模式：不修改任何账户，跳过余额联动
 
+    const txDate = txData.date || formatDate();
+    const todayStr = formatDate();
+    const isBackfill = Boolean(!skipBalanceSync && accountId && txDate && txDate < todayStr);
+
     const newTx = {
       id: txData.id || generateId('tx'),
       type: type,
@@ -967,8 +971,9 @@ function isLiabilityAccountType(type) {
       balanceAfter: txData.balanceAfter !== undefined ? txData.balanceAfter : balanceAfter,
       toBalanceBefore: txData.toBalanceBefore !== undefined ? txData.toBalanceBefore : toBalanceBefore,
       toBalanceAfter: txData.toBalanceAfter !== undefined ? txData.toBalanceAfter : toBalanceAfter,
+      isBackfill: txData.isBackfill !== undefined ? Boolean(txData.isBackfill) : isBackfill,
       category: txData.category || (type === 'transfer' ? '内部转账' : '日常收支'),
-      date: txData.date || formatDate(),
+      date: txDate,
       notes: txData.notes || '',
       book: String(txData.book || '').trim(),
       tags: Array.isArray(txData.tags)

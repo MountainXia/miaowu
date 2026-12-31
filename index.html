@@ -24,7 +24,7 @@
   </script>
 
   <!-- IndexedDB 原生 Promise 封装层 -->
-  <script src="./db.js?v=7"></script>
+  <script src="./db.js?v=8"></script>
   <script src="./icloudSync.js"></script>
   <script src="./biometricLock.js"></script>
   <script src="./utils/catButlerParser.js?v=6.4.32"></script>
@@ -1157,6 +1157,7 @@
                     {{ item.category }}
                     <span v-if="item.receiptImage" class="badge-receipt" @click.stop="previewReceipt(item.receiptImage)" title="点击查看凭证图片"><app-icon name="receipt" :size="11"></app-icon> 凭证</span>
                     <span v-if="item.isAdjustment" class="tx-tag">校准</span>
+                  <span v-if="txAuditMode && (item.isBackfill || (item.date && item.createdAt && item.date < item.createdAt.slice(0, 10) && !item.skipBalanceSync && !item.isAdjustment))" class="tx-tag" style="background: rgba(59, 130, 246, 0.12); color: #2563eb;">{{ (item.createdAt || '').slice(5, 10) }} 补记</span>
                     <span v-if="item.reimbursementStatus === 'pending'" class="tx-tag" style="background: rgba(245, 158, 11, 0.16); color: #b45309;"><img src="icons/category/待报销小账本.png" style="width:12px;height:12px;object-fit:contain;vertical-align:-2px;" alt=""> 待报销</span>
                     <span v-else-if="item.reimbursementStatus === 'settled'" class="tx-tag" style="background: rgba(16, 185, 129, 0.14); color: #059669;"><app-icon name="check-circle" :size="11"></app-icon> 已报销</span>
                     <span v-else-if="item.isReimbursementSettlement" class="tx-tag" style="background: rgba(16, 185, 129, 0.14); color: #059669;"><app-icon name="check-circle" :size="11"></app-icon> 报销回款</span>
@@ -1908,6 +1909,7 @@
                   {{ item.category }}
                   <span v-if="item.receiptImage" class="badge-receipt" @click.stop="previewReceipt(item.receiptImage)" title="点击查看凭证图片"><app-icon name="receipt" :size="11"></app-icon> 凭证</span>
                   <span v-if="item.isAdjustment" class="tx-tag">校准</span>
+                  <span v-if="txAuditMode && (item.isBackfill || (item.date && item.createdAt && item.date < item.createdAt.slice(0, 10) && !item.skipBalanceSync && !item.isAdjustment))" class="tx-tag" style="background: rgba(59, 130, 246, 0.12); color: #2563eb;">{{ (item.createdAt || '').slice(5, 10) }} 补记</span>
                   <span v-if="item.reimbursementStatus === 'pending'" class="tx-tag" style="background: rgba(245, 158, 11, 0.16); color: #b45309;"><img src="icons/category/待报销小账本.png" style="width:12px;height:12px;object-fit:contain;vertical-align:-2px;" alt=""> 待报销</span>
                   <span v-else-if="item.reimbursementStatus === 'settled'" class="tx-tag" style="background: rgba(16, 185, 129, 0.14); color: #059669;"><app-icon name="check-circle" :size="11"></app-icon> 已报销</span>
                   <span v-else-if="item.isReimbursementSettlement" class="tx-tag" style="background: rgba(16, 185, 129, 0.14); color: #059669;"><app-icon name="check-circle" :size="11"></app-icon> 报销回款</span>
@@ -6330,118 +6332,57 @@
           return `¥${formatNumber(n)}`;
         }
 
-        const txBalanceSnapshotMap = computed(() => {
-          const map = new Map(); // key: `${tx.id}:${accId}` -> { before, after, isEstimated }
-          const accMap = new Map();
-          const running = new Map();
-          for (const a of (accounts.value || [])) {
-            if (!a || !a.id) continue;
-            accMap.set(a.id, a);
-            running.set(a.id, Number(a.balance || 0));
+        function getTxBackfillLabel(tx) {
+          if (!tx || tx.skipBalanceSync || tx.isAdjustment) return '';
+          const opDate = tx.createdAt ? String(tx.createdAt).slice(0, 10) : '';
+          if (tx.isBackfill || (tx.date && opDate && tx.date < opDate)) {
+            return opDate ? `${opDate.slice(5, 10)} 补记` : '补记';
           }
-
-          for (const tx of (transactions.value || [])) {
-            if (!tx || !tx.id) continue;
-            const amt = Number(tx.amount || 0);
-            if (tx.type === 'transfer') {
-              if (tx.accountId && running.has(tx.accountId)) {
-                const cur = running.get(tx.accountId);
-                if (tx.balanceBefore !== null && tx.balanceBefore !== undefined && tx.balanceAfter !== null && tx.balanceAfter !== undefined) {
-                  map.set(`${tx.id}:${tx.accountId}`, { before: Number(tx.balanceBefore), after: Number(tx.balanceAfter), isEstimated: false });
-                  running.set(tx.accountId, Number(tx.balanceBefore));
-                } else if (tx.skipBalanceSync) {
-                  map.set(`${tx.id}:${tx.accountId}`, { before: cur, after: cur, isEstimated: true });
-                } else {
-                  const acc = accMap.get(tx.accountId);
-                  const after = cur;
-                  let before = +(after + amt).toFixed(2);
-                  if (acc && acc.type === 'payable' && after > 0) before = +(after - amt).toFixed(2);
-                  map.set(`${tx.id}:${tx.accountId}`, { before, after, isEstimated: true });
-                  running.set(tx.accountId, before);
-                }
-              }
-              if (tx.toAccountId && running.has(tx.toAccountId)) {
-                const curTo = running.get(tx.toAccountId);
-                if (tx.toBalanceBefore !== null && tx.toBalanceBefore !== undefined && tx.toBalanceAfter !== null && tx.toBalanceAfter !== undefined) {
-                  map.set(`${tx.id}:${tx.toAccountId}`, { before: Number(tx.toBalanceBefore), after: Number(tx.toBalanceAfter), isEstimated: false });
-                  running.set(tx.toAccountId, Number(tx.toBalanceBefore));
-                } else if (tx.skipBalanceSync) {
-                  map.set(`${tx.id}:${tx.toAccountId}`, { before: curTo, after: curTo, isEstimated: true });
-                } else {
-                  const toAcc = accMap.get(tx.toAccountId);
-                  const afterTo = curTo;
-                  let beforeTo = +(afterTo - amt).toFixed(2);
-                  if (toAcc && toAcc.type === 'payable' && afterTo > 0) beforeTo = +(afterTo + amt).toFixed(2);
-                  map.set(`${tx.id}:${tx.toAccountId}`, { before: beforeTo, after: afterTo, isEstimated: true });
-                  running.set(tx.toAccountId, beforeTo);
-                }
-              }
-            } else if (tx.accountId && running.has(tx.accountId)) {
-              const cur = running.get(tx.accountId);
-              if (tx.balanceBefore !== null && tx.balanceBefore !== undefined && tx.balanceAfter !== null && tx.balanceAfter !== undefined) {
-                map.set(`${tx.id}:${tx.accountId}`, { before: Number(tx.balanceBefore), after: Number(tx.balanceAfter), isEstimated: false });
-                running.set(tx.accountId, Number(tx.balanceBefore));
-              } else if (tx.skipBalanceSync || tx.type === 'adjustment') {
-                map.set(`${tx.id}:${tx.accountId}`, { before: cur, after: cur, isEstimated: true });
-              } else {
-                const after = cur;
-                const before = tx.type === 'income' ? +(after - amt).toFixed(2) : +(after + amt).toFixed(2);
-                map.set(`${tx.id}:${tx.accountId}`, { before, after, isEstimated: true });
-                running.set(tx.accountId, before);
-              }
-            }
-          }
-          return map;
-        });
+          return '';
+        }
 
         function formatTxAccountChange(tx) {
           if (!tx) return '';
-          const snapMap = txBalanceSnapshotMap.value;
+          const bf = getTxBackfillLabel(tx);
+          const bfSuffix = bf ? ` (${bf})` : '';
           if (tx.type === 'transfer') {
             const fromAcc = accounts.value.find(a => a && a.id === tx.accountId);
             const toAcc = accounts.value.find(a => a && a.id === tx.toAccountId);
             const parts = [];
-            const sFrom = snapMap.get(`${tx.id}:${tx.accountId}`);
-            const sTo = snapMap.get(`${tx.id}:${tx.toAccountId}`);
-            if (sFrom) {
-              parts.push(`${fromAcc ? fromAcc.name : '转出'}: ${formatSnapMoney(fromAcc && fromAcc.type, sFrom.before)} ➔ ${formatSnapMoney(fromAcc && fromAcc.type, sFrom.after)}`);
+            if (tx.balanceBefore !== null && tx.balanceBefore !== undefined && tx.balanceAfter !== null && tx.balanceAfter !== undefined) {
+              parts.push(`${fromAcc ? fromAcc.name : '转出'}: ${formatSnapMoney(fromAcc && fromAcc.type, tx.balanceBefore)} ➔ ${formatSnapMoney(fromAcc && fromAcc.type, tx.balanceAfter)}`);
             }
-            if (sTo) {
-              parts.push(`${toAcc ? toAcc.name : '转入'}: ${formatSnapMoney(toAcc && toAcc.type, sTo.before)} ➔ ${formatSnapMoney(toAcc && toAcc.type, sTo.after)}`);
+            if (tx.toBalanceBefore !== null && tx.toBalanceBefore !== undefined && tx.toBalanceAfter !== null && tx.toBalanceAfter !== undefined) {
+              parts.push(`${toAcc ? toAcc.name : '转入'}: ${formatSnapMoney(toAcc && toAcc.type, tx.toBalanceBefore)} ➔ ${formatSnapMoney(toAcc && toAcc.type, tx.toBalanceAfter)}`);
             }
-            const est = false;
-            return parts.length ? parts.join(' ｜ ') : '';
+            return parts.length ? `${parts.join(' ｜ ')}${bfSuffix}` : '';
           }
-          const s = tx.accountId ? snapMap.get(`${tx.id}:${tx.accountId}`) : null;
-          if (!s) return '';
+          if (tx.balanceBefore === null || tx.balanceBefore === undefined || tx.balanceAfter === null || tx.balanceAfter === undefined) {
+            return '';
+          }
           const acc = accounts.value.find(a => a && a.id === tx.accountId);
           const t = acc ? acc.type : '';
-          return `${formatSnapMoney(t, s.before)} ➔ ${formatSnapMoney(t, s.after)}`;
+          return `${formatSnapMoney(t, tx.balanceBefore)} ➔ ${formatSnapMoney(t, tx.balanceAfter)}${bfSuffix}`;
         }
 
         function formatTxAuditSnapshot(tx, targetAccId) {
           if (!tx || !targetAccId) return '';
-          const snapMap = txBalanceSnapshotMap.value;
           const targetIds = new Set([targetAccId]);
           for (const child of getChildAccounts(targetAccId)) targetIds.add(child.id);
-          if (tx.type === 'transfer' && targetIds.has(tx.toAccountId)) {
-            const sTo = snapMap.get(`${tx.id}:${tx.toAccountId}`);
-            if (sTo) {
-              const toAcc = accounts.value.find(a => a && a.id === tx.toAccountId);
-              const label = formatSnapMoney(toAcc && toAcc.type, sTo.after);
-              return label ? `${toAcc && toAcc.type === 'credit' ? '' : '结余 '}${label}` : '';
-            }
+          if (tx.type === 'transfer' && targetIds.has(tx.toAccountId) && tx.toBalanceAfter !== null && tx.toBalanceAfter !== undefined) {
+            const toAcc = accounts.value.find(a => a && a.id === tx.toAccountId);
+            const label = formatSnapMoney(toAcc && toAcc.type, tx.toBalanceAfter);
+            return label ? `${toAcc && toAcc.type === 'credit' ? '' : '结余 '}${label}` : '';
           }
-          const s = tx.accountId ? snapMap.get(`${tx.id}:${tx.accountId}`) : null;
-          if (s) {
+          if (tx.balanceAfter !== null && tx.balanceAfter !== undefined) {
             const acc = accounts.value.find(a => a && a.id === tx.accountId);
-            const label = formatSnapMoney(acc && acc.type, s.after);
+            const label = formatSnapMoney(acc && acc.type, tx.balanceAfter);
             return label ? `${acc && acc.type === 'credit' ? '' : '结余 '}${label}` : '';
           }
           return '';
         }
 
-        // 流水筛选 (支持按账户或仅看纯流水 + 多字段关键字)
+        // 流水筛选 (支持按账户或仅看纯流水 + 多字段关键字；开启对账余额时按实际入账顺序 createdAt 排序)
         const filteredTransactions = computed(() => {
           const includeAudit = !!(txAuditMode.value && txFilterAccountId.value && txFilterAccountId.value !== 'pure');
           let list = transactions.value.filter(t => t && (includeAudit || (!t.isAuditOnly && t.type !== 'adjustment')));
@@ -6474,7 +6415,18 @@
             list = list.filter(t => matchesTxKeywords(t, kw));
           }
           if (txFilterDateRange.start && txFilterDateRange.end) {
-            list = list.filter(t => t && t.date >= txFilterDateRange.start && t.date <= txFilterDateRange.end);
+            if (includeAudit) {
+              list = list.filter(t => {
+                if (!t) return false;
+                const opDate = t.createdAt ? String(t.createdAt).slice(0, 10) : t.date;
+                return opDate >= txFilterDateRange.start && opDate <= txFilterDateRange.end;
+              });
+            } else {
+              list = list.filter(t => t && t.date >= txFilterDateRange.start && t.date <= txFilterDateRange.end);
+            }
+          }
+          if (includeAudit) {
+            list = [...list].sort((a, b) => (b.createdAt || b.date || '').localeCompare(a.createdAt || a.date || ''));
           }
           return list;
         });
