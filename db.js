@@ -656,10 +656,10 @@ function isLiabilityAccountType(type) {
       req.onerror = () => reject(req.error);
     });
 
-    // 仅在明确指定生成流水且存在差值时，才写入一条流水记录；收支方向严格由余额增减方向决定
-    if (recordTransaction && diff !== 0) {
-      const txType = diff > 0 ? 'income' : 'expense';
-      const finalCategory = category || (txType === 'income' ? '其他收入' : '其他支出');
+    // 记录余额变动轨迹：勾选「生成流水」时写入正常收支流水；「纯更正数额」时写入仅对账可见的校准轨迹（不计入收支）
+    if (diff !== 0) {
+      const txType = recordTransaction ? (diff > 0 ? 'income' : 'expense') : 'adjustment';
+      const finalCategory = recordTransaction ? (category || (txType === 'income' ? '其他收入' : '其他支出')) : '余额校准';
       const txData = {
         id: generateId('tx'),
         type: txType,
@@ -668,8 +668,11 @@ function isLiabilityAccountType(type) {
         toAccountId: null,
         category: finalCategory,
         date: recordDate || formatDate(),
-        notes: reason ? `${reason} (原: ¥${oldBalance.toFixed(2)} -> 现: ¥${targetBalance.toFixed(2)})` : `余额调整 (原: ¥${oldBalance.toFixed(2)} -> 现: ¥${targetBalance.toFixed(2)})`,
+        notes: reason ? `${reason} (原: ¥${oldBalance.toFixed(2)} -> 现: ¥${targetBalance.toFixed(2)})` : `余额校准 (原: ¥${oldBalance.toFixed(2)} -> 现: ¥${targetBalance.toFixed(2)})`,
         isAdjustment: true,
+        isAuditOnly: !recordTransaction,
+        balanceBefore: oldBalance,
+        balanceAfter: targetBalance,
         createdAt: new Date().toISOString()
       };
 
@@ -895,6 +898,10 @@ function isLiabilityAccountType(type) {
 
     let fromAccount = null;
     let toAccount = null;
+    let balanceBefore = null;
+    let balanceAfter = null;
+    let toBalanceBefore = null;
+    let toBalanceAfter = null;
 
     if (type === 'transfer') {
       if (skipBalanceSync) {
@@ -920,8 +927,13 @@ function isLiabilityAccountType(type) {
         }
 
         const prevFromBal = Number(fromAccount.balance || 0);
+        const prevToBal = Number(toAccount.balance || 0);
+        balanceBefore = prevFromBal;
+        toBalanceBefore = prevToBal;
         applyTxAccountDelta(fromAccount, toAccount, 'transfer', amount, 1);
         assertAccountAllowsResultBalance(fromAccount, prevFromBal, amount);
+        balanceAfter = Number(fromAccount.balance || 0);
+        toBalanceAfter = Number(toAccount.balance || 0);
       }
     } else if (!isPureTransaction) {
       // 关联账户记账：校验账户合法性，仅在未跳过同步时联动更新余额
@@ -935,10 +947,12 @@ function isLiabilityAccountType(type) {
         fromAccount = null; // 仅挂靠账户归属，不修改账户余额
       } else {
         const prevFromBal = Number(fromAccount.balance || 0);
+        balanceBefore = prevFromBal;
         applyTxAccountDelta(fromAccount, null, type, amount, 1);
         if (type === 'expense') {
           assertAccountAllowsResultBalance(fromAccount, prevFromBal, amount);
         }
+        balanceAfter = Number(fromAccount.balance || 0);
       }
     }
     // 纯流水模式：不修改任何账户，跳过余额联动
@@ -949,6 +963,10 @@ function isLiabilityAccountType(type) {
       amount: amount,
       accountId: accountId,
       toAccountId: toAccountId,
+      balanceBefore: txData.balanceBefore !== undefined ? txData.balanceBefore : balanceBefore,
+      balanceAfter: txData.balanceAfter !== undefined ? txData.balanceAfter : balanceAfter,
+      toBalanceBefore: txData.toBalanceBefore !== undefined ? txData.toBalanceBefore : toBalanceBefore,
+      toBalanceAfter: txData.toBalanceAfter !== undefined ? txData.toBalanceAfter : toBalanceAfter,
       category: txData.category || (type === 'transfer' ? '内部转账' : '日常收支'),
       date: txData.date || formatDate(),
       notes: txData.notes || '',
