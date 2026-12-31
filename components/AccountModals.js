@@ -15,7 +15,20 @@
     setup(props) {
       const accountNameInputRef = ref(null);
       const showCreditZeroHint = ref(false);
-      const bindings = { accountNameInputRef, showCreditZeroHint };
+      const blurModalInput = () => {
+        try {
+          if (document.activeElement && typeof document.activeElement.blur === 'function') {
+            document.activeElement.blur();
+          }
+        } catch (_) {}
+      };
+      const onModalBlankTap = (e) => {
+        const tag = e && e.target && e.target.tagName ? e.target.tagName.toUpperCase() : '';
+        if (!['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'LABEL', 'A'].includes(tag)) {
+          blurModalInput();
+        }
+      };
+      const bindings = { accountNameInputRef, showCreditZeroHint, blurModalInput, onModalBlankTap };
       for (const k of Object.keys(props.ctx || {})) {
         if (k === "accountNameInputRef" || k === "showCreditZeroHint") continue;
         bindings[k] = typeof props.ctx[k] === "function" ? props.ctx[k] : toRef(props.ctx, k);
@@ -26,8 +39,8 @@
     <!-- ============================================== -->
     <!-- 弹窗 2: 直接调整余额弹窗                         -->
     <!-- ============================================== -->
-    <div v-if="showAdjustModal" class="modal-backdrop" @click.self="showAdjustModal = false">
-      <div class="modal-box">
+    <div v-if="showAdjustModal" class="modal-backdrop" @click.self="blurModalInput(); showAdjustModal = false">
+      <div class="modal-box" @click="onModalBlankTap">
         <div class="modal-header">
           <div class="modal-title">
             <span><app-icon name="balance" :size="15" /> 调整账户金额</span>
@@ -107,12 +120,14 @@
             <span class="input-amount-symbol">¥</span>
             <input
               type="number"
+              inputmode="decimal"
+              enterkeyhint="done"
               step="0.01"
               :min="targetAdjustAccount?.type === 'credit' ? 0 : undefined"
               v-model.number="adjustForm.newBalance"
               class="form-input amount-input"
-              :placeholder="targetAdjustAccount?.type === 'credit' ? (adjustForm.creditBalanceMode === 'overpay' ? '0.00（填多还出来的余钱）' : '0.00（填待还欠款正数；还清填 0）') : '0.00'"
-              autofocus
+              placeholder="0.00"
+              @keydown.enter.prevent="blurModalInput"
             />
           </div>
           <div v-if="targetAdjustAccount" style="font-size: 11px; color: var(--text-muted); margin-top: 4px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px;">
@@ -123,7 +138,7 @@
               </strong>
             </span>
             <span v-if="targetAdjustAccount.type === 'credit'" style="color: var(--text-muted);">
-              还清全部欠款即回到 ¥0
+              {{ adjustForm.creditBalanceMode === 'overpay' ? '填多还出来的余钱' : '填待还欠款正数；还清填 0' }}
             </span>
           </div>
         </div>
